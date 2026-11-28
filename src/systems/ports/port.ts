@@ -86,8 +86,7 @@ export function getPortConstructionCost(
  * in the specified territory.
  *
  * Requirements:
- * - Territory exists and is coastal (stand-in for "designated coastal
- *   territory" until the map defines port sites).
+ * - Territory exists and is a designated port site (§3.5).
  * - Player controls the territory (D-042, confirmed 28 Nov 2026).
  * - At least one of the player's warriors is present in the territory when
  *   building; it need not stay afterwards (D-042).
@@ -106,7 +105,7 @@ export function canConstructPort(
 
   if (
     !territory ||
-    territory.terrain !== "coastal" ||
+    territory.portSite !== true ||
     territory.ownerId !== playerId
   ) {
     return false;

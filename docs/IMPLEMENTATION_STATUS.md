@@ -15,13 +15,13 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Settlements: build, upgrade, capture succession | `systems/settlements/settlements.ts` | Tested | Costs are **Placeholder** (see below) |
 | Settlement Events | `systems/settlements/settlementEvents.ts` | Partial | Deck mechanics work; 30 placeholder cards with no real effects |
 | Recruitment | `systems/settlements/recruitment.ts` | Tested | Capacities and costs are **Placeholder** |
-| Ports | `systems/ports/port.ts` | Tested | Requires control and a warrior present (D-042); rival-presence surcharge applied. Costs **Placeholder** |
+| Ports | `systems/ports/port.ts` | Tested | Requires a designated port site, control and a warrior present (D-042); rival-presence surcharge applied. Costs **Placeholder** |
 | Longboats | `systems/longboats/longboats.ts` | Tested | Construction, loading, capture, neutralisation, destruction |
 | Maritime movement and Voyage Events | `systems/maritime/` | Tested | Ocean surcharges and event catalogue **Placeholder** |
 | Armies and land movement | `systems/armies/landMovement.ts`, `armyOperations.ts` | Tested | 1 Provision per warrior (provisional, D-037) |
 | Military expeditions and combat orchestration | `systems/armies/militaryExpeditions.ts` | Tested | Coordinated attacks, casualty allocation, withdrawal, capture |
 | Combat dice | `systems/combat/combat.ts` | Tested | 3/2 dice caps, defender wins ties, settlement die. Settlement defence modifiers (Outpost 1, Village 1, Trading Post 2, Town 3) are **Placeholder**. No terrain modifiers (OPEN-010) |
-| Map data and routes | `systems/map/` | Not started | Waiting for the map (G-001 to G-009) |
+| Map topology (Layout 0.5) | `data/map/layout05.ts` | Tested | 66 territories, 17 regions, all approved connections (G-014 to G-018) with structural checks. Terrain, resources and port sites assigned (G-019 to G-021); `createLayout05Map` builds regions and territories; random start selection (G-022). Not yet used by a game-setup command |
 | Command layer (UI/AI to engine) | — | Not started | Systems are functions; no command validation, history or undo yet |
 | History, undo, autosave, save slots | — | Not started | D-022, D-023, D-026 |
 | Diplomacy and trade | — | Not started | |

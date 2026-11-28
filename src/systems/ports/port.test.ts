@@ -50,6 +50,7 @@ function createPortTestState(): GameState {
         primaryResource: "timber",
         secondaryResource: "iron",
         connections: [],
+        portSite: true,
         ownerId: "player-1",
       },
     ],
@@ -84,10 +85,10 @@ describe("Port construction", () => {
     ).toBe(true);
   });
 
-  it("rejects construction in a non-coastal territory", () => {
+  it("rejects construction outside a designated port site", () => {
     const state = createPortTestState();
 
-    state.territories[0].terrain = "forest";
+    state.territories[0].portSite = false;
 
     expect(
       canConstructPort(state, "player-1", "territory-1")

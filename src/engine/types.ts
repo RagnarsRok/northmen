@@ -98,6 +98,8 @@ export interface Territory {
   primaryResource: ResourceType;
   secondaryResource: ResourceType;
   connections: TerritoryConnection[];
+  /** Designated port site (Master Specification §3.5, G-019/G-020). */
+  portSite?: boolean;
   ownerId?: PlayerId;
 }
 // A clan's warriors grouped together in one territory.

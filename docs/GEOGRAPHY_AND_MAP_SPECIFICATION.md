@@ -29,7 +29,14 @@
 | 17 | Kievan Rus | Kyiv, Chernihiv, Pereiaslav, Lower Dnieper | 4 |
 | | **Total** | | **66** |
 
+**Greenland (G-010, confirmed):** Greenland East and Greenland West are the Norse Eastern and Western Settlements, both on the southwest coast, not halves of the island.
+
 **North America exploration theatre:** Helluland, Markland and Vinland, shown in a separate inset and not counted among the 66. Their identifications are scholarly interpretations, not surveyed territories. Exploration mechanics (discovery, rewards, repeat visits) are open.
+
+## 1a. Connections
+All connections were approved on 28 November 2026 (G-014 to G-018) and are listed in `MAP_CONNECTIONS_DRAFT.md`. They are encoded in `src/data/map/layout05.ts` and checked automatically.
+
+**Land masses:** the land network splits into the mainland (Scandinavia, Finland, the Baltic, Rus and the Continental Gateway except Brittany: 40 territories), Great Britain (9), Ireland (3), Iceland (4), Brittany (1) and the islands (one each). Brittany has no land neighbour because Francia is not on the map; it is reached by sea only.
 
 ## 2. Map rules (provisional)
 - Ocean spaces are not territories. Maritime routes connect coastal territories.
@@ -49,9 +56,9 @@
 
 ## 4. Still open
 - Final names, borders, anchor points and polygons for all 66 territories.
-- Land adjacency, coastal routes, open-ocean routes and route categories.
-- Primary and secondary resource for each territory; terrain types.
-- Port sites and starting territories for 3–5 players.
+- Open-ocean route categories and surcharges (connections themselves approved: G-014 to G-018).
+- Terrain, resources and port sites are approved (G-019 to G-021, `MAP_TERRITORY_ATTRIBUTES_DRAFT.md`); balance still to be tested.
+- Starting territories are random from a five-territory pool (G-022); pool size and balance still to be tested.
 - Whether "Option B" from earlier discussions is Layout 0.5 (G-009).
 
 ## 5. Superseded material
