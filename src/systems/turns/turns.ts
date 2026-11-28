@@ -1,37 +1,122 @@
-
-import type { GameState, ActionCard } from "../../engine/types";
+import type { GameState, ActionCard, PlayerId } from "../../engine/types";
 import {
   drawActionCards,
   discardActionCards,
 } from "../cards/actionCards";
 import { validateLongboatsAtTurnEnd } from "../longboats/longboats";
 
-export const ACTIONS_PER_TURN = 4;
+/** D-003: every clan starts with 2 actions per turn. */
+export const BASE_ACTIONS_PER_TURN = 2;
+/** D-003 (revised 28 Nov 2026): building the 2nd Outpost permanently unlocks 4 actions immediately. */
+export const UNLOCKED_ACTIONS_PER_TURN = 4;
+export const OUTPOSTS_REQUIRED_FOR_UNLOCK = 2;
 export const MAX_ACTION_CARDS = 7;
 
 /**
- * Starts the active player's turn with four actions.
+ * Counts the clan's Outposts for the action unlock (D-044): every settlement
+ * other than the main settlement counts, whatever its development level.
  */
-export function startPlayerTurn(state: GameState): GameState {
-  if (state.players.length < 3 || state.players.length > 5) {
-    throw new Error("NORTHMEN supports 3 to 5 players.");
+export function countOutposts(state: GameState, playerId: PlayerId): number {
+  return state.settlements.filter(
+    (settlement) =>
+      settlement.ownerId === playerId && !settlement.isMainSettlement,
+  ).length;
+}
+
+function qualifiesForUnlock(state: GameState, playerId: PlayerId): boolean {
+  return countOutposts(state, playerId) >= OUTPOSTS_REQUIRED_FOR_UNLOCK;
+}
+
+/** Returns the action allowance a clan would receive if its turn started now. */
+export function getActionAllowance(state: GameState, playerId: PlayerId): number {
+  const player = state.players.find((item) => item.id === playerId);
+
+  if (!player) {
+    throw new Error("Player does not exist.");
+  }
+
+  return player.fourActionsUnlocked || qualifiesForUnlock(state, playerId)
+    ? UNLOCKED_ACTIONS_PER_TURN
+    : BASE_ACTIONS_PER_TURN;
+}
+
+/** Records the permanent unlock for a clan that currently owns 2 Outposts. */
+function recordUnlock(state: GameState, playerId: PlayerId): GameState {
+  if (!qualifiesForUnlock(state, playerId)) {
+    return state;
   }
 
   return {
     ...state,
-    remainingActions: ACTIONS_PER_TURN,
+    players: state.players.map((item) =>
+      item.id === playerId && !item.fourActionsUnlocked
+        ? { ...item, fourActionsUnlocked: true }
+        : item,
+    ),
+  };
+}
+
+/** Extra actions and immediate Action Cards granted when the unlock happens mid-turn. */
+export const UNLOCK_BONUS_ACTIONS = UNLOCKED_ACTIONS_PER_TURN - BASE_ACTIONS_PER_TURN;
+export const UNLOCK_IMMEDIATE_CARD_DRAW = 2;
+
+/**
+ * Applies the unlock the moment a clan's 2nd Outpost is built (D-003, revised).
+ * Call after an Outpost has been added to the state.
+ *
+ * - The clan is permanently unlocked for 4 actions.
+ * - If it is that clan's turn, it gains 2 actions this turn and immediately
+ *   draws 2 Action Cards.
+ * - The end-of-turn draw for this turn becomes 4, so the clan receives 6 cards
+ *   in total this turn: 2 immediately and 4 at the end (D-045).
+ *
+ * Has no effect if the clan was already unlocked or owns fewer than 2 Outposts.
+ */
+export function applyImmediateOutpostUnlock(
+  state: GameState,
+  playerId: PlayerId,
+  random: () => number = Math.random,
+): GameState {
+  const playerIndex = state.players.findIndex((item) => item.id === playerId);
+  const player = state.players[playerIndex];
+
+  if (!player || player.fourActionsUnlocked || !qualifiesForUnlock(state, playerId)) {
+    return state;
+  }
+
+  const unlocked = recordUnlock(state, playerId);
+
+  if (playerIndex !== state.activePlayerIndex) {
+    return unlocked;
+  }
+
+  const drawResult = drawActionCards(unlocked, UNLOCK_IMMEDIATE_CARD_DRAW, random);
+
+  return {
+    ...drawResult.state,
+    players: drawResult.state.players.map((item, index) =>
+      index === playerIndex
+        ? {
+            ...item,
+            actionCardIds: [
+              ...item.actionCardIds,
+              ...drawResult.drawnCards.map((card) => card.id),
+            ],
+          }
+        : item,
+    ),
+    remainingActions: unlocked.remainingActions + UNLOCK_BONUS_ACTIONS,
+    turnActionAllowance: UNLOCKED_ACTIONS_PER_TURN,
   };
 }
 
 /**
- * Completes one action and draws one Action Card.
- * This applies to both successful and failed actions.
+ * Starts the active player's turn with 2 actions, or 4 once unlocked.
+ * The allowance recorded here also sets the end-of-turn card draw.
  */
-export function completeAction(
-  state: GameState,
-): GameState {
-  if (state.remainingActions <= 0) {
-    throw new Error("No actions remaining this turn.");
+export function startPlayerTurn(state: GameState): GameState {
+  if (state.players.length < 3 || state.players.length > 5) {
+    throw new Error("NORTHMEN supports 3 to 5 players.");
   }
 
   const player = state.players[state.activePlayerIndex];
@@ -40,23 +125,32 @@ export function completeAction(
     throw new Error("Active player does not exist.");
   }
 
-  const actionResult = drawActionCards(state, 1);
-  const updatedPlayer = actionResult.state.players[
-    state.activePlayerIndex
-  ];
-
-  const updatedHand = [
-    ...updatedPlayer.actionCardIds,
-    ...actionResult.drawnCards.map((card) => card.id),
-  ];
+  const unlockedState = recordUnlock(state, player.id);
+  const allowance = getActionAllowance(unlockedState, player.id);
 
   return {
-    ...actionResult.state,
-    players: actionResult.state.players.map((item, index) =>
-      index === state.activePlayerIndex
-        ? { ...item, actionCardIds: updatedHand }
-        : item,
-    ),
+    ...unlockedState,
+    remainingActions: allowance,
+    turnActionAllowance: allowance,
+    endOfTurnCardsDrawn: false,
+  };
+}
+
+/**
+ * Completes one action, successful or failed.
+ * Action Cards are no longer drawn here; they are drawn at the end of the turn.
+ */
+export function completeAction(state: GameState): GameState {
+  if (state.remainingActions <= 0) {
+    throw new Error("No actions remaining this turn.");
+  }
+
+  if (!state.players[state.activePlayerIndex]) {
+    throw new Error("Active player does not exist.");
+  }
+
+  return {
+    ...state,
     remainingActions: state.remainingActions - 1,
   };
 }
@@ -110,16 +204,23 @@ export function discardPlayerActionCards(
 }
 
 /**
- * Ends the active player's turn, checks the Action Card hand limit,
- * resets recruitment capacity, and advances to the next player.
+ * Ends the active player's turn.
+ *
+ * 1. Unused actions expire.
+ * 2. The player draws as many Action Cards as their action allowance for the
+ *    turn (2 or 4), regardless of how many actions were used.
+ * 3. If the hand exceeds 7 cards, a discard is required; calling this again
+ *    after discarding completes the turn without drawing again.
+ * 4. A clan owning 2 Outposts is permanently unlocked for 4 actions.
+ * 5. Recruitment capacity resets and play passes to the next player, whose
+ *    turn is started with their own allowance.
  *
  * The starting player rotates by one position each round.
  */
-export function endPlayerTurn(state: GameState): GameState {
-  if (state.remainingActions !== 0) {
-    throw new Error("The player must use all four actions before ending the turn.");
-  }
-
+export function endPlayerTurn(
+  state: GameState,
+  random: () => number = Math.random,
+): GameState {
   const playerCount = state.players.length;
 
   if (playerCount < 3 || playerCount > 5) {
@@ -140,12 +241,40 @@ export function endPlayerTurn(state: GameState): GameState {
     throw new Error("Every longboat must finish the turn at a port or coastal anchorage, not in open ocean.");
   }
 
-  // Check whether the player exceeds the seven-card hand limit.
-  const excessCards = currentPlayer.actionCardIds.length - MAX_ACTION_CARDS;
+  let working: GameState = state;
+
+  if (!state.endOfTurnCardsDrawn) {
+    const drawCount =
+      state.turnActionAllowance ?? getActionAllowance(state, currentPlayer.id);
+    const drawResult = drawActionCards(state, drawCount, random);
+
+    working = {
+      ...drawResult.state,
+      players: drawResult.state.players.map((item, index) =>
+        index === state.activePlayerIndex
+          ? {
+              ...item,
+              actionCardIds: [
+                ...item.actionCardIds,
+                ...drawResult.drawnCards.map((card) => card.id),
+              ],
+            }
+          : item,
+      ),
+      remainingActions: 0,
+      endOfTurnCardsDrawn: true,
+    };
+  }
+
+  working = recordUnlock(working, currentPlayer.id);
+
+  const handSize =
+    working.players[state.activePlayerIndex].actionCardIds.length;
+  const excessCards = handSize - MAX_ACTION_CARDS;
 
   if (excessCards > 0) {
     return {
-      ...state,
+      ...working,
       pendingActionCardSelection: {
         playerId: currentPlayer.id,
         discardCount: excessCards,
@@ -153,17 +282,17 @@ export function endPlayerTurn(state: GameState): GameState {
     };
   }
 
-  const currentStartingPlayer = (state.round - 1) % playerCount;
+  const currentStartingPlayer = (working.round - 1) % playerCount;
 
   const currentTurnPosition =
-    (state.activePlayerIndex - currentStartingPlayer + playerCount)
+    (working.activePlayerIndex - currentStartingPlayer + playerCount)
     % playerCount;
 
   const updatedRecruitmentUsed = {
-    ...state.recruitmentUsed,
+    ...working.recruitmentUsed,
   };
 
-  state.settlements
+  working.settlements
     .filter((settlement) => settlement.ownerId === currentPlayer.id)
     .forEach((settlement) => {
       updatedRecruitmentUsed[settlement.id] = 0;
@@ -171,22 +300,15 @@ export function endPlayerTurn(state: GameState): GameState {
 
   const isLastPlayerInRound = currentTurnPosition === playerCount - 1;
 
-  if (isLastPlayerInRound) {
-    return {
-      ...state,
-      round: state.round + 1,
-      activePlayerIndex: (currentStartingPlayer + 1) % playerCount,
-      remainingActions: ACTIONS_PER_TURN,
-      recruitmentUsed: updatedRecruitmentUsed,
-      pendingActionCardSelection: null,
-    };
-  }
-
-  return {
-    ...state,
-    activePlayerIndex: (state.activePlayerIndex + 1) % playerCount,
-    remainingActions: ACTIONS_PER_TURN,
+  const advanced: GameState = {
+    ...working,
+    round: isLastPlayerInRound ? working.round + 1 : working.round,
+    activePlayerIndex: isLastPlayerInRound
+      ? (currentStartingPlayer + 1) % playerCount
+      : (working.activePlayerIndex + 1) % playerCount,
     recruitmentUsed: updatedRecruitmentUsed,
     pendingActionCardSelection: null,
   };
+
+  return startPlayerTurn(advanced);
 }

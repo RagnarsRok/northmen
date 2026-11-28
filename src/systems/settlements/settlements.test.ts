@@ -206,6 +206,31 @@ describe("settlement upgrade costs", () => {
     expect(inventory.provisions).toBe(3);
   });
 
+  it("unlocks 4 actions immediately when the 2nd Outpost is built", () => {
+    const state = createConstructionTestState();
+    state.settlements = [
+      {
+        id: "first-outpost",
+        ownerId: "player-1",
+        territoryId: "territory-other",
+        level: "outpost",
+        isMainSettlement: false,
+      },
+    ];
+    state.remainingActions = 1;
+    state.actionDeck = [
+      { id: "card-a", name: "A", description: "A" },
+      { id: "card-b", name: "B", description: "B" },
+    ];
+
+    const updatedState = constructOutpost(state, "player-1", "territory-1", "settlement-1");
+
+    expect(updatedState.settlements).toHaveLength(2);
+    expect(updatedState.players[0].fourActionsUnlocked).toBe(true);
+    expect(updatedState.remainingActions).toBe(3);
+    expect(updatedState.players[0].actionCardIds).toEqual(["card-a", "card-b"]);
+  });
+
   it("does not allow construction without a stationed warrior", () => {
     const state = createConstructionTestState();
     state.armies = [];

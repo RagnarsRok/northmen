@@ -11,8 +11,8 @@
 |---|---|---|
 | D-001 | 3–5 players; one player controls one clan | Confirmed |
 | D-002 | Maximum normal game length: 15 rounds | Confirmed |
-| D-003 | 2 actions initially; 2 Outposts unlock 4 actions from next turn | Confirmed |
-| D-004 | From Round 8, all clans receive 4 actions | Confirmed |
+| D-003 | 2 actions initially; building the 2nd Outpost permanently unlocks 4 actions immediately: +2 actions that turn and 2 Action Cards drawn at once (revised 28 Nov 2026; previously "from next turn") | Confirmed |
+| D-004 | ~~From Round 8, all clans receive 4 actions~~ | Superseded 28 Nov 2026: removed |
 | D-005 | Endgame paths: Christianisation, Crusade, Ragnarök | Confirmed |
 | D-006 | Full geography visible; exploration reveals hidden opportunities/information | Confirmed |
 | D-007 | Resources: Timber, Iron, Provisions, Fish, Silver | Confirmed |
@@ -66,6 +66,8 @@
 ## Open decisions
 | ID | Question | Status |
 |---|---|---|
+| OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
+| OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition | Open |
 | OPEN-002 | Longboat VP achievements, repeatability and retention after ship loss | Open |
 | OPEN-003 | Minimum warriors required for coastal raid | Open |
@@ -146,3 +148,39 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 - In a coordinated attack, surviving attackers retreat together to one of the participating entry territories chosen by the attacker.
 - A sea-origin attacking force retreats to its Longboat.
 - This is a between-round withdrawal rule; it does not permit retreat during an active combat round.
+
+## Turn, card and port decisions (28 November 2026)
+
+| ID | Decision | Status |
+|---|---|---|
+| D-041 | At the end of every turn, a clan draws as many Action Cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. Unused actions expire | Confirmed |
+| D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
+| D-045 | On the turn the 2nd Outpost is built, the clan draws 2 Action Cards immediately and 4 at the end of that turn (6 in total) | Confirmed |
+| D-046 | The warrior-present requirement applies only to building Outposts and ports; settlement upgrades and longboat construction do not require a warrior | Confirmed |
+| D-044 | Every settlement other than the main settlement counts as an Outpost for D-003, whatever its development level | Confirmed |
+| D-043 | Port construction costs more when another clan has a settlement or port in the region (restates spec §3.5; amount open, see OPEN-021) | Confirmed rule; value open |
+
+## Geography decisions (28 November 2026)
+
+Source: the previous AI platform's handover audit of 28 November 2026. You chose not to confirm Layout 0.5 as the baseline yet, so every item below is **Provisional (pending review)** until you approve it, even where the handover described it as confirmed. Full details: `docs/GEOGRAPHY_AND_MAP_SPECIFICATION.md`.
+
+| ID | Item | Status |
+|---|---|---|
+| G-001 | Geographical Master Layout 0.5: 66 playable territories in 17 regions, each region 3–5 territories, replacing the 45–50-region statement and the 68-territory drafts | Provisional (pending review) |
+| G-002 | Iceland has four territories: West, North, East, Reykjavík & Southwest | Provisional (pending review) |
+| G-003 | Greenland has two core territories (East, West); Faroe Islands, Shetland and Orkney are separate territories in the North Atlantic region | Provisional (pending review) |
+| G-004 | North America (Helluland, Markland, Vinland) is an exploration theatre in a separate inset, outside the 66 core territories; mechanics open | Provisional (pending review) |
+| G-005 | Fewer territories in England & Wales, Scotland and Ireland than in earlier drafts | Provisional (pending review) |
+| G-006 | Territory borders are drawn by hand against real coastlines; automated Voronoi subdivision rejected as final geometry; land adjacency validated from actual polygons | Provisional (pending review) |
+| G-007 | Ocean spaces are not territories; maritime routes connect coastal territories. Rivers create no movement routes (consistent with spec §2) | Provisional (pending review) |
+| G-008 | Gnezdovo is a landmark within Smolensk; Vitebsk / Upper Dvina is the playable territory instead | Provisional (pending review) |
+| G-009 | Whether "Option B" from earlier discussions is the same as Layout 0.5 | Open |
+
+## Art direction (28 November 2026)
+
+All proposed art direction (Ortelius-inspired cartography, parchment treatment, palette, Norse ornamentation, map composition) is a **Recommendation** only, by your decision of 28 November 2026. See `docs/ART_DIRECTION.md`.
+
+### Version 1.2 change log
+- D-003 revised (immediate unlock with 2 extra actions and 2 immediate cards); D-004 superseded; D-041 to D-043 added.
+- Geography items G-001 to G-009 and OPEN-021 and OPEN-022 added. D-042 revised and D-044 to D-046 added after your answers the same day.
+

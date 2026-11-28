@@ -9,6 +9,8 @@ import type {
 } from "../../engine/types";
 import {
   PORT_CONSTRUCTION_COST,
+  PORT_RIVAL_PRESENCE_SURCHARGE,
+  getPortConstructionCost,
   canConstructPort,
   constructPort,
   capturePort,
@@ -64,7 +66,7 @@ function createPortTestState(): GameState {
 }
 
 describe("Port construction", () => {
-  it("uses the approved construction cost", () => {
+  it("uses the placeholder base construction cost", () => {
     expect(PORT_CONSTRUCTION_COST).toEqual({
       timber: 2,
       iron: 1,
@@ -102,10 +104,30 @@ describe("Port construction", () => {
     ).toBe(false);
   });
 
-  it("rejects construction without a stationed friendly warrior", () => {
+  it("rejects construction without a friendly warrior present (D-042)", () => {
     const state = createPortTestState();
 
     state.armies = [];
+
+    expect(
+      canConstructPort(state, "player-1", "territory-1")
+    ).toBe(false);
+  });
+
+  it("does not count warriors still aboard a longboat as present", () => {
+    const state = createPortTestState();
+
+    state.armies = [{ ...state.armies[0], longboatId: "boat-1" }];
+
+    expect(
+      canConstructPort(state, "player-1", "territory-1")
+    ).toBe(false);
+  });
+
+  it("rejects construction in a territory the player does not control", () => {
+    const state = createPortTestState();
+
+    state.territories[0].ownerId = undefined;
 
     expect(
       canConstructPort(state, "player-1", "territory-1")
@@ -324,5 +346,81 @@ describe("Port capture", () => {
     );
 
     expect(result).toBe(state);
+  });
+});
+
+describe("Port rival-presence surcharge", () => {
+  function withRivalSettlement(): GameState {
+    const state = createPortTestState();
+    state.regions[0].territoryIds.push("territory-2");
+    state.territories.push({
+      id: "territory-2",
+      name: "Inland Territory",
+      regionId: "region-1",
+      terrain: "forest",
+      primaryResource: "timber",
+      secondaryResource: "iron",
+      connections: [],
+      ownerId: "player-2",
+    });
+    state.settlements = [
+      {
+        id: "rival-settlement",
+        ownerId: "player-2",
+        territoryId: "territory-2",
+        level: "outpost",
+        isMainSettlement: false,
+      },
+    ];
+    return state;
+  }
+
+  it("charges only the base cost when no rival is in the region", () => {
+    const state = createPortTestState();
+
+    expect(getPortConstructionCost(state, "player-1", "territory-1")).toEqual(
+      PORT_CONSTRUCTION_COST,
+    );
+  });
+
+  it("adds the surcharge when a rival clan has a settlement in the region", () => {
+    const state = withRivalSettlement();
+    const cost = getPortConstructionCost(state, "player-1", "territory-1");
+
+    expect(cost.silver).toBe(
+      PORT_CONSTRUCTION_COST.silver + PORT_RIVAL_PRESENCE_SURCHARGE.silver,
+    );
+  });
+
+  it("adds the surcharge when a rival clan has a port in the region", () => {
+    const state = createPortTestState();
+    state.regions[0].territoryIds.push("territory-2");
+    state.territories.push({
+      ...state.territories[0],
+      id: "territory-2",
+      ownerId: "player-2",
+    });
+    state.ports = [{ id: "rival-port", ownerId: "player-2", territoryId: "territory-2" }];
+
+    const cost = getPortConstructionCost(state, "player-1", "territory-1");
+
+    expect(cost.silver).toBe(PORT_RIVAL_PRESENCE_SURCHARGE.silver);
+  });
+
+  it("deducts the surcharge when constructing", () => {
+    const state = withRivalSettlement();
+    const result = constructPort(state, "player-1", "territory-1", "port-1" as PortId);
+
+    expect(result.ports).toHaveLength(1);
+    expect(result.regions[0].storage["player-1"].silver).toBe(
+      10 - PORT_RIVAL_PRESENCE_SURCHARGE.silver,
+    );
+  });
+
+  it("rejects construction when the surcharge cannot be paid", () => {
+    const state = withRivalSettlement();
+    state.regions[0].storage["player-1"].silver = 0;
+
+    expect(canConstructPort(state, "player-1", "territory-1")).toBe(false);
   });
 });

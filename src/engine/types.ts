@@ -60,6 +60,12 @@ export interface Player {
 
   actionCardIds: ActionCardId[];
   objectiveCardIds: ObjectiveCardId[];
+
+  /**
+   * Set permanently once the clan owns 2 Outposts: immediately when the 2nd
+   * is built, or at a turn boundary if acquired another way (D-003).
+   */
+  fourActionsUnlocked?: boolean;
 }
 
 // An Action Card that can be held and played by a clan.
@@ -197,6 +203,10 @@ export interface GameState {
   round: number;
   activePlayerIndex: number;
   remainingActions: number;
+  /** Action allowance granted at the start of the current turn (2 or 4). */
+  turnActionAllowance?: number;
+  /** True once the active player's end-of-turn card draw has happened. */
+  endOfTurnCardsDrawn?: boolean;
   players: Player[];
   regions: Region[];
   territories: Territory[];

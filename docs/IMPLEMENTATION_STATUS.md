@@ -1,0 +1,45 @@
+# NORTHMEN — Implementation Status
+
+**Last verified:** 28 November 2026. Type check, 169/169 tests in 15 files and production build all pass.
+
+Status key: **Tested** = implemented with automated tests · **Partial** = foundation only · **Placeholder** = values or content not approved · **Not started**
+
+## Engine systems
+
+| System | Files | Status | Notes |
+|---|---|---|---|
+| Domain types and initial state | `engine/types.ts`, `engine/initialState.ts` | Tested | Initial state has empty map collections; no real map data |
+| Turns and action allowance | `systems/turns/turns.ts` | Tested | 2 actions; 2nd Outpost unlocks 4 immediately (+2 actions, 2 immediate cards, 4 at end of that turn); end-of-turn draw equals allowance; unused actions expire; 7-card hand limit; starting player rotates. Matches D-003, D-041, D-044, D-045 |
+| Action (Bonus) cards | `systems/cards/actionCards.ts` | Partial | Shuffle/draw/discard/reshuffle only. No catalogue or effects |
+| Resource production and inventory | `systems/resources/` | Tested | Primary, secondary, port Fish. Production increments for development are open |
+| Settlements: build, upgrade, capture succession | `systems/settlements/settlements.ts` | Tested | Costs are **Placeholder** (see below) |
+| Settlement Events | `systems/settlements/settlementEvents.ts` | Partial | Deck mechanics work; 30 placeholder cards with no real effects |
+| Recruitment | `systems/settlements/recruitment.ts` | Tested | Capacities and costs are **Placeholder** |
+| Ports | `systems/ports/port.ts` | Tested | Requires control and a warrior present (D-042); rival-presence surcharge applied. Costs **Placeholder** |
+| Longboats | `systems/longboats/longboats.ts` | Tested | Construction, loading, capture, neutralisation, destruction |
+| Maritime movement and Voyage Events | `systems/maritime/` | Tested | Ocean surcharges and event catalogue **Placeholder** |
+| Armies and land movement | `systems/armies/landMovement.ts`, `armyOperations.ts` | Tested | 1 Provision per warrior (provisional, D-037) |
+| Military expeditions and combat orchestration | `systems/armies/militaryExpeditions.ts` | Tested | Coordinated attacks, casualty allocation, withdrawal, capture |
+| Combat dice | `systems/combat/combat.ts` | Tested | 3/2 dice caps, defender wins ties, settlement die. Settlement defence modifiers (Outpost 1, Village 1, Trading Post 2, Town 3) are **Placeholder**. No terrain modifiers (OPEN-010) |
+| Map data and routes | `systems/map/` | Not started | Waiting for the map (G-001 to G-009) |
+| Command layer (UI/AI to engine) | — | Not started | Systems are functions; no command validation, history or undo yet |
+| History, undo, autosave, save slots | — | Not started | D-022, D-023, D-026 |
+| Diplomacy and trade | — | Not started | |
+| Exploration | — | Not started | |
+| Raids | — | Not started | |
+| Scoring and endgames | — | Not started | |
+| AI and multiplayer | — | Not started | |
+| User interface | `app/App.tsx` | Not started | Title screen only |
+
+## Placeholder values in code (not approved)
+
+| Value | Code | Decision |
+|---|---|---|
+| Outpost 2T/0I/1P; Village 3T/1I/2P; Trading Post 4T/2I/2P/2S; Town 5T/3I/3P/4S, multiplied by total development | `settlements.ts` | OPEN-011 |
+| Recruitment capacity Outpost 1, Village 1, Trading Post 2, Town 3; cost per warrior | `recruitment.ts` | OPEN-011 |
+| Port 2 Timber, 1 Iron, 1 Provision; rival surcharge +1 Silver | `port.ts` | OPEN-011, OPEN-021 |
+| Settlement defence modifiers by level | `combat.ts` | D-029 (values open) |
+| 30 Settlement Event cards | `settlementEvents.ts` | D-018 / OPEN-015 |
+
+## Interpretations in code awaiting confirmation
+None at present.

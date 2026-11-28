@@ -1,5 +1,12 @@
 # NORTHMEN — Development Roadmap
 
+## Current status — 28 November 2026
+- Baseline verified: type check, all 169 tests and the production build pass. See `docs/IMPLEMENTATION_STATUS.md` for system-by-system status.
+- Turn system corrected to the approved rules (D-003 revised, D-004 removed, D-041).
+- Port construction: control and a warrior present required (D-042, revised); rival-presence surcharge applied.
+- Geography documented as provisional Layout 0.5 (`docs/GEOGRAPHY_AND_MAP_SPECIFICATION.md`), pending your review.
+- Next: confirm the map baseline, then build map data and a first playable slice (command layer, basic map view, end turn through the UI).
+
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.
 - Longboat/maritime foundation is now implemented in the domain layer: construction, crew loading/unloading, coastal movement, open-ocean voyage staging, surcharge calculations, Voyage Event deck operations/choices, anchorage validation, capture and destruction.

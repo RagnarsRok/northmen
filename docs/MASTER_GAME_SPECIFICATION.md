@@ -1,5 +1,5 @@
 # NORTHMEN: The Viking Age
-## Master Game Specification — Version 1.0
+## Master Game Specification — Version 1.2
 
 **Status:** Consolidated design baseline  
 **Authority:** Confirmed decisions are authoritative. Provisional values and open decisions are not implementation-ready.
@@ -16,15 +16,17 @@ Three alternative endgame paths:
 ### 1.1 Game length and actions
 - Maximum normal game length: 15 rounds.
 - Each clan starts with 2 actions per turn.
-- Owning 2 Outposts permanently unlocks 4 actions, starting the following turn.
-- At the beginning of Round 8, every clan receives 4 actions regardless of development.
+- Building a clan's second Outpost permanently unlocks 4 actions **immediately**: the clan gains 2 extra actions in that same turn and immediately draws 2 Action Cards from the deck. Every later turn has 4 actions. (Revised 28 November 2026; see D-003.)
+- The former Round 8 rule (every clan receives 4 actions from Round 8) has been removed (D-004, superseded 28 November 2026).
 - Unused actions expire.
 - If no endgame has triggered by the end of Round 15, final scoring follows the normal final round.
 - Special endgame procedures already underway take precedence over the normal Round 15 limit. Ragnarök ends the game immediately.
 
 ## 2. Map and geography
 
-The map covers Scandinavia, the British Isles, Iceland, the Faroe Islands, Greenland, the Baltic, parts of continental Europe and Eastern Europe. Target scale is approximately 45–50 regions, generally with 3–5 territories per region. Exact geography remains open.
+The map covers Scandinavia, the British Isles, Iceland, the Faroe Islands, Greenland, the Baltic, parts of continental Europe and Eastern Europe. A region is a group of territories; regional control, storage and production depend on that grouping.
+
+**Scale (Provisional, under review):** The working geography is Geographical Master Layout 0.5: 66 playable territories in 17 regions, each region containing 3–5 territories. It replaces the earlier "approximately 45–50 regions" statement and the 68-territory drafts, but has not yet been confirmed as the baseline. Names, borders, adjacency, resources, ports and starting positions remain provisional or open. The full register and map rules are in `docs/GEOGRAPHY_AND_MAP_SPECIFICATION.md`.
 
 Each territory has one dominant terrain type, one primary resource and one secondary resource. Terrain types: Forest, Mountains, Farmland, Coastal, Marshland, Open Plains and Arctic/Tundra.
 
@@ -82,7 +84,7 @@ A clan qualifies as regional controller when it owns at least one settlement in 
 ### 3.5 Ports
 Ports are independent assets and may be built without settlements.
 - Only designated coastal territories are eligible.
-- No garrison is required.
+- The clan must control the territory and have at least one warrior present there when building (D-042, revised 28 November 2026). The warrior does not need to stay afterwards.
 - Ports have one fixed level and produce 1 Fish per round.
 - Ports enable their owner to build longboats.
 - Maximum 1 longboat per owned port.
@@ -113,7 +115,7 @@ One Resource Transportation action transfers any quantity between one origin and
 
 - Outposts require resources and at least one stationed warrior.
 - Upgrades are sequential; only the territory owner may upgrade.
-- Ports are independent, require no garrison and have one fixed level.
+- Ports are independent and have one fixed level. Building one requires controlling the territory and having a warrior present (D-042).
 - Longboats require an owned port and resources.
 - Warriors can be recruited at any owned settlement; no existing garrison is required.
 - Each warrior costs both Provisions and Silver, at the same cost regardless of location.
@@ -206,7 +208,7 @@ Neutral clans may trade/gift and allow/deny passage but cannot provide settlemen
 ### Bonus Cards
 - One shared deck and discard pile.
 - Cards enhance existing actions; they do not replace actions.
-- One card drawn for every action, including failed actions, at end of turn.
+- At the end of each turn the clan draws as many cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. On the turn a clan builds its second Outpost, it draws 2 cards immediately and then 4 at the end of that turn, 6 in total (see §1.1, D-045).
 - Newly drawn cards cannot be played that turn.
 - Maximum 7 regular cards in hand; Objective Cards excluded.
 - Cards may be played during another player's turn if explicitly permitted.
@@ -347,10 +349,8 @@ Rules needing clarification:
 5. Exact elimination effect on Crusade-related tracker.
 6. Definition of established presence for gathering.
 7. Neutral asset acquisition and use.
-8. Exact longboat capacity accounting.
-9. Whether/how split armies can regroup.
-10. Meaning and consequence of the attacker choosing not to continue after a combat round, given that voluntary retreat is prohibited.
-11. Exact timing and application of settlement resistance when the defending army and settlement both roll in the same round; current implementation treats the settlement as a casualty-inflicting element during the army battle, but only allows it to be defeated after all defending warriors are gone.
+8. Whether/how split armies can regroup.
+9. Exact timing and application of settlement resistance when the defending army and settlement both roll in the same round; current implementation treats the settlement as a casualty-inflicting element during the army battle, but only allows it to be defeated after all defending warriors are gone.
 
 Values needing balancing:
 - Production bonuses; construction/upgrade/recruitment costs and capacities.
@@ -377,7 +377,15 @@ Labels:
 
 For every rule change: record the decision, check conflicts, update this specification and architecture/roadmap, and add or update tests. No unapproved recommendation may silently become a game rule.
 
-**End of Master Game Specification — Version 1.1**
+## Change log
+### Version 1.2 — 28 November 2026
+- §1.1: second Outpost now unlocks 4 actions immediately, with 2 extra actions and 2 immediate Action Cards; Round 8 four-action rule removed.
+- §9: end-of-turn card draw equals the turn's action allowance (2 or 4).
+- §2: stale "45–50 regions" scale replaced by the provisional Layout 0.5 (66 territories / 17 regions), pending confirmation.
+- §3.5 and §5: port construction requires control of the territory and a warrior present (previously "no garrison").
+- §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
+
+**End of Master Game Specification — Version 1.2**
 
 ## Army movement and combat implementation clarification (November 2026)
 

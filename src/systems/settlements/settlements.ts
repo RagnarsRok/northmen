@@ -1,4 +1,5 @@
 
+import { applyImmediateOutpostUnlock } from "../turns/turns";
 import type {
   GameState,
   PlayerId,
@@ -176,7 +177,8 @@ export function constructOutpost(
   state: GameState,
   playerId: PlayerId,
   territoryId: string,
-  settlementId: string
+  settlementId: string,
+  random: () => number = Math.random
 ): GameState {
   const territory = state.territories.find(
     (item) => item.id === territoryId
@@ -229,7 +231,7 @@ if (!cost) {
     return state;
   }
 
-  return {
+  const built: GameState = {
     ...state,
     regions: state.regions.map((item) =>
       item.id === region.id
@@ -259,6 +261,9 @@ if (!cost) {
       },
     ],
   };
+
+  // D-003 (revised): building the 2nd Outpost unlocks 4 actions immediately.
+  return applyImmediateOutpostUnlock(built, playerId, random);
 }
 
 
