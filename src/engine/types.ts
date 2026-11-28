@@ -226,4 +226,19 @@ export interface GameState {
   settlementEventDeck: SettlementEventCard[];
   settlementEventDiscard: SettlementEventCard[];
   activeSettlementEvent: SettlementEventCard | null;
+  /**
+   * Territories a clan is occupying but does not yet control (O-002).
+   * Recorded when the clan ends its turn there; control transfers at the
+   * start of the clan's next turn if the occupation still holds.
+   */
+  occupations?: Record<TerritoryId, PlayerId>;
+  /** Chronological record of accepted commands (D-022). */
+  history?: HistoryEntry[];
+}
+
+export interface HistoryEntry {
+  round: number;
+  playerId: PlayerId;
+  commandType: string;
+  summary: string;
 }

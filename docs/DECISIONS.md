@@ -66,6 +66,9 @@
 ## Open decisions
 | ID | Question | Status |
 |---|---|---|
+| OPEN-023 | Starting conditions: main settlement level, starting warriors and starting resources. Prototype placeholders: Village, 3 warriors, 4 Timber / 2 Iron / 4 Provisions / 2 Fish / 3 Silver in the home region (`src/engine/setup.ts`) | Open |
+| OPEN-024 | Exact timing of O-002 (one full turn to gain control). Prototype: occupation recorded at the end of the clan's turn, control at the start of its next turn if still unopposed | Open |
+| OPEN-025 | When primary and port production happen. Prototype: at the start of each new round, from Round 2 | Open |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition | Open |

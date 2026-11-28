@@ -22,14 +22,16 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Military expeditions and combat orchestration | `systems/armies/militaryExpeditions.ts` | Tested | Coordinated attacks, casualty allocation, withdrawal, capture |
 | Combat dice | `systems/combat/combat.ts` | Tested | 3/2 dice caps, defender wins ties, settlement die. Settlement defence modifiers (Outpost 1, Village 1, Trading Post 2, Town 3) are **Placeholder**. No terrain modifiers (OPEN-010) |
 | Map topology (Layout 0.5) | `data/map/layout05.ts` | Tested | 66 territories, 17 regions, all approved connections (G-014 to G-018) with structural checks. Terrain, resources and port sites assigned (G-019 to G-021); `createLayout05Map` builds regions and territories; random start selection (G-022). Not yet used by a game-setup command |
-| Command layer (UI/AI to engine) | — | Not started | Systems are functions; no command validation, history or undo yet |
-| History, undo, autosave, save slots | — | Not started | D-022, D-023, D-026 |
+| New-game setup | `engine/setup.ts` | Tested | Layout 0.5 map, random starts, main settlement and army per clan. Starting values **Placeholder** (OPEN-023) |
+| Territory control by occupation | `systems/control/occupation.ts` | Tested | O-002 with prototype timing (OPEN-024) |
+| Command layer | `engine/commands.ts` | Tested | Recruit, build Outpost, upgrade, build port, land march (no combat), end turn; validation, rejection reasons, history. Production at round start (OPEN-025). No undo yet |
+| History, undo, autosave, save slots | `engine/commands.ts` | Partial | Command history recorded; undo, autosave and save slots not started (D-023, D-026) |
 | Diplomacy and trade | — | Not started | |
 | Exploration | — | Not started | |
 | Raids | — | Not started | |
 | Scoring and endgames | — | Not started | |
 | AI and multiplayer | — | Not started | |
-| User interface | `app/App.tsx` | Not started | Title screen only |
+| User interface | `app/App.tsx`, `components/MapView.tsx` | Partial | Playable hot-seat prototype: setup screen, schematic map, territory panel, clan stores, chronicle, end turn. Not tested automatically |
 
 ## Placeholder values in code (not approved)
 

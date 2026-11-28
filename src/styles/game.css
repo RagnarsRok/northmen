@@ -1,0 +1,79 @@
+.setup-row{display:flex;gap:8px;margin:18px 0}
+.chip{background:#0d1e2e;color:var(--muted);border:1px solid #526477;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+.chip.active{color:#081522;background:var(--gold);border-color:var(--gold)}
+.name-input{display:block;width:100%;margin:6px 0;padding:9px 12px;background:#0b1926;border:1px solid #3c5164;border-radius:6px;color:#eee8d9;font:inherit}
+button.primary{background:var(--gold);color:#081522;border:0;border-radius:6px;padding:9px 18px;font:600 14px Inter,sans-serif;cursor:pointer;margin-top:14px}
+button.primary:hover{filter:brightness(1.1)}
+button.ghost{background:none;border:1px solid #526477;color:var(--muted);border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit}
+.note{font-size:13px}
+
+.game{display:grid;grid-template-columns:260px 1fr 300px;grid-template-rows:auto 1fr;height:100vh;background:#081522}
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 18px;border-bottom:1px solid #22364a;background:#0b1b2a;margin:0;text-align:left}
+.brand{font:700 20px Cinzel,serif;letter-spacing:.12em;color:var(--gold)}
+.turn{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--muted)}
+.turn b{color:#eee8d9}
+.round{font-family:Cinzel,serif;color:#eee8d9}
+.clan{display:flex;align-items:center;gap:6px;border:1px solid;border-radius:999px;padding:3px 10px;color:#eee8d9;font-weight:600}
+.clan i,.clan-row i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.top-actions{display:flex;gap:8px}
+.top-actions .primary{margin:0}
+
+.left,.right{overflow-y:auto;padding:14px 16px;background:#0b1926;font-size:13px}
+.left{border-right:1px solid #22364a}
+.right{border-left:1px solid #22364a}
+.left h3{font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:16px 0 8px}
+.clan-row{display:grid;grid-template-columns:14px 1fr;gap:2px 6px;align-items:center;padding:6px 8px;border-radius:6px}
+.clan-row.active{background:#15293b}
+.clan-name{font-weight:600}
+.stats{grid-column:2;color:var(--muted);font-size:12px}
+.store{margin-bottom:8px}
+.store-name{font-weight:600;margin-bottom:2px}
+.store-res{display:flex;flex-wrap:wrap;gap:4px 10px;color:#eee8d9;font-size:12px}
+.store-res .zero{color:#56697a}
+.log{list-style:none;padding:0;margin:0;color:var(--muted)}
+.log li{padding:4px 0;border-bottom:1px solid #16293a;line-height:1.4}
+.muted{color:var(--muted)}
+
+.board{position:relative;overflow:hidden;display:flex;flex-direction:column;background:#0e2436}
+.map{flex:1;width:100%;height:100%;user-select:none}
+.map-sea{fill:#0e2436}
+.edge{stroke-linecap:round}
+.edge-land{stroke:#a08f6a;stroke-width:1.6;opacity:.75}
+.edge-coastal{stroke:#5ea6c4;stroke-width:1.1;stroke-dasharray:4 3;opacity:.7}
+.edge-open-ocean{stroke:#7fb7d6;stroke-width:1;stroke-dasharray:1 4;opacity:.6}
+.node{cursor:pointer}
+.territory{stroke:#d9cba8;stroke-width:1.2}
+.node:hover .territory{stroke:#fff;stroke-width:2}
+.node.selected .territory{stroke:var(--gold);stroke-width:3}
+.dest-ring{fill:none;stroke:#8fd18a;stroke-width:2;animation:pulse 1.2s ease-in-out infinite}
+.occupation-ring{fill:none;stroke-width:2;stroke-dasharray:3 2}
+@keyframes pulse{50%{opacity:.35}}
+.settlement{fill:#f4ead2;stroke:#081522;stroke-width:.8}
+.settlement.main{fill:#ffe39a}
+.port-site{fill:#7fb7d6}
+.port-built{fill:#ffe39a}
+.army-badge{stroke:#081522;stroke-width:1}
+.army-count{font:700 8px Inter,sans-serif;fill:#fff}
+.label{font:500 8px Inter,sans-serif;fill:#d9cba8;pointer-events:none;paint-order:stroke;stroke:#0e2436;stroke-width:2.5px}
+.legend{display:flex;gap:16px;padding:8px 14px;font-size:12px;color:var(--muted);border-top:1px solid #22364a;background:#0b1b2a}
+.lg{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.lg.land{border-color:#a08f6a}
+.lg.coastal{border-color:#5ea6c4;border-top-style:dashed}
+.lg.ocean{border-color:#7fb7d6;border-top-style:dotted}
+.hint{color:#8fd18a}
+.hint a{text-decoration:underline;cursor:pointer}
+.toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:6px;font-size:13px;max-width:80%;box-shadow:0 8px 24px #0008}
+.toast.ok{background:#1f3b2a;color:#c9f0c6;border:1px solid #3e7a4f}
+.toast.err{background:#3d1f1f;color:#f3c9c4;border:1px solid #8a4a43}
+
+.right h2{font:600 22px Cinzel,serif;margin:0}
+.region{color:var(--gold);margin:2px 0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+dl{display:grid;grid-template-columns:96px 1fr;gap:6px 8px;margin:0 0 14px}
+dt{color:var(--muted)}
+dd{margin:0}
+dd.links{font-size:12px;color:var(--muted)}
+.actions{display:flex;flex-direction:column;gap:8px}
+.actions button{background:#15293b;color:#eee8d9;border:1px solid #3c5164;border-radius:6px;padding:9px 12px;text-align:left;cursor:pointer;font:inherit}
+.actions button:hover{border-color:var(--gold)}
+.hit{fill:transparent}
+.dest-ring,.occupation-ring,.settlement,.port-site,.port-built,.army-badge,.army-count{pointer-events:none}

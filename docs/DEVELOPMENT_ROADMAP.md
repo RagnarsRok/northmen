@@ -5,7 +5,9 @@
 - Turn system corrected to the approved rules (D-003 revised, D-004 removed, D-041).
 - Port construction: control and a warrior present required (D-042, revised); rival-presence surcharge applied.
 - Geography documented as provisional Layout 0.5 (`docs/GEOGRAPHY_AND_MAP_SPECIFICATION.md`), pending your review.
-- Next: confirm the map baseline, then build map data and a first playable slice (command layer, basic map view, end turn through the UI).
+- Map data complete (connections G-014 to G-018, attributes G-019 to G-022).
+- First playable slice: new game on the real map, command layer, territory control, production, browser map view (hot-seat). Run with `npm run dev`.
+- Next candidates: combat through the command layer, maritime movement, gathering and resource transport, save/load.
 
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.

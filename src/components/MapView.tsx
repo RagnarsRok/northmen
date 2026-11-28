@@ -1,0 +1,111 @@
+import type { GameState, TerritoryId } from "../engine/types";
+import { LAYOUT_05_POSITIONS } from "../data/map/layout05Positions";
+
+/**
+ * Prototype map view: territories as labelled nodes at approximate
+ * geographic positions, with land, coastal and open-ocean links drawn
+ * between them. This is a development view, not board art.
+ */
+
+const WIDTH = 990;
+
+/** Territories whose label sits to the left of the node to avoid overlaps. */
+const LABEL_LEFT = new Set([
+  "hordaland", "rogaland", "more", "western-isles-argyll", "southern-scotland", "ulster", "connacht",
+  "southern-ireland", "wales", "west-iceland", "reykjavik-southwest", "greenland-east",
+  "danish-isles", "jutland", "gotaland", "polotsk", "kyiv", "volhynia", "frisia", "brittany",
+  "mecklenburg", "faroe-islands", "orkney", "northern-scotland",
+]);
+
+/** Labels centred above (-) or below (+) the node where neither side fits. */
+const LABEL_VERTICAL: Record<string, number> = {
+  varmland: 18, ostlandet: -13, skane: 18, gotland: -13, "curonian-lands": 18, oland: 18,
+};
+const HEIGHT = 560;
+
+/** Compresses the empty North Atlantic west of 10°W so the board stays readable. */
+function project([lon, lat]: [number, number]): [number, number] {
+  const compressedLon = lon < -10 ? -10 + (lon + 10) * 0.55 : lon;
+  return [(compressedLon + 34) * 11.9 + 70, (71 - lat) * 22.5 + 24];
+}
+
+interface Props {
+  state: GameState;
+  selectedId: TerritoryId | null;
+  destinations: Set<TerritoryId>;
+  onSelect: (id: TerritoryId) => void;
+}
+
+export function MapView({ state, selectedId, destinations, onSelect }: Props) {
+  const colorOf = new Map(state.players.map((p) => [p.id, p.color]));
+  const pos = (id: TerritoryId) => project(LAYOUT_05_POSITIONS[id] ?? [0, 0]);
+
+  const drawn = new Set<string>();
+  const edges: { a: TerritoryId; b: TerritoryId; type: string }[] = [];
+  for (const t of state.territories) {
+    for (const c of t.connections) {
+      const key = `${c.type}:${[t.id, c.territoryId].sort().join("|")}`;
+      if (drawn.has(key)) continue;
+      drawn.add(key);
+      edges.push({ a: t.id, b: c.territoryId, type: c.type });
+    }
+  }
+
+  return (
+    <svg className="map" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="NORTHMEN map">
+      <rect width={WIDTH} height={HEIGHT} className="map-sea" />
+
+      {edges.map((e) => {
+        const [x1, y1] = pos(e.a);
+        const [x2, y2] = pos(e.b);
+        return <line key={`${e.type}-${e.a}-${e.b}`} x1={x1} y1={y1} x2={x2} y2={y2} className={`edge edge-${e.type}`} />;
+      })}
+
+      {state.territories.map((t) => {
+        const [x, y] = pos(t.id);
+        const owner = t.ownerId ? colorOf.get(t.ownerId) : undefined;
+        const settlement = state.settlements.find((s) => s.territoryId === t.id);
+        const port = state.ports.find((p) => p.territoryId === t.id);
+        const armies = state.armies.filter((a) => a.territoryId === t.id && !a.longboatId);
+        const warriors = armies.reduce((n, a) => n + a.warriorCount, 0);
+        const armyColor = armies[0] ? colorOf.get(armies[0].ownerId) : undefined;
+        const occupier = state.occupations?.[t.id];
+
+        return (
+          <g
+            key={t.id}
+            className={`node${selectedId === t.id ? " selected" : ""}${destinations.has(t.id) ? " destination" : ""}`}
+            transform={`translate(${x} ${y})`}
+            onClick={() => onSelect(t.id)}
+          >
+            <title>{t.name}</title>
+            <circle r={11} className="hit" />
+            {destinations.has(t.id) && <circle r={14} className="dest-ring" />}
+            {occupier && <circle r={12} className="occupation-ring" style={{ stroke: colorOf.get(occupier) }} />}
+            <circle r={8} className="territory" style={{ fill: owner ?? "#26394a" }} />
+            {t.portSite && <rect x={-3} y={9} width={6} height={3} className={port ? "port-built" : "port-site"} />}
+            {settlement && (
+              settlement.isMainSettlement
+                ? <path d="M0,-5 L4,-1 L4,4 L-4,4 L-4,-1 Z" className="settlement main" />
+                : <rect x={-3} y={-3} width={6} height={6} className="settlement" />
+            )}
+            {warriors > 0 && (
+              <g transform="translate(9 -9)">
+                <circle r={6.5} style={{ fill: armyColor }} className="army-badge" />
+                <text className="army-count" textAnchor="middle" dy={3}>{warriors}</text>
+              </g>
+            )}
+            <text
+              className="label"
+              textAnchor={t.id in LABEL_VERTICAL ? "middle" : LABEL_LEFT.has(t.id) ? "end" : "start"}
+              x={t.id in LABEL_VERTICAL ? 0 : LABEL_LEFT.has(t.id) ? -11 : 11}
+              y={LABEL_VERTICAL[t.id] ?? 3}
+            >
+              {t.name}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

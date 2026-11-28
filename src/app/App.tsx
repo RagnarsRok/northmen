@@ -1,1 +1,221 @@
-export default function App() { return <main className="shell"><header><p className="eyebrow">A STRATEGIC BOARD GAME</p><h1>NORTHMEN</h1><p className="subtitle">THE VIKING AGE</p></header><section><small>DEVELOPMENT FOUNDATION · 0.1</small><h2>The world is not yet settled.</h2><p>The project foundation is running. Next we define the game domain before implementing map, economy or combat rules.</p></section><footer>Build the systems. Test the rules. Shape the saga.</footer></main>; }
+import { useMemo, useState } from "react";
+import type { GameState, TerritoryId, ResourceType } from "../engine/types";
+import { createNewGame } from "../engine/setup";
+import { applyCommand, getMarchDestinations, type Command } from "../engine/commands";
+import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitment";
+import { MapView } from "../components/MapView";
+import "../styles/game.css";
+
+const RESOURCES: ResourceType[] = ["timber", "iron", "provisions", "fish", "silver"];
+const LABEL: Record<string, string> = {
+  timber: "Timber", iron: "Iron", provisions: "Provisions", fish: "Fish", silver: "Silver",
+  "arctic-tundra": "Arctic/Tundra", "open-plains": "Open Plains", forest: "Forest", mountains: "Mountains",
+  farmland: "Farmland", coastal: "Coastal", marshland: "Marshland",
+  outpost: "Outpost", village: "Village", "trading-post": "Trading Post", town: "Town",
+};
+
+export default function App() {
+  const [game, setGame] = useState<GameState | null>(null);
+  return game ? <GameScreen initial={game} onQuit={() => setGame(null)} /> : <SetupScreen onStart={setGame} />;
+}
+
+function SetupScreen({ onStart }: { onStart: (state: GameState) => void }) {
+  const [names, setNames] = useState(["Ragnar", "Astrid", "Bjørn", "Sigrid", "Ivar"]);
+  const [count, setCount] = useState(3);
+
+  return (
+    <main className="shell">
+      <header>
+        <p className="eyebrow">A STRATEGIC BOARD GAME</p>
+        <h1>NORTHMEN</h1>
+        <p className="subtitle">THE VIKING AGE</p>
+      </header>
+      <section>
+        <small>PLAYABLE PROTOTYPE · LAYOUT 0.5</small>
+        <h2>Gather the clans</h2>
+        <div className="setup-row">
+          {[3, 4, 5].map((n) => (
+            <button key={n} className={n === count ? "chip active" : "chip"} onClick={() => setCount(n)}>
+              {n} clans
+            </button>
+          ))}
+        </div>
+        {names.slice(0, count).map((name, i) => (
+          <input
+            key={i}
+            className="name-input"
+            value={name}
+            onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
+          />
+        ))}
+        <button className="primary" onClick={() => onStart(createNewGame(names.slice(0, count).map((n, i) => n.trim() || `Clan ${i + 1}`)))}>
+          Begin the saga
+        </button>
+        <p className="note">Hot-seat play on one screen. Starting resources, warriors and costs are placeholders.</p>
+      </section>
+    </main>
+  );
+}
+
+function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => void }) {
+  const [state, setState] = useState(initial);
+  const [selectedId, setSelectedId] = useState<TerritoryId | null>(null);
+  const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const me = state.players[state.activePlayerIndex];
+  const colorOf = new Map(state.players.map((p) => [p.id, p.color]));
+  const nameOf = new Map(state.players.map((p) => [p.id, p.name]));
+
+  const marchRoutes = useMemo(
+    () => (marchArmyId ? getMarchDestinations(state, marchArmyId) : new Map<TerritoryId, TerritoryId[]>()),
+    [state, marchArmyId],
+  );
+
+  function send(command: Command) {
+    const result = applyCommand(state, command);
+    setMessage({ ok: result.ok, text: result.ok ? result.summary : result.reason });
+    if (result.ok) setState(result.state);
+    setMarchArmyId(null);
+  }
+
+  function select(id: TerritoryId) {
+    if (marchArmyId && marchRoutes.has(id)) {
+      send({ type: "march", playerId: me.id, armyId: marchArmyId, route: marchRoutes.get(id)! });
+      setSelectedId(id);
+      return;
+    }
+    setMarchArmyId(null);
+    setSelectedId(id);
+  }
+
+  const territory = state.territories.find((t) => t.id === selectedId);
+  const region = territory && state.regions.find((r) => r.id === territory.regionId);
+  const settlement = territory && state.settlements.find((s) => s.territoryId === territory.id);
+  const port = territory && state.ports.find((p) => p.territoryId === territory.id);
+  const armiesHere = territory ? state.armies.filter((a) => a.territoryId === territory.id && !a.longboatId) : [];
+  const myArmy = armiesHere.find((a) => a.ownerId === me.id);
+  const capacity = settlement ? getRemainingRecruitmentCapacity(state, settlement.id) : 0;
+
+  const myRegions = state.regions
+    .map((r) => ({ region: r, inv: r.storage[me.id] }))
+    .filter(({ inv }) => inv && RESOURCES.some((res) => inv[res] > 0));
+
+  return (
+    <div className="game">
+      <header className="topbar">
+        <div className="brand">NORTHMEN</div>
+        <div className="turn">
+          <span className="round">Round {state.round} / 15</span>
+          <span className="clan" style={{ borderColor: me.color }}>
+            <i style={{ background: me.color }} /> {me.name}
+          </span>
+          <span>Actions <b>{state.remainingActions}</b> / {state.turnActionAllowance ?? 2}</span>
+          <span>Cards <b>{me.actionCardIds.length}</b></span>
+        </div>
+        <div className="top-actions">
+          <button className="primary" onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
+            End turn
+          </button>
+          <button className="ghost" onClick={onQuit}>Quit</button>
+        </div>
+      </header>
+
+      <aside className="left">
+        <h3>Clans</h3>
+        {state.players.map((p) => {
+          const owned = state.territories.filter((t) => t.ownerId === p.id).length;
+          const settlements = state.settlements.filter((s) => s.ownerId === p.id).length;
+          const warriors = state.armies.filter((a) => a.ownerId === p.id).reduce((n, a) => n + a.warriorCount, 0);
+          return (
+            <div key={p.id} className={`clan-row${p.id === me.id ? " active" : ""}`}>
+              <i style={{ background: p.color }} />
+              <span className="clan-name">{p.name}</span>
+              <span className="stats">{owned} terr · {settlements} sett · {warriors} warr{p.fourActionsUnlocked ? " · 4 act" : ""}</span>
+            </div>
+          );
+        })}
+
+        <h3>{me.name}'s stores</h3>
+        {myRegions.length === 0 && <p className="muted">No resources.</p>}
+        {myRegions.map(({ region: r, inv }) => (
+          <div key={r.id} className="store">
+            <div className="store-name">{r.name}</div>
+            <div className="store-res">
+              {RESOURCES.map((res) => (
+                <span key={res} className={inv[res] ? "" : "zero"}>{LABEL[res].slice(0, 4)} {inv[res]}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <h3>Chronicle</h3>
+        <ol className="log">
+          {[...(state.history ?? [])].reverse().slice(0, 14).map((h, i) => (
+            <li key={i}><b style={{ color: colorOf.get(h.playerId) }}>{nameOf.get(h.playerId)}</b> R{h.round}: {h.summary}</li>
+          ))}
+        </ol>
+      </aside>
+
+      <main className="board">
+        <MapView state={state} selectedId={selectedId} destinations={new Set(marchRoutes.keys())} onSelect={select} />
+        <div className="legend">
+          <span><i className="lg land" /> land</span>
+          <span><i className="lg coastal" /> coastal</span>
+          <span><i className="lg ocean" /> open ocean</span>
+          <span>■ port site</span>
+          {marchArmyId && <span className="hint">Choose a highlighted territory to march · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
+        </div>
+        {message && <div className={`toast ${message.ok ? "ok" : "err"}`}>{message.text}</div>}
+      </main>
+
+      <aside className="right">
+        {!territory && <p className="muted">Select a territory on the map.</p>}
+        {territory && region && (
+          <>
+            <h2>{territory.name}</h2>
+            <p className="region">{region.name}</p>
+            <dl>
+              <dt>Terrain</dt><dd>{LABEL[territory.terrain]}</dd>
+              <dt>Produces</dt><dd>{LABEL[territory.primaryResource]} · gather {LABEL[territory.secondaryResource]}</dd>
+              <dt>Controlled by</dt><dd>{territory.ownerId ? nameOf.get(territory.ownerId) : "No one"}</dd>
+              {state.occupations?.[territory.id] && <><dt>Occupied by</dt><dd>{nameOf.get(state.occupations[territory.id])} (control next turn)</dd></>}
+              <dt>Settlement</dt><dd>{settlement ? `${LABEL[settlement.level]}${settlement.isMainSettlement ? " (main)" : ""} · ${nameOf.get(settlement.ownerId)}` : "None"}</dd>
+              <dt>Port</dt><dd>{port ? `Built · ${nameOf.get(port.ownerId)}` : territory.portSite ? "Port site" : "—"}</dd>
+              <dt>Warriors</dt><dd>{armiesHere.length ? armiesHere.map((a) => `${a.warriorCount} (${nameOf.get(a.ownerId)})`).join(", ") : "None"}</dd>
+              <dt>Links</dt><dd className="links">{territory.connections.map((c) => `${state.territories.find((t) => t.id === c.territoryId)?.name} (${c.type})`).join(", ")}</dd>
+            </dl>
+
+            <div className="actions">
+              {myArmy && (
+                <button onClick={() => setMarchArmyId(marchArmyId ? null : myArmy.id)}>
+                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${myArmy.warriorCount} Provisions)`}
+                </button>
+              )}
+              {settlement?.ownerId === me.id && capacity > 0 && (
+                <button onClick={() => send({ type: "recruit", playerId: me.id, settlementId: settlement.id, count: 1 })}>
+                  Recruit 1 warrior ({capacity} left)
+                </button>
+              )}
+              {settlement?.ownerId === me.id && settlement.level !== "town" && (
+                <button onClick={() => send({ type: "upgradeSettlement", playerId: me.id, settlementId: settlement.id })}>
+                  Upgrade settlement
+                </button>
+              )}
+              {!settlement && territory.ownerId === me.id && (
+                <button onClick={() => send({ type: "buildOutpost", playerId: me.id, territoryId: territory.id })}>
+                  Build Outpost
+                </button>
+              )}
+              {territory.portSite && !port && territory.ownerId === me.id && (
+                <button onClick={() => send({ type: "buildPort", playerId: me.id, territoryId: territory.id })}>
+                  Build port
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
