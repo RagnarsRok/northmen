@@ -8,6 +8,8 @@ export function findMaritimePath(
   startTerritoryId: TerritoryId,
   destinationTerritoryId: TerritoryId,
   routeType: "coastal" | "open-ocean",
+  /** Territories the path may pass through (the destination itself is always allowed). */
+  canPassThrough: (territoryId: TerritoryId) => boolean = () => true,
 ): TerritoryId[] | null {
   if (startTerritoryId === destinationTerritoryId) return [startTerritoryId];
   const queue: TerritoryId[] = [startTerritoryId];
@@ -21,7 +23,6 @@ export function findMaritimePath(
       if (connection.type !== routeType || previous.has(connection.territoryId)) continue;
       const next = state.territories.find((territory) => territory.id === connection.territoryId);
       if (!next) continue;
-      if (routeType === "coastal" && (current.terrain !== "coastal" || next.terrain !== "coastal")) continue;
       previous.set(next.id, currentId);
       if (next.id === destinationTerritoryId) {
         const path: TerritoryId[] = [destinationTerritoryId];
@@ -32,7 +33,7 @@ export function findMaritimePath(
         }
         return path;
       }
-      queue.push(next.id);
+      if (canPassThrough(next.id)) queue.push(next.id);
     }
   }
   return null;
@@ -50,16 +51,21 @@ export function moveLongboatAlongCoast(
   playerId: PlayerId,
   longboatId: LongboatId,
   destinationTerritoryId: TerritoryId,
-  normalArmyProvisionsCost: number,
+  /** Provisions per coastal link entered: the embarked warriors × 1 (D-047); 0 for an empty boat (M-015). */
+  provisionsPerLink: number,
 ): GameState {
   const boat = state.longboats.find((item) => item.id === longboatId);
   if (!boat || boat.ownerId !== playerId || boat.location === "at-sea") return state;
-  const path = findMaritimePath(state, boat.territoryId, destinationTerritoryId, "coastal");
+  // D-047: a boat may pass along coasts its clan controls and stops at the
+  // first coastal territory it does not control.
+  const controlled = (id: TerritoryId) => state.territories.find((t) => t.id === id)?.ownerId === playerId;
+  const path = findMaritimePath(state, boat.territoryId, destinationTerritoryId, "coastal", controlled);
   if (!path || path.length < 2) return state;
-  if (!Number.isInteger(normalArmyProvisionsCost) || normalArmyProvisionsCost < 0) return state;
+  if (!Number.isInteger(provisionsPerLink) || provisionsPerLink < 0) return state;
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (army && army.ownerId !== playerId) return state;
-  if (!army && normalArmyProvisionsCost !== 0) return state;
+  if (!army && provisionsPerLink !== 0) return state;
+  const normalArmyProvisionsCost = provisionsPerLink * (path.length - 1);
 
   const { region, inventory } = getPlayerInventory(state, playerId, boat.territoryId);
   if (!region || !inventory || inventory.provisions < normalArmyProvisionsCost) return state;

@@ -79,13 +79,33 @@ describe("Maritime movement", () => {
     expect(findMaritimePath(state, "coast-1", "ocean-1", "coastal")).toBeNull();
   });
 
-  it("moves along coastal routes and pays normal army Provisions", () => {
+  it("moves along a coastal route and pays 1 Provision per warrior per link", () => {
     const state = fixture();
     const next = moveLongboatAlongCoast(state, "player-1", "boat-1", "coast-2", 4);
+    // One link × 4 per link.
     expect(next.longboats[0].territoryId).toBe("coast-2");
     expect(next.longboats[0].location).toBe("anchored");
     expect(next.armies[0].territoryId).toBe("coast-2");
     expect(next.regions[0].storage["player-1"].provisions).toBe(26);
+  });
+
+  it("passes along controlled coasts, stops at the first uncontrolled coast and pays per link (D-047)", () => {
+    const base = fixture();
+    const chain: GameState = {
+      ...base,
+      territories: [
+        { ...base.territories[0], ownerId: "player-1", connections: [{ territoryId: "fjord", type: "coastal" }] },
+        { id: "fjord", name: "Fjord", regionId: "r1", terrain: "mountains", primaryResource: "fish", secondaryResource: "timber", ownerId: "player-1", connections: [{ territoryId: "coast-1", type: "coastal" }, { territoryId: "coast-2", type: "coastal" }] },
+        { ...base.territories[1], connections: [{ territoryId: "fjord", type: "coastal" }, { territoryId: "far", type: "coastal" }] },
+        { id: "far", name: "Far", regionId: "r1", terrain: "coastal", primaryResource: "fish", secondaryResource: "timber", connections: [{ territoryId: "coast-2", type: "coastal" }] },
+      ],
+    };
+    // Through the controlled, non-Coastal-terrain fjord to uncontrolled coast-2: 2 links × 3 warriors.
+    const moved = moveLongboatAlongCoast(chain, "player-1", "boat-1", "coast-2", 3);
+    expect(moved.longboats[0].territoryId).toBe("coast-2");
+    expect(moved.regions[0].storage["player-1"].provisions).toBe(24);
+    // Cannot continue past uncontrolled coast-2 to reach "far" in one move.
+    expect(moveLongboatAlongCoast(chain, "player-1", "boat-1", "far", 3)).toBe(chain);
   });
 
   it("checks the maximum surcharge reserve before committing to an ocean voyage", () => {

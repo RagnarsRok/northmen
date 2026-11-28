@@ -101,6 +101,35 @@ describe("applyCommand", () => {
     expect(result.state.armies.find((a) => a.id === army.id)!.territoryId).toBe(target);
   });
 
+  it("only reaches one territory beyond the clan's own land (D-047)", () => {
+    const state = newGame();
+    const army = state.armies.find((a) => a.ownerId === active(state).id)!;
+    const routes = getMarchDestinations(state, army.id);
+
+    expect(routes.size).toBeGreaterThan(0);
+    // The clan controls only its home territory, so every route is a single step.
+    for (const route of routes.values()) expect(route).toHaveLength(2);
+    expect(routes.has("lower-dnieper")).toBe(false);
+  });
+
+  it("can no longer march from Trøndelag to the Lower Dnieper in one action", () => {
+    let state = newGame();
+    const me = active(state).id;
+    state = {
+      ...state,
+      armies: state.armies.map((a) => (a.ownerId === me ? { ...a, territoryId: "trondelag" } : a)),
+    };
+    const army = state.armies.find((a) => a.ownerId === me)!;
+    const route = ["trondelag", "jamtland", "varmland", "svealand"];
+    const result = run(state, { type: "march", armyId: army.id, route });
+
+    if (result.ok) {
+      const at = result.state.armies.find((a) => a.id === army.id)!.territoryId;
+      expect(at).toBe("jamtland");
+    }
+    expect(getMarchDestinations(state, army.id).has("lower-dnieper")).toBe(false);
+  });
+
   it("transfers control after the army stays for a full turn (O-002)", () => {
     let state = newGame();
     const me = active(state).id;

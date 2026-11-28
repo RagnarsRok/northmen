@@ -5,7 +5,7 @@ import { drawSettlementEventCard, resolveSettlementEventCard } from "../settleme
 import { mergeArmies, splitArmy } from "./armyOperations";
 import { unloadArmyFromLongboat } from "../longboats/longboats";
 import { beginOceanVoyage, moveLongboatAlongCoast } from "../maritime/maritimeMovement";
-import { PROVISIONS_PER_WARRIOR_PER_EXPEDITION, type LandExpedition } from "./landMovement";
+import { PROVISIONS_PER_WARRIOR_PER_STEP, type LandExpedition } from "./landMovement";
 
 export interface MilitaryGroup {
   armyId: ArmyId;
@@ -33,31 +33,22 @@ function regionForTerritory(state: GameState, territoryId: TerritoryId) {
   return region;
 }
 
-/** Starts one Military Expedition. Armies may originate in different territories; each origin-region pool pays for its own warriors. */
+/** Starts one Military Expedition. Armies may originate in different territories; each group pays for its own moves (D-047). */
 export function startMilitaryExpedition(state: GameState, playerId: PlayerId, armyIds: ArmyId[], expeditionId: string): MilitaryExpeditionStart {
   if (!armyIds.length || new Set(armyIds).size !== armyIds.length) throw new Error("Select one or more distinct armies.");
   const armies = armyIds.map((id) => state.armies.find((army) => army.id === id));
   if (armies.some((army) => !army || army.ownerId !== playerId || army.longboatId)) throw new Error("Only your land armies can begin a land Military Expedition.");
   const selected = armies as Army[];
-  const costs = new Map<string, number>();
-  for (const army of selected) {
-    const region = regionForTerritory(state, army.territoryId);
-    costs.set(region.id, (costs.get(region.id) ?? 0) + army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION);
-  }
-  for (const [regionId, cost] of costs) {
-    const region = state.regions.find((item) => item.id === regionId)!;
-    if (!region.storage[playerId] || region.storage[playerId].provisions < cost) throw new Error(`Not enough Provisions in region ${region.name} to begin this expedition.`);
-  }
-  const nextRegions = state.regions.map((region) => {
-    const cost = costs.get(region.id) ?? 0;
-    if (!cost) return region;
-    return { ...region, storage: { ...region.storage, [playerId]: { ...region.storage[playerId], provisions: region.storage[playerId].provisions - cost } } };
-  });
-  const provisionsPaid = [...costs.values()].reduce((sum, cost) => sum + cost, 0);
-  return { state: { ...state, regions: nextRegions }, expedition: { id: expeditionId, playerId, provisionsPaid, groups: selected.map((army) => ({ armyId: army.id, entryTerritoryId: army.territoryId, active: true })) } };
+  // D-047: nothing is paid at departure; each move pays per territory entered.
+  return { state, expedition: { id: expeditionId, playerId, provisionsPaid: 0, groups: selected.map((army) => ({ armyId: army.id, entryTerritoryId: army.territoryId, active: true })) } };
 }
 
-/** Moves one group over connected land links. Enemy control alone never blocks movement; a hostile army or settlement stops the group for combat. */
+/**
+ * Moves one group over connected land links (D-047). Movement ends on entering
+ * a territory the clan does not control, or a hostile army or settlement
+ * (combat). The group pays 1 Provision per warrior per territory entered, from
+ * the regional pool where the move began.
+ */
 export function moveMilitaryGroup(state: GameState, expedition: MilitaryExpedition, armyId: ArmyId, route: TerritoryId[]): MilitaryMovementResult {
   const group = expedition.groups.find((item) => item.armyId === armyId && item.active);
   const army = state.armies.find((item) => item.id === armyId);
@@ -66,6 +57,8 @@ export function moveMilitaryGroup(state: GameState, expedition: MilitaryExpediti
   let currentId = army.territoryId;
   let entryTerritoryId = group.entryTerritoryId;
   let encounterTerritoryId: TerritoryId | undefined;
+  let stoppedAtBorder = false;
+  let steps = 0;
   for (const nextId of route.slice(1)) {
     const current = state.territories.find((item) => item.id === currentId);
     if (!current?.connections.some((connection) => connection.territoryId === nextId && connection.type === "land")) throw new Error(`No land connection exists from ${currentId} to ${nextId}.`);
@@ -73,12 +66,20 @@ export function moveMilitaryGroup(state: GameState, expedition: MilitaryExpediti
     if (!next) throw new Error(`Territory ${nextId} does not exist.`);
     entryTerritoryId = currentId;
     currentId = nextId;
+    steps += 1;
     const hostileArmy = state.armies.some((item) => !item.longboatId && item.territoryId === nextId && item.ownerId !== expedition.playerId);
     const hostileSettlement = state.settlements.some((item) => item.territoryId === nextId && item.ownerId !== expedition.playerId);
     if (hostileArmy || hostileSettlement) { encounterTerritoryId = nextId; break; }
+    if (next.ownerId !== expedition.playerId) { stoppedAtBorder = true; break; }
   }
-  const nextState = { ...state, armies: state.armies.map((item) => item.id === armyId ? { ...item, territoryId: currentId } : item) };
-  const nextExpedition = { ...expedition, groups: expedition.groups.map((item) => item.armyId === armyId ? { ...item, entryTerritoryId, active: !encounterTerritoryId, seaEntryLongboatId: encounterTerritoryId ? item.seaEntryLongboatId : undefined } : item) };
+  const cost = steps * army.warriorCount * PROVISIONS_PER_WARRIOR_PER_STEP;
+  const region = regionForTerritory(state, army.territoryId);
+  const pool = region.storage[expedition.playerId];
+  if (!pool || pool.provisions < cost) throw new Error(`Not enough Provisions in region ${region.name}: this move costs ${cost}.`);
+  const paidState = { ...state, regions: state.regions.map((item) => item.id === region.id ? { ...item, storage: { ...item.storage, [expedition.playerId]: { ...pool, provisions: pool.provisions - cost } } } : item) };
+  const nextState = { ...paidState, armies: paidState.armies.map((item) => item.id === armyId ? { ...item, territoryId: currentId } : item) };
+  const stopped = Boolean(encounterTerritoryId) || stoppedAtBorder;
+  const nextExpedition = { ...expedition, provisionsPaid: expedition.provisionsPaid + cost, groups: expedition.groups.map((item) => item.armyId === armyId ? { ...item, entryTerritoryId, active: !stopped, seaEntryLongboatId: encounterTerritoryId ? item.seaEntryLongboatId : undefined } : item) };
   return { state: nextState, expedition: nextExpedition, encounterTerritoryId };
 }
 
@@ -109,26 +110,21 @@ export function mergeMilitaryGroups(state: GameState, expedition: MilitaryExpedi
   return { state: merged.state, expedition: { ...expedition, groups: [...expedition.groups.filter((group) => !armyIds.includes(group.armyId)), { armyId: mergedArmyId, entryTerritoryId: firstGroup.entryTerritoryId, active: true }] } };
 }
 
-/** Pays the normal army Provisions cost and disembarks an embarked force to begin a land expedition from its Longboat. */
+/** Disembarks an embarked force to begin a land expedition from its Longboat. The sea movement already paid per territory entered (D-047), so landing costs nothing extra. */
 export function disembarkIntoMilitaryExpedition(state: GameState, playerId: PlayerId, longboatId: string, expeditionId: string): MilitaryExpeditionStart {
   const boat = state.longboats.find((item) => item.id === longboatId);
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (!boat || boat.ownerId !== playerId || boat.location === "at-sea" || !army || army.ownerId !== playerId) throw new Error("An owned, docked or anchored Longboat carrying your army is required.");
-  const region = regionForTerritory(state, boat.territoryId);
-  const cost = army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION;
-  const inventory = region.storage[playerId];
-  if (!inventory || inventory.provisions < cost) throw new Error("Not enough Provisions to disembark and begin this expedition.");
-  const paidState = { ...state, regions: state.regions.map((item) => item.id === region.id ? { ...item, storage: { ...item.storage, [playerId]: { ...inventory, provisions: inventory.provisions - cost } } } : item) };
-  const unloadedState = unloadArmyFromLongboat(paidState, playerId, longboatId);
-  return { state: unloadedState, expedition: { id: expeditionId, playerId, provisionsPaid: cost, groups: [{ armyId: army.id, entryTerritoryId: boat.territoryId, active: true, seaEntryLongboatId: longboatId }] } };
+  const unloadedState = unloadArmyFromLongboat(state, playerId, longboatId);
+  return { state: unloadedState, expedition: { id: expeditionId, playerId, provisionsPaid: 0, groups: [{ armyId: army.id, entryTerritoryId: boat.territoryId, active: true, seaEntryLongboatId: longboatId }] } };
 }
 
-/** Moves an embarked army along connected coastal links as part of a Military Expedition. */
+/** Moves an embarked army along connected coastal links as part of a Military Expedition (D-047: per-link cost, stops on reaching uncontrolled territory). */
 export function moveEmbarkedArmyAlongCoast(state: GameState, playerId: PlayerId, longboatId: string, destinationTerritoryId: TerritoryId): GameState {
   const boat = state.longboats.find((item) => item.id === longboatId);
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (!boat || boat.ownerId !== playerId || !army || army.ownerId !== playerId) throw new Error("An owned longboat carrying your army is required for coastal military movement.");
-  return moveLongboatAlongCoast(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION);
+  return moveLongboatAlongCoast(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * PROVISIONS_PER_WARRIOR_PER_STEP);
 }
 
 /** Begins an open-ocean Military Expedition for an embarked army; existing maritime validation and Voyage Event handling remain authoritative. */
@@ -136,7 +132,7 @@ export function beginEmbarkedArmyOceanVoyage(state: GameState, playerId: PlayerI
   const boat = state.longboats.find((item) => item.id === longboatId);
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (!boat || boat.ownerId !== playerId || !army || army.ownerId !== playerId) return null;
-  return beginOceanVoyage(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION, baseSurcharges);
+  return beginOceanVoyage(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * PROVISIONS_PER_WARRIOR_PER_STEP, baseSurcharges);
 }
 
 export interface CombatRoundPlan {

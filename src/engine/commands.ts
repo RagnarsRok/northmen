@@ -124,8 +124,8 @@ export function applyCommand(
         if (moved.encounter) {
           return reject(state, "That route meets an enemy army or settlement. Battles are not playable in this prototype yet.");
         }
-        const destination = command.route[command.route.length - 1];
-        return accept(moved.state, command, `Marched to ${nameOf(state, destination)} (${start.expedition.provisionsPaid} Provisions).`);
+        const destination = moved.expedition.groups[0].territoryId;
+        return accept(moved.state, command, `Marched to ${nameOf(state, destination)} (${moved.provisionsPaid} Provisions).`);
       } catch (error) {
         return reject(state, (error as Error).message);
       }
@@ -159,8 +159,11 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
 }
 
 /**
- * Lists every territory an army can reach by land this action, with the route,
- * stopping before enemy armies or settlements (combat is not in the prototype).
+ * Lists every territory an army can reach by land this action, with the
+ * shortest route (D-047): it may pass through territories its clan controls,
+ * and the route ends at the first territory it does not control. Enemy armies
+ * and settlements are excluded (combat is not in the prototype). Cost is
+ * (route length − 1) × warriors Provisions.
  */
 export function getMarchDestinations(state: GameState, armyId: ArmyId): Map<TerritoryId, TerritoryId[]> {
   const army = state.armies.find((a) => a.id === armyId);
@@ -182,7 +185,8 @@ export function getMarchDestinations(state: GameState, armyId: ArmyId): Map<Terr
       seen.add(c.territoryId);
       const route = [...path, c.territoryId];
       routes.set(c.territoryId, route);
-      queue.push(route);
+      const next = state.territories.find((t) => t.id === c.territoryId);
+      if (next?.ownerId === army.ownerId) queue.push(route);
     }
   }
 

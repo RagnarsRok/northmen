@@ -32,9 +32,9 @@
 | D-034 | Defeated land army retreats to its entry territory; sea assault retreats to its Longboat | Confirmed |
 | D-035 | Only army physically present defends a territory; multiple friendly armies cannot combine in defense | Confirmed |
 | D-036 | Coordinated attacking armies form one force; attacker allocates its casualties among participating armies | Confirmed |
-| D-037 | One Provision per warrior per Military Expedition, regardless of distance | Provisional balancing value |
-| D-038 | Land Military Expedition may traverse any number of connected, legally accessible land territories; surviving force may continue after victory | Confirmed design direction |
-| D-039 | Armies may split during one expedition; each group may continue using the already-paid Provisions; a stopped group needs a new action to move again | Confirmed |
+| D-037 | ~~One Provision per warrior per Military Expedition, regardless of distance~~ | Superseded 28 Nov 2026 by D-047 |
+| D-038 | ~~Land Military Expedition may traverse any number of connected, legally accessible land territories~~; surviving force may continue after victory | Distance part superseded 28 Nov 2026 by D-047 |
+| D-039 | Armies may split during one expedition; a stopped group needs a new action to move again. (Revised by D-047: each group pays for its own moves; there is no shared up-front payment) | Confirmed |
 | D-040 | Friendly armies may merge; separate armies may coordinate an attack on one territory during one expedition | Confirmed |
 | D-015 | Alliances do not automatically create war or require military assistance | Confirmed |
 | D-016 | Shared Bonus Card deck; maximum 7 regular cards | Confirmed |
@@ -69,6 +69,7 @@
 | OPEN-023 | Starting conditions: main settlement level, starting warriors and starting resources. Prototype placeholders: Village, 3 warriors, 4 Timber / 2 Iron / 4 Provisions / 2 Fish / 3 Silver in the home region (`src/engine/setup.ts`) | Open |
 | OPEN-024 | Exact timing of O-002 (one full turn to gain control). Prototype: occupation recorded at the end of the clan's turn, control at the start of its next turn if still unopposed | Open |
 | OPEN-025 | When primary and port production happen. Prototype: at the start of each new round, from Round 2 | Open |
+| OPEN-026 | Passage (spec §6): with D-047 an army stops on entering any territory its clan does not control, so passage permission no longer lets it move on. Should allied or permitted territory count as passable, like own territory? Not implemented: only own territory is passable | Open |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition | Open |
@@ -94,7 +95,7 @@
 | M-002 | Construct only at an owned port; separate action; maximum one longboat per port; available immediately; no extra garrison | Confirmed |
 | M-003 | Maximum five warriors from the owner's single army per longboat; no mixed armies; army may split after disembarking | Confirmed |
 | M-004 | Loading and unloading are part of a Military Expedition action | Confirmed |
-| M-005 | Coastal movement may traverse multiple connected coastal links in one Military Expedition; normal army Provisions; no Voyage Event | Confirmed |
+| M-005 | Coastal movement: no Voyage Event. (Revised by D-047: a boat passes along coasts its clan controls, stops at the first coastal territory it does not control, and pays 1 Provision per embarked warrior per link) | Confirmed |
 | M-006 | Longboats may anchor on any coastline, including hostile coastlines/ports; cannot anchor inland or remain in open ocean between turns | Confirmed |
 | M-007 | Hostile anchorage is vulnerable to attack; victorious attacker captures boat and embarked defenders are eliminated | Confirmed |
 | M-008 | Empty/abandoned boats are defenseless; capture requires a Military Expedition action and a warrior physically boarding the vessel | Confirmed |
@@ -133,6 +134,8 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 
 ## Army movement implementation decisions (November 2026)
 
+*Note (28 Nov 2026): the Provisions and distance bullets below are superseded by D-047.*
+
 - Military Expedition Provisions cost is 1 Provision per warrior, paid once before departure; this value remains provisional for balancing.
 - Land movement may follow any number of connected land links in one expedition; there is no fixed distance limit.
 - Enemy territorial control alone does not block movement. A hostile army or hostile settlement triggers an encounter and stops that group's movement pending combat resolution.
@@ -156,6 +159,7 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 
 | ID | Decision | Status |
 |---|---|---|
+| D-047 | Movement limit (28 Nov 2026): land and coastal movement pass freely through territories the clan controls and end on entering a territory it does not control; every territory or coastal link entered costs 1 Provision per moving warrior (value provisional), paid from the regional pool where the move begins. Replaces D-037, the distance part of D-038, and the multi-link coastal rule of M-005 | Confirmed |
 | D-041 | At the end of every turn, a clan draws as many Action Cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. Unused actions expire | Confirmed |
 | D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
 | D-045 | On the turn the 2nd Outpost is built, the clan draws 2 Action Cards immediately and 4 at the end of that turn (6 in total) | Confirmed |

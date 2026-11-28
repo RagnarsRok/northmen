@@ -16,16 +16,34 @@ function fixture() {
 }
 
 describe("land expeditions", () => {
-  it("charges one Provision per warrior once at departure", () => {
+  it("charges nothing at departure (D-047)", () => {
     const result = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");
-    expect(result.expedition.provisionsPaid).toBe(4);
-    expect(result.state.regions[0].storage["player-1"].provisions).toBe(6);
+    expect(result.expedition.provisionsPaid).toBe(0);
+    expect(result.state.regions[0].storage["player-1"].provisions).toBe(10);
   });
-  it("moves along connected land links and can travel multiple territories", () => {
+  it("stops on entering a territory the clan does not control and pays per territory", () => {
     const started = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");
     const moved = moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3"]);
+    expect(moved.state.armies[0].territoryId).toBe("t2");
+    expect(moved.stoppedAtBorder).toBe(true);
+    expect(moved.provisionsPaid).toBe(4);
+    expect(moved.state.regions[0].storage["player-1"].provisions).toBe(6);
+    expect(moved.expedition.groups[0].active).toBe(false);
+  });
+  it("travels through controlled territories, paying for each territory entered", () => {
+    let state = fixture();
+    state = { ...state, territories: state.territories.map(t => t.id === "t2" ? { ...t, ownerId: "player-1" } : t) };
+    const started = startLandExpedition(state, "player-1", ["a1"], "exp1");
+    const moved = moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3"]);
     expect(moved.state.armies[0].territoryId).toBe("t3");
-    expect(moved.encounter).toBeUndefined();
+    expect(moved.provisionsPaid).toBe(8);
+    expect(moved.state.regions[0].storage["player-1"].provisions).toBe(2);
+  });
+  it("refuses a move the regional pool cannot pay for", () => {
+    let state = fixture();
+    state = { ...state, territories: state.territories.map(t => t.id === "t2" ? { ...t, ownerId: "player-1" } : t), regions: [{ ...state.regions[0], storage: { "player-1": { timber: 0, iron: 0, provisions: 7, fish: 0, silver: 0 } } }] };
+    const started = startLandExpedition(state, "player-1", ["a1"], "exp1");
+    expect(() => moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3"])).toThrow(/costs 8/);
   });
   it("stops at a hostile army and reports an encounter", () => {
     let state = fixture();

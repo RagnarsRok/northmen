@@ -17,14 +17,14 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Recruitment | `systems/settlements/recruitment.ts` | Tested | Capacities and costs are **Placeholder** |
 | Ports | `systems/ports/port.ts` | Tested | Requires a designated port site, control and a warrior present (D-042); rival-presence surcharge applied. Costs **Placeholder** |
 | Longboats | `systems/longboats/longboats.ts` | Tested | Construction, loading, capture, neutralisation, destruction |
-| Maritime movement and Voyage Events | `systems/maritime/` | Tested | Ocean surcharges and event catalogue **Placeholder** |
-| Armies and land movement | `systems/armies/landMovement.ts`, `armyOperations.ts` | Tested | 1 Provision per warrior (provisional, D-037) |
+| Maritime movement and Voyage Events | `systems/maritime/` | Tested | Coastal movement follows D-047 and no longer requires Coastal terrain at each stop. Ocean surcharges and event catalogue **Placeholder** |
+| Armies and land movement | `systems/armies/landMovement.ts`, `armyOperations.ts` | Tested | D-047: free movement through own territory, stop on entering any other; 1 Provision per warrior per territory (provisional) |
 | Military expeditions and combat orchestration | `systems/armies/militaryExpeditions.ts` | Tested | Coordinated attacks, casualty allocation, withdrawal, capture |
 | Combat dice | `systems/combat/combat.ts` | Tested | 3/2 dice caps, defender wins ties, settlement die. Settlement defence modifiers (Outpost 1, Village 1, Trading Post 2, Town 3) are **Placeholder**. No terrain modifiers (OPEN-010) |
 | Map topology (Layout 0.5) | `data/map/layout05.ts` | Tested | 66 territories, 17 regions, all approved connections (G-014 to G-018) with structural checks. Terrain, resources and port sites assigned (G-019 to G-021); `createLayout05Map` builds regions and territories; random start selection (G-022). Not yet used by a game-setup command |
 | New-game setup | `engine/setup.ts` | Tested | Layout 0.5 map, random starts, main settlement and army per clan. Starting values **Placeholder** (OPEN-023) |
 | Territory control by occupation | `systems/control/occupation.ts` | Tested | O-002 with prototype timing (OPEN-024) |
-| Command layer | `engine/commands.ts` | Tested | Recruit, build Outpost, upgrade, build port, land march (no combat), end turn; validation, rejection reasons, history. Production at round start (OPEN-025). No undo yet |
+| Command layer | `engine/commands.ts` | Tested | Recruit, build Outpost, upgrade, build port, land march (D-047, no combat), end turn; validation, rejection reasons, history. Production at round start (OPEN-025). No undo yet |
 | History, undo, autosave, save slots | `engine/commands.ts` | Partial | Command history recorded; undo, autosave and save slots not started (D-023, D-026) |
 | Diplomacy and trade | — | Not started | |
 | Exploration | — | Not started | |
