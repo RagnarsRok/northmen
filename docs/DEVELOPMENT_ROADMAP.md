@@ -7,7 +7,8 @@
 - Geography documented as provisional Layout 0.5 (`docs/GEOGRAPHY_AND_MAP_SPECIFICATION.md`), pending your review.
 - Map data complete (connections G-014 to G-018, attributes G-019 to G-022).
 - First playable slice: new game on the real map, command layer, territory control, production, browser map view (hot-seat). Run with `npm run dev`.
-- Next candidates: combat through the command layer, maritime movement, gathering and resource transport, save/load.
+- Land battles playable through the command layer and UI (29 November 2026).
+- Next candidates: early-game balance (OPEN-028), clan elimination, maritime movement, gathering and resource transport, save/load.
 
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.

@@ -14,6 +14,16 @@ const newGame = (players = 3) =>
 
 const active = (state: GameState) => state.players[state.activePlayerIndex];
 
+/** A march destination with no enemy army or settlement. */
+function peaceful(state: GameState, armyId: string): [string, string[]] {
+  const owner = state.armies.find((a) => a.id === armyId)!.ownerId;
+  return [...getMarchDestinations(state, armyId).entries()].find(
+    ([id]) =>
+      !state.armies.some((a) => a.territoryId === id && a.ownerId !== owner) &&
+      !state.settlements.some((s) => s.territoryId === id && s.ownerId !== owner),
+  )!;
+}
+
 function run(state: GameState, command: Record<string, unknown>) {
   const result = applyCommand(state, { playerId: active(state).id, ...command } as unknown as Command, seeded());
   return result;
@@ -93,8 +103,7 @@ describe("applyCommand", () => {
   it("marches an army by land and pays 1 Provision per warrior", () => {
     const state = newGame();
     const army = state.armies.find((a) => a.ownerId === active(state).id)!;
-    const destinations = getMarchDestinations(state, army.id);
-    const [target, route] = [...destinations.entries()][0];
+    const [target, route] = peaceful(state, army.id);
     const result = run(state, { type: "march", armyId: army.id, route });
 
     expect(result.ok).toBe(true);
@@ -144,7 +153,7 @@ describe("applyCommand", () => {
     let state = newGame();
     const me = active(state).id;
     const army = state.armies.find((a) => a.ownerId === me)!;
-    const [target, route] = [...getMarchDestinations(state, army.id).entries()][0];
+    const [target, route] = peaceful(state, army.id);
 
     state = run(state, { type: "march", armyId: army.id, route }).state;
     expect(state.territories.find((t) => t.id === target)!.ownerId).toBeUndefined();
@@ -174,7 +183,7 @@ describe("applyCommand", () => {
     let state = newGame();
     const me = active(state).id;
     const army = state.armies.find((a) => a.ownerId === me)!;
-    const [target, route] = [...getMarchDestinations(state, army.id).entries()][0];
+    const [target, route] = peaceful(state, army.id);
     const targetRegion = state.territories.find((t) => t.id === target)!.regionId;
     // Ensure the target region has resources for the Outpost (placeholder costs).
     state = {

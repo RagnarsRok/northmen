@@ -33,10 +33,12 @@ interface Props {
   state: GameState;
   selectedId: TerritoryId | null;
   destinations: Set<TerritoryId>;
+  /** Destinations that would start a battle. */
+  attackTargets?: Set<TerritoryId>;
   onSelect: (id: TerritoryId) => void;
 }
 
-export function MapView({ state, selectedId, destinations, onSelect }: Props) {
+export function MapView({ state, selectedId, destinations, attackTargets, onSelect }: Props) {
   const colorOf = new Map(state.players.map((p) => [p.id, p.color]));
   const pos = (id: TerritoryId) => project(LAYOUT_05_POSITIONS[id] ?? [0, 0]);
 
@@ -67,8 +69,9 @@ export function MapView({ state, selectedId, destinations, onSelect }: Props) {
         const settlement = state.settlements.find((s) => s.territoryId === t.id);
         const port = state.ports.find((p) => p.territoryId === t.id);
         const armies = state.armies.filter((a) => a.territoryId === t.id && !a.longboatId);
-        const warriors = armies.reduce((n, a) => n + a.warriorCount, 0);
-        const armyColor = armies[0] ? colorOf.get(armies[0].ownerId) : undefined;
+        // One badge per clan present, so both sides of a battle are visible.
+        const byOwner = new Map<string, number>();
+        for (const a of armies) byOwner.set(a.ownerId, (byOwner.get(a.ownerId) ?? 0) + a.warriorCount);
         const occupier = state.occupations?.[t.id];
 
         return (
@@ -80,7 +83,8 @@ export function MapView({ state, selectedId, destinations, onSelect }: Props) {
           >
             <title>{t.name}</title>
             <circle r={11} className="hit" />
-            {destinations.has(t.id) && <circle r={14} className="dest-ring" />}
+            {destinations.has(t.id) && <circle r={14} className={attackTargets?.has(t.id) ? "dest-ring attack" : "dest-ring"} />}
+            {state.pendingBattle?.territoryId === t.id && <circle r={16} className="battle-ring" />}
             {occupier && <circle r={12} className="occupation-ring" style={{ stroke: colorOf.get(occupier) }} />}
             <circle r={8} className="territory" style={{ fill: owner ?? "#26394a" }} />
             {t.portSite && <rect x={-3} y={9} width={6} height={3} className={port ? "port-built" : "port-site"} />}
@@ -89,12 +93,12 @@ export function MapView({ state, selectedId, destinations, onSelect }: Props) {
                 ? <path d="M0,-5 L4,-1 L4,4 L-4,4 L-4,-1 Z" className="settlement main" />
                 : <rect x={-3} y={-3} width={6} height={6} className="settlement" />
             )}
-            {warriors > 0 && (
-              <g transform="translate(9 -9)">
-                <circle r={6.5} style={{ fill: armyColor }} className="army-badge" />
-                <text className="army-count" textAnchor="middle" dy={3}>{warriors}</text>
+            {[...byOwner.entries()].map(([ownerId, count], i) => (
+              <g key={ownerId} transform={`translate(${9 - i * 18} -9)`}>
+                <circle r={6.5} style={{ fill: colorOf.get(ownerId) }} className="army-badge" />
+                <text className="army-count" textAnchor="middle" dy={3}>{count}</text>
               </g>
-            )}
+            ))}
             <text
               className="label"
               textAnchor={t.id in LABEL_VERTICAL ? "middle" : LABEL_LEFT.has(t.id) ? "end" : "start"}

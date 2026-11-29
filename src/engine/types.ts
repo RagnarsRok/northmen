@@ -234,6 +234,33 @@ export interface GameState {
   occupations?: Record<TerritoryId, PlayerId>;
   /** Chronological record of accepted commands (D-022). */
   history?: HistoryEntry[];
+  /** A battle in progress; all other commands wait until it is finished. */
+  pendingBattle?: PendingBattle | null;
+}
+
+export interface BattleRoundLog {
+  /** Sorted high to low. */
+  attackerRolls: number[];
+  defenderRolls: number[];
+  settlementRoll?: number;
+  /** Settlement die after its level modifier. */
+  settlementTotal?: number;
+  attackerLosses: number;
+  defenderLosses: number;
+  settlementDefeated: boolean;
+}
+
+export interface PendingBattle {
+  attackerId: PlayerId;
+  defenderId: PlayerId;
+  territoryId: TerritoryId;
+  /** Territory the attackers entered from; withdrawal goes back there (D-034). */
+  entryTerritoryId: TerritoryId;
+  attackingArmyId: ArmyId;
+  defendingArmyId?: ArmyId;
+  settlementId?: SettlementId;
+  stage: "fighting" | "settlement-event";
+  rounds: BattleRoundLog[];
 }
 
 export interface HistoryEntry {

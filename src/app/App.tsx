@@ -57,6 +57,82 @@ function SetupScreen({ onStart }: { onStart: (state: GameState) => void }) {
   );
 }
 
+function Dice({ values, kind }: { values: number[]; kind: "att" | "def" | "set" }) {
+  return (
+    <span className="dice">
+      {values.map((v, i) => <b key={i} className={`die ${kind}`}>{v}</b>)}
+    </span>
+  );
+}
+
+function BattlePanel({ state, send }: { state: GameState; send: (command: Command) => void }) {
+  const battle = state.pendingBattle!;
+  const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? id;
+  const colorOf = (id: string) => state.players.find((p) => p.id === id)?.color;
+  const place = (id: string) => state.territories.find((t) => t.id === id)?.name ?? id;
+  const attackers = state.armies.find((a) => a.id === battle.attackingArmyId)?.warriorCount ?? 0;
+  const defenders = battle.defendingArmyId ? state.armies.find((a) => a.id === battle.defendingArmyId)?.warriorCount ?? 0 : 0;
+  const settlement = battle.settlementId ? state.settlements.find((s) => s.id === battle.settlementId) : undefined;
+  const card = state.activeSettlementEvent;
+
+  return (
+    <div className="battle">
+      <p className="region">Battle</p>
+      <h2>{place(battle.territoryId)}</h2>
+      <div className="sides">
+        <div style={{ borderColor: colorOf(battle.attackerId) }}>
+          <small>Attacker</small>
+          <strong>{nameOf(battle.attackerId)}</strong>
+          <span>{attackers} warriors</span>
+        </div>
+        <div style={{ borderColor: colorOf(battle.defenderId) }}>
+          <small>Defender</small>
+          <strong>{nameOf(battle.defenderId)}</strong>
+          <span>{defenders} warriors{settlement && settlement.ownerId !== battle.attackerId ? ` + ${LABEL[settlement.level]}` : ""}</span>
+        </div>
+      </div>
+
+      <ol className="rounds">
+        {battle.rounds.map((r, i) => (
+          <li key={i}>
+            <span className="rn">R{i + 1}</span>
+            <Dice values={r.attackerRolls} kind="att" />
+            <span className="vs">vs</span>
+            <Dice values={r.defenderRolls} kind="def" />
+            {r.settlementTotal !== undefined && <Dice values={[r.settlementTotal]} kind="set" />}
+            <span className="loss">−{r.attackerLosses} / −{r.defenderLosses}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="muted small">Highest dice are compared in pairs; defender wins ties. The settlement die (with its level bonus) is compared with the attacker's highest die.</p>
+
+      {battle.stage === "fighting" && (
+        <div className="actions">
+          <button className="attack-btn" onClick={() => send({ type: "battleRound", playerId: battle.attackerId })}>
+            {battle.rounds.length ? "Fight on: roll again" : "Roll the dice"}
+          </button>
+          {battle.rounds.length > 0 && (
+            <button onClick={() => send({ type: "withdraw", playerId: battle.attackerId })}>
+              Withdraw to {place(battle.entryTerritoryId)}
+            </button>
+          )}
+        </div>
+      )}
+
+      {battle.stage === "settlement-event" && (
+        <div className="event-card">
+          <small>Settlement Event</small>
+          <strong>{card?.name ?? "—"}</strong>
+          <p>{card?.description ?? ""}</p>
+          <button className="primary" onClick={() => send({ type: "resolveSettlementEvent", playerId: battle.attackerId })}>
+            Resolve and take the settlement
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => void }) {
   const [state, setState] = useState(initial);
   const [selectedId, setSelectedId] = useState<TerritoryId | null>(null);
@@ -97,6 +173,15 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
   const myArmy = armiesHere.find((a) => a.ownerId === me.id);
   const capacity = settlement ? getRemainingRecruitmentCapacity(state, settlement.id) : 0;
 
+  const battle = state.pendingBattle;
+  const attackTargets = new Set(
+    [...marchRoutes.keys()].filter(
+      (id) =>
+        state.armies.some((a) => a.territoryId === id && a.ownerId !== me.id && !a.longboatId) ||
+        state.settlements.some((s) => s.territoryId === id && s.ownerId !== me.id),
+    ),
+  );
+
   const myRegions = state.regions
     .map((r) => ({ region: r, inv: r.storage[me.id] }))
     .filter(({ inv }) => inv && RESOURCES.some((res) => inv[res] > 0));
@@ -114,7 +199,7 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
           <span>Cards <b>{me.actionCardIds.length}</b></span>
         </div>
         <div className="top-actions">
-          <button className="primary" onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
+          <button className="primary" disabled={Boolean(battle)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
             End turn
           </button>
           <button className="ghost" onClick={onQuit}>Quit</button>
@@ -158,20 +243,21 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
       </aside>
 
       <main className="board">
-        <MapView state={state} selectedId={selectedId} destinations={new Set(marchRoutes.keys())} onSelect={select} />
+        <MapView state={state} selectedId={selectedId} destinations={new Set(marchRoutes.keys())} attackTargets={attackTargets} onSelect={select} />
         <div className="legend">
           <span><i className="lg land" /> land</span>
           <span><i className="lg coastal" /> coastal</span>
           <span><i className="lg ocean" /> open ocean</span>
           <span>■ port site</span>
-          {marchArmyId && <span className="hint">Choose a highlighted territory (up to 3 away) · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
+          {marchArmyId && <span className="hint">Choose a highlighted territory (up to 3 away; red = attack) · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
         </div>
         {message && <div className={`toast ${message.ok ? "ok" : "err"}`}>{message.text}</div>}
       </main>
 
       <aside className="right">
-        {!territory && <p className="muted">Select a territory on the map.</p>}
-        {territory && region && (
+        {battle && <BattlePanel state={state} send={send} />}
+        {!battle && !territory && <p className="muted">Select a territory on the map.</p>}
+        {!battle && territory && region && (
           <>
             <h2>{territory.name}</h2>
             <p className="region">{region.name}</p>
