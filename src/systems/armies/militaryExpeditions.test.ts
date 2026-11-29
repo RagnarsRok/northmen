@@ -17,14 +17,11 @@ function fixture() {
 }
 
 describe("integrated military expeditions", () => {
-  it("charges nothing at departure; each group pays per territory entered (D-047)", () => {
+  it("charges separate origin-region pools for a coordinated expedition", () => {
     const state = fixture();
     const started = startMilitaryExpedition(state, "player-1", ["a1", "a2"], "mx1");
-    expect(started.expedition.provisionsPaid).toBe(0);
-    const moved = moveMilitaryGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3"]);
-    expect(moved.state.armies.find((army) => army.id === "a1")?.territoryId).toBe("t2");
-    expect(moved.expedition.provisionsPaid).toBe(4);
-    expect(moved.state.regions[0].storage["player-1"].provisions).toBe(16);
+    expect(started.expedition.provisionsPaid).toBe(8);
+    expect(started.state.regions[0].storage["player-1"].provisions).toBe(12);
   });
 
   it("splits a group during an expedition without charging more Provisions", () => {
@@ -33,7 +30,7 @@ describe("integrated military expeditions", () => {
     expect(split.expedition.groups.map((group) => group.armyId)).toEqual(["a1", "a3"]);
     expect(split.state.armies.find((army) => army.id === "a1")?.warriorCount).toBe(2);
     expect(split.state.armies.find((army) => army.id === "a3")?.warriorCount).toBe(2);
-    expect(split.expedition.provisionsPaid).toBe(0);
+    expect(split.expedition.provisionsPaid).toBe(4);
   });
 
   it("supports coordinated attacks and attacker-chosen casualty allocation", () => {

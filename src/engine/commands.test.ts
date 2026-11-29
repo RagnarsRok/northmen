@@ -101,32 +101,42 @@ describe("applyCommand", () => {
     expect(result.state.armies.find((a) => a.id === army.id)!.territoryId).toBe(target);
   });
 
-  it("only reaches one territory beyond the clan's own land (D-047)", () => {
+  it("reaches territories up to 3 away, never further (D-048)", () => {
     const state = newGame();
     const army = state.armies.find((a) => a.ownerId === active(state).id)!;
     const routes = getMarchDestinations(state, army.id);
 
     expect(routes.size).toBeGreaterThan(0);
-    // The clan controls only its home territory, so every route is a single step.
-    for (const route of routes.values()) expect(route).toHaveLength(2);
-    expect(routes.has("lower-dnieper")).toBe(false);
+    for (const route of routes.values()) expect(route.length - 1).toBeLessThanOrEqual(3);
   });
 
-  it("can no longer march from Trøndelag to the Lower Dnieper in one action", () => {
+  it("from Finnmark reaches Trøndelag (3 away) but not Møre (4 away)", () => {
     let state = newGame();
     const me = active(state).id;
     state = {
       ...state,
-      armies: state.armies.map((a) => (a.ownerId === me ? { ...a, territoryId: "trondelag" } : a)),
+      settlements: state.settlements.filter((s) => s.ownerId === me),
+      armies: state.armies.filter((a) => a.ownerId === me).map((a) => ({ ...a, territoryId: "finnmark" })),
     };
-    const army = state.armies.find((a) => a.ownerId === me)!;
-    const route = ["trondelag", "jamtland", "varmland", "svealand"];
-    const result = run(state, { type: "march", armyId: army.id, route });
+    const routes = getMarchDestinations(state, state.armies[0].id);
 
-    if (result.ok) {
-      const at = result.state.armies.find((a) => a.id === army.id)!.territoryId;
-      expect(at).toBe("jamtland");
-    }
+    expect(routes.get("trondelag")).toEqual(["finnmark", "troms", "nordland", "trondelag"]);
+    expect(routes.has("more")).toBe(false);
+  });
+
+  it("rejects a march longer than 3 territories", () => {
+    let state = newGame();
+    const me = active(state).id;
+    state = {
+      ...state,
+      settlements: state.settlements.filter((s) => s.ownerId === me),
+      armies: state.armies.filter((a) => a.ownerId === me).map((a) => ({ ...a, territoryId: "finnmark" })),
+      regions: state.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { ...r.storage[me], provisions: 10 } } })),
+    };
+    const army = state.armies[0];
+    const result = run(state, { type: "march", armyId: army.id, route: ["finnmark", "troms", "nordland", "trondelag", "more"] });
+
+    expect(result.ok).toBe(false);
     expect(getMarchDestinations(state, army.id).has("lower-dnieper")).toBe(false);
   });
 

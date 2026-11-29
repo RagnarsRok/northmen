@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyGameState } from "../../engine/initialState";
 import { createArmy } from "./armyOperations";
-import { moveExpeditionGroup, startLandExpedition, stopExpeditionGroup } from "./landMovement";
+import { LAND_MOVEMENT_LIMIT, moveExpeditionGroup, startLandExpedition, stopExpeditionGroup } from "./landMovement";
 
 function fixture() {
   let state = createEmptyGameState(["A", "B", "C"]);
@@ -16,34 +16,16 @@ function fixture() {
 }
 
 describe("land expeditions", () => {
-  it("charges nothing at departure (D-047)", () => {
+  it("charges one Provision per warrior once at departure", () => {
     const result = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");
-    expect(result.expedition.provisionsPaid).toBe(0);
-    expect(result.state.regions[0].storage["player-1"].provisions).toBe(10);
+    expect(result.expedition.provisionsPaid).toBe(4);
+    expect(result.state.regions[0].storage["player-1"].provisions).toBe(6);
   });
-  it("stops on entering a territory the clan does not control and pays per territory", () => {
+  it("moves along connected land links and can travel multiple territories", () => {
     const started = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");
     const moved = moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3"]);
-    expect(moved.state.armies[0].territoryId).toBe("t2");
-    expect(moved.stoppedAtBorder).toBe(true);
-    expect(moved.provisionsPaid).toBe(4);
-    expect(moved.state.regions[0].storage["player-1"].provisions).toBe(6);
-    expect(moved.expedition.groups[0].active).toBe(false);
-  });
-  it("travels through controlled territories, paying for each territory entered", () => {
-    let state = fixture();
-    state = { ...state, territories: state.territories.map(t => t.id === "t2" ? { ...t, ownerId: "player-1" } : t) };
-    const started = startLandExpedition(state, "player-1", ["a1"], "exp1");
-    const moved = moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3"]);
     expect(moved.state.armies[0].territoryId).toBe("t3");
-    expect(moved.provisionsPaid).toBe(8);
-    expect(moved.state.regions[0].storage["player-1"].provisions).toBe(2);
-  });
-  it("refuses a move the regional pool cannot pay for", () => {
-    let state = fixture();
-    state = { ...state, territories: state.territories.map(t => t.id === "t2" ? { ...t, ownerId: "player-1" } : t), regions: [{ ...state.regions[0], storage: { "player-1": { timber: 0, iron: 0, provisions: 7, fish: 0, silver: 0 } } }] };
-    const started = startLandExpedition(state, "player-1", ["a1"], "exp1");
-    expect(() => moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3"])).toThrow(/costs 8/);
+    expect(moved.encounter).toBeUndefined();
   });
   it("stops at a hostile army and reports an encounter", () => {
     let state = fixture();
@@ -56,6 +38,21 @@ describe("land expeditions", () => {
   it("does not allow disconnected or non-land routes", () => {
     const started = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");
     expect(() => moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t3"])).toThrow(/No land connection/);
+  });
+  it("limits a group to 3 territories per expedition (D-048)", () => {
+    let state = fixture();
+    const chain = ["t1", "t2", "t3", "t4", "t5"].map((id, i, all) => ({
+      id, name: id, regionId: "r1", terrain: "forest" as const, primaryResource: "timber" as const, secondaryResource: "iron" as const,
+      connections: [all[i - 1], all[i + 1]].filter(Boolean).map(t => ({ territoryId: t as string, type: "land" as const })),
+    }));
+    state = { ...state, territories: chain };
+    expect(LAND_MOVEMENT_LIMIT).toBe(3);
+    const started = startLandExpedition(state, "player-1", ["a1"], "exp1");
+    expect(() => moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2", "t3", "t4", "t5"])).toThrow(/at most 3/);
+    const first = moveExpeditionGroup(started.state, started.expedition, "a1", ["t1", "t2"]);
+    const second = moveExpeditionGroup(first.state, first.expedition, "a1", ["t2", "t3", "t4"]);
+    expect(second.state.armies[0].territoryId).toBe("t4");
+    expect(() => moveExpeditionGroup(second.state, second.expedition, "a1", ["t4", "t5"])).toThrow(/at most 3/);
   });
   it("allows a group to stop for the rest of the expedition", () => {
     const started = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");

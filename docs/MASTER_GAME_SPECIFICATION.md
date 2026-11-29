@@ -128,7 +128,7 @@ One Resource Transportation action transfers any quantity between one origin and
 ## 6. Movement, logistics and maritime system
 
 ### Land movement
-One Military Expedition action lets an army move through any number of connected territories **its clan controls**; its movement ends when it enters a territory the clan does not control (D-047, 28 November 2026). Every territory entered costs 1 Provision per moving warrior (provisional value), paid from the regional pool where the move begins; the move is refused if that pool cannot pay. Armies may stop partway and split; each group pays for its own further moves. Stationary warriors consume none.
+One Military Expedition action lets an army move **at most 3 territories** along connected land links (D-048, 29 November 2026). Armies may stop partway and split; a split group keeps the territories already moved toward its limit. Provisions are paid before departure and depend on army size, not distance: 1 Provision per warrior (D-037, provisional value). Stationary warriors consume none.
 
 ### Passage
 Passage through another clan's territory may require permission. The owner may allow or deny it; passage is free. If denied, the army must route around or force passage through military confrontation. Passing through does not establish control. Settlement territories require permission. Allies have unrestricted passage through allied territories, including settlements.
@@ -140,7 +140,7 @@ There is one ship type: the Viking longboat. It transports warriors and their Pr
 
 **Construction (confirmed):** A player may construct a longboat at a port they own, as a separate action, at a cost of 3 Timber, 1 Iron, 2 Provisions and 2 Silver. A port supports a maximum of one longboat. The vessel is available immediately, and no additional warrior garrison is required. The longboat retains its original home-port identity after capture, but that identity does not restrict its new owner's operations.
 
-**Loading and coastal movement (confirmed):** Loading and unloading are part of a Military Expedition action. A longboat is required to transport warriors over sea routes. Coastal movement follows the predefined connected coastal network. In one Military Expedition action a longboat may pass along coasts its clan controls and stops at the first coastal territory it does not control (D-047). Each coastal link costs 1 Provision per embarked warrior; coastal movement draws no Voyage Event. Empty longboats may also move independently and pay no normal army Provisions cost.
+**Loading and coastal movement (confirmed):** Loading and unloading are part of a Military Expedition action. A longboat is required to transport warriors over sea routes. Coastal movement follows the predefined connected coastal network. In one Military Expedition action a longboat may follow **at most 5 coastal links** (D-048). Normal army-size Provisions are paid once; coastal movement draws no Voyage Event. An open-ocean crossing is a separate action of one connection. Empty longboats may also move independently and pay no normal army Provisions cost.
 
 **Anchorage (confirmed):** At the end of a turn, a longboat must be docked at a port or anchored in a coastal territory. It cannot remain in open ocean between turns or anchor in inland territory. Any coastline is a valid anchorage, including hostile coastlines and hostile ports; anchoring does not grant territory or port ownership. Longboats anchored in hostile territory can be attacked. Docking is recorded separately from coastal anchorage.
 
@@ -383,14 +383,14 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §9: end-of-turn card draw equals the turn's action allowance (2 or 4).
 - §2: stale "45–50 regions" scale replaced by the provisional Layout 0.5 (66 territories / 17 regions), pending confirmation.
 - §3.5 and §5: port construction requires control of the territory and a warrior present (previously "no garrison").
-- §6: movement rule changed (D-047): free movement only through territory the clan controls; stop on entering any other territory; 1 Provision per warrior per territory or coastal link entered. Replaces "any distance, paid once by army size" (D-037, D-038) and the multi-link coastal rule (M-005).
+- §6: movement limits (D-048, 29 November 2026): land movement at most 3 territories per expedition; coastal movement at most 5 links per move; an open-ocean crossing is one connection per action. Provisions remain 1 per warrior per expedition (D-037). D-047 of 28 November (stop at borders, Provisions per territory) was withdrawn the next day.
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
 **End of Master Game Specification — Version 1.2**
 
 ## Army movement and combat implementation clarification (November 2026)
 
-*Superseded in part by D-047 (28 November 2026): movement now costs 1 Provision per warrior per territory entered and ends on entering a territory the clan does not control.* Enemy territorial ownership does not block entry; entering a territory containing a hostile army or hostile settlement triggers combat and stops that group's movement until combat is resolved.
+A Military Expedition costs 1 Provision per participating warrior, paid once before departure (provisional balancing value). Land armies may move at most 3 territories per expedition (D-048). Enemy territorial ownership alone does not block movement; entering a territory containing a hostile army or hostile settlement triggers combat and stops that group's movement until combat is resolved.
 
 An army may split during an expedition; resulting groups may continue on separate routes using the original Provisions payment. A group that stops cannot resume during that turn without another Military Expedition. Friendly armies may merge when they share an owner and location. Multiple armies may coordinate an attack against one territory from separate origins; they fight as one attacking force, the attacker allocates casualties among contributing armies, and survivors retreat together to one entry territory (or to their Longboat for a sea-origin attack). Only the army physically present in a territory defends it.
 

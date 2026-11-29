@@ -164,7 +164,7 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
           <span><i className="lg coastal" /> coastal</span>
           <span><i className="lg ocean" /> open ocean</span>
           <span>■ port site</span>
-          {marchArmyId && <span className="hint">Choose a highlighted territory: movement passes through your own territories and stops at the first one you don't control · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
+          {marchArmyId && <span className="hint">Choose a highlighted territory (up to 3 away) · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
         </div>
         {message && <div className={`toast ${message.ok ? "ok" : "err"}`}>{message.text}</div>}
       </main>
@@ -189,7 +189,7 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
             <div className="actions">
               {myArmy && (
                 <button onClick={() => setMarchArmyId(marchArmyId ? null : myArmy.id)}>
-                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${myArmy.warriorCount} Provisions per territory)`}
+                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${myArmy.warriorCount} Provisions)`}
                 </button>
               )}
               {settlement?.ownerId === me.id && capacity > 0 && (

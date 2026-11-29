@@ -12,7 +12,7 @@ import { completeAction, endPlayerTurn } from "../systems/turns/turns";
 import { recruitWarriors, getRemainingRecruitmentCapacity, RECRUITMENT_COST } from "../systems/settlements/recruitment";
 import { canConstructOutpost, constructOutpost, upgradeSettlement } from "../systems/settlements/settlements";
 import { canConstructPort, constructPort } from "../systems/ports/port";
-import { startLandExpedition, moveExpeditionGroup } from "../systems/armies/landMovement";
+import { startLandExpedition, moveExpeditionGroup, LAND_MOVEMENT_LIMIT } from "../systems/armies/landMovement";
 import { recordOccupations, resolveOccupations } from "../systems/control/occupation";
 import { applyProduction } from "../systems/resources/applyProduction";
 import { calculatePortProduction, calculatePrimaryProduction } from "../systems/resources/production";
@@ -125,7 +125,7 @@ export function applyCommand(
           return reject(state, "That route meets an enemy army or settlement. Battles are not playable in this prototype yet.");
         }
         const destination = moved.expedition.groups[0].territoryId;
-        return accept(moved.state, command, `Marched to ${nameOf(state, destination)} (${moved.provisionsPaid} Provisions).`);
+        return accept(moved.state, command, `Marched to ${nameOf(state, destination)} (${start.expedition.provisionsPaid} Provisions).`);
       } catch (error) {
         return reject(state, (error as Error).message);
       }
@@ -160,10 +160,8 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
 
 /**
  * Lists every territory an army can reach by land this action, with the
- * shortest route (D-047): it may pass through territories its clan controls,
- * and the route ends at the first territory it does not control. Enemy armies
- * and settlements are excluded (combat is not in the prototype). Cost is
- * (route length − 1) × warriors Provisions.
+ * shortest route: at most LAND_MOVEMENT_LIMIT territories (D-048), not
+ * entering enemy armies or settlements (combat is not in the prototype).
  */
 export function getMarchDestinations(state: GameState, armyId: ArmyId): Map<TerritoryId, TerritoryId[]> {
   const army = state.armies.find((a) => a.id === armyId);
@@ -185,8 +183,7 @@ export function getMarchDestinations(state: GameState, armyId: ArmyId): Map<Terr
       seen.add(c.territoryId);
       const route = [...path, c.territoryId];
       routes.set(c.territoryId, route);
-      const next = state.territories.find((t) => t.id === c.territoryId);
-      if (next?.ownerId === army.ownerId) queue.push(route);
+      if (route.length - 1 < LAND_MOVEMENT_LIMIT) queue.push(route);
     }
   }
 
