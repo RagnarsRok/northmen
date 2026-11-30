@@ -83,14 +83,18 @@ export const LAYOUT_05_ATTRIBUTES: Record<TerritoryId, TerritoryAttributes> = {
 };
 
 /**
- * Starting-territory pool (G-022). At game start, one territory per clan is
- * drawn at random from this pool. All five lie in different regions, so no two
- * clans can start in the same region.
+ * Starting-territory pool (G-022, revised by G-023). At game start, one
+ * territory per clan is drawn at random from this pool. All five lie in
+ * different regions and at least 4 land moves apart, so no clan can reach
+ * another clan's home in a single march (D-048 limit of 3).
  */
 export const STARTING_CANDIDATE_IDS: TerritoryId[] = [
-  "hordaland",
   "trondelag",
-  "svealand",
+  "rogaland",
   "gotaland",
   "jutland",
+  "finland",
 ];
+
+/** Minimum land distance between any two starting territories (G-023). */
+export const MIN_START_LAND_DISTANCE = 4;

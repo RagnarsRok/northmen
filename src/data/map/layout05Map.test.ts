@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LAYOUT_05_TERRITORIES } from "./layout05";
-import { LAYOUT_05_ATTRIBUTES, STARTING_CANDIDATE_IDS } from "./layout05Attributes";
+import { LAYOUT_05_ATTRIBUTES, MIN_START_LAND_DISTANCE, STARTING_CANDIDATE_IDS } from "./layout05Attributes";
 import { createLayout05Map, selectStartingTerritories } from "./layout05Map";
 
 describe("Layout 0.5 attributes", () => {
@@ -80,6 +80,30 @@ describe("selectStartingTerritories (G-022)", () => {
     const regions = STARTING_CANDIDATE_IDS.map((id) => regionOf.get(id));
 
     expect(new Set(regions).size).toBe(STARTING_CANDIDATE_IDS.length);
+  });
+
+  it("keeps every pair of starting territories at least 4 land moves apart (G-023)", () => {
+    const { territories } = createLayout05Map([]);
+    const landDistances = (from: string) => {
+      const dist = new Map([[from, 0]]);
+      const queue = [from];
+      while (queue.length) {
+        const here = queue.shift()!;
+        for (const c of territories.find((t) => t.id === here)!.connections) {
+          if (c.type === "land" && !dist.has(c.territoryId)) {
+            dist.set(c.territoryId, dist.get(here)! + 1);
+            queue.push(c.territoryId);
+          }
+        }
+      }
+      return dist;
+    };
+    for (const a of STARTING_CANDIDATE_IDS) {
+      const dist = landDistances(a);
+      for (const b of STARTING_CANDIDATE_IDS) {
+        if (a !== b) expect(dist.get(b) ?? Infinity, `${a}–${b}`).toBeGreaterThanOrEqual(MIN_START_LAND_DISTANCE);
+      }
+    }
   });
 
   it("is reproducible with an injected random source", () => {

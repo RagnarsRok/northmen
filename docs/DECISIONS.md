@@ -70,7 +70,7 @@
 | OPEN-024 | Exact timing of O-002 (one full turn to gain control). Prototype: occupation recorded at the end of the clan's turn, control at the start of its next turn if still unopposed | Open |
 | OPEN-025 | When primary and port production happen. Prototype: at the start of each new round, from Round 2 | Open |
 | OPEN-027 | Prototype battle limits: one attacking army per battle (coordinated attacks exist in the engine but not in the UI); a victorious army does not continue moving after the battle (D-038 allows it within the limit); clan elimination (O-008) is not yet applied | Open (implementation) |
-| OPEN-028 | Early-game balance: starting territories can be within 3 territories of each other (Götaland and Svealand are adjacent), so a clan can attack a rival's main settlement in Round 1 and leave it with nothing. Needs a decision, e.g. a no-attack first round, stronger starting defence, or a starting pool spread further apart | Open |
+| OPEN-028 | ~~Early-game balance: a clan could attack a rival's main settlement in Round 1~~ | Resolved 30 Nov 2026 by G-023 |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition | Open |
@@ -195,7 +195,8 @@ Source: the previous AI platform's handover audit of 28 November 2026. You chose
 | G-019 | Territory terrain, primary and secondary resources and port sites for the 66 territories, as listed in `MAP_TERRITORY_ATTRIBUTES_DRAFT.md` (carried from Placement Draft 1.5, with the four new Iceland territories). Values remain open to balancing | Confirmed (28 Nov 2026) |
 | G-020 | Port sites: added Østlandet, Yorkshire, West Iceland, East Iceland and Reykjavík & Southwest; Staraya Ladoga removed (no sea links). 36 port sites in total | Confirmed (28 Nov 2026) |
 | G-021 | Iron primary in Østlandet, Värmland, Saxony, Pomerania and Smolensk (primary and secondary swapped) to fix Iron scarcity: 6 Iron-primary territories instead of 1 | Confirmed (28 Nov 2026) |
-| G-022 | Starting territories are drawn at random, one per clan, from the pool Hordaland, Trøndelag, Svealand, Götaland, Jutland (all in different regions). Widening the pool is open for playtesting | Confirmed (28 Nov 2026) |
+| G-022 | Starting territories are drawn at random, one per clan, from a fixed pool in different regions. ~~Pool: Hordaland, Trøndelag, Svealand, Götaland, Jutland~~ (pool replaced by G-023) | Confirmed (28 Nov 2026) |
+| G-023 | Starting pool replaced (30 Nov 2026): Trøndelag, Rogaland, Götaland, Jutland, Finland. Every pair is at least 4 land moves apart, so no clan can reach another's home in one march. Svealand cannot be a start (within 3 of Norway and Götaland); Finland is included as a start despite not being a Norse homeland. Sea routes are not covered by the spacing rule. Resolves OPEN-028 | Confirmed (30 Nov 2026) |
 | G-013 | Landscape board composition (North Atlantic left, Scandinavia centre, British Isles lower-left, Baltic and Rus right). An earlier workbook recorded it as approved; on 28 Nov 2026 you chose to keep it as a recommendation | Recommendation |
 
 ## Art direction (28 November 2026)

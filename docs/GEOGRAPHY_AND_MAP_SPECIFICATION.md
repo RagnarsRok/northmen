@@ -58,7 +58,7 @@ All connections were approved on 28 November 2026 (G-014 to G-018) and are liste
 - Final names, borders, anchor points and polygons for all 66 territories.
 - Open-ocean route categories and surcharges (connections themselves approved: G-014 to G-018).
 - Terrain, resources and port sites are approved (G-019 to G-021, `MAP_TERRITORY_ATTRIBUTES_DRAFT.md`); balance still to be tested.
-- Starting territories are random from a five-territory pool (G-022); pool size and balance still to be tested.
+- Starting territories are random from a five-territory pool at least 4 land moves apart (G-022, G-023); balance still to be tested.
 - Whether "Option B" from earlier discussions is Layout 0.5 (G-009).
 
 ## 5. Superseded material

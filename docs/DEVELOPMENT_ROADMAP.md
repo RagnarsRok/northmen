@@ -8,7 +8,8 @@
 - Map data complete (connections G-014 to G-018, attributes G-019 to G-022).
 - First playable slice: new game on the real map, command layer, territory control, production, browser map view (hot-seat). Run with `npm run dev`.
 - Land battles playable through the command layer and UI (29 November 2026).
-- Next candidates: early-game balance (OPEN-028), clan elimination, maritime movement, gathering and resource transport, save/load.
+- Starting pool spread out so no clan can reach another's home in one march (G-023).
+- Next candidates: clan elimination, maritime movement, gathering and resource transport, save/load.
 
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.

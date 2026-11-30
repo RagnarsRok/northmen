@@ -81,4 +81,4 @@ Rules (Master Specification §2, §3.5, §4): one terrain, one primary and one s
 - Port sites: 36. Regions without a port site: Novgorod & Ladoga, Western Rus, Kievan Rus (inland, no sea links).
 
 ## Starting positions (G-022)
-Random: at game start each clan is assigned one territory drawn at random from the pool Hordaland, Trøndelag, Svealand, Götaland and Jutland. The five lie in different regions (R01–R05), so no two clans start in the same region. Whether the pool should be widened, and how balanced the draws are, is open for playtesting.
+Random: at game start each clan is assigned one territory drawn at random from the pool Trøndelag, Rogaland, Götaland, Jutland and Finland (G-023, replacing the original pool on 30 Nov 2026). The five lie in different regions and at least 4 land moves apart, so no clan can reach another clan's home in one march. Whether the pool should be widened, and how balanced the draws are, is open for playtesting.
