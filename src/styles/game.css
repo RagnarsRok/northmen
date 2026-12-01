@@ -112,3 +112,12 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .dev-toggle{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--muted);font-size:13px;cursor:pointer}
 .legend{flex-wrap:wrap;align-items:center}
 .legend > span:not(.hint){white-space:nowrap}
+.econ-btn{width:100%;background:#15293b;color:#eee8d9;border:1px solid #3c5164;border-radius:6px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;font-size:12px;margin-bottom:6px}
+.econ-btn:hover:not(:disabled){border-color:var(--gold)}
+.econ-btn:disabled{opacity:.45;cursor:not-allowed}
+.transport{border:1px solid #22364a;border-radius:6px;padding:8px;margin-top:4px}
+.transport-row{display:flex;gap:4px;align-items:center;margin-bottom:6px}
+.transport select{flex:1;min-width:0;background:#0b1926;color:#eee8d9;border:1px solid #3c5164;border-radius:4px;font:inherit;font-size:11px;padding:3px}
+.transport-amounts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:6px}
+.transport-amounts label{display:flex;flex-direction:column;font-size:10px;color:var(--muted);gap:2px}
+.transport-amounts input{width:100%;background:#0b1926;color:#eee8d9;border:1px solid #3c5164;border-radius:4px;font:inherit;font-size:11px;padding:2px}

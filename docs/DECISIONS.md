@@ -73,7 +73,9 @@
 | OPEN-029 | Elimination: what happens to territories an eliminated clan controlled without a settlement. Implemented as: they become uncontrolled (not neutral). Also: since elimination requires having no settlements (O-008), in practice only ports and longboats become neutral assets | Open |
 | OPEN-030 | ~~Whether the game ends early when only one clan remains~~ | Resolved 1 Dec 2026 by D-049 |
 | OPEN-028 | ~~Early-game balance: a clan could attack a rival's main settlement in Round 1~~ | Resolved 30 Nov 2026 by G-023 |
-| OPEN-031 | Early economy: with the placeholder starting resources, no clan can afford a longboat (needs 3 Timber after a port costs 2), because most starting territories produce Provisions and Timber only comes from gathering, which is not built yet. Silver has no income source until trade, raids and events exist. To be reviewed when gathering is implemented | Open |
+| OPEN-031 | Early economy, after gathering (1 Dec 2026 playtest, 3 clans gathering every action): Trøndelag and Finland built a longboat in Round 2. A Rogaland start produces only Provisions and Fish, so it has no Timber or Iron income at home and cannot build a longboat without expanding (Hordaland, next door, produces Timber). Silver still has no income source until trade, raids and events exist | Open |
+| OPEN-033 | Gathering can be repeated with every action, so a clan can gather 2–4 times per turn. Should it be limited (e.g. once per turn)? | Open |
+| OPEN-034 | Fish piles up (31 Fish by Round 11 in the playtest) because nothing in the current rules costs Fish. Its uses need defining | Open |
 | OPEN-032 | Sea interactions not yet playable: attacking a longboat anchored on a hostile coast (M-007), boarding empty or neutral boats (M-008), capturing a docked boat by occupying the port (M-010), coastal raids, and Voyage Events with choices | Open (implementation) |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
@@ -82,7 +84,7 @@
 | OPEN-003 | Minimum warriors required for coastal raid | Open |
 | OPEN-004 | Christianisation eligibility for defensive victories/failed attacks | Open |
 | OPEN-005 | Exact elimination effect on Crusade-related tracker | Open |
-| OPEN-006 | Definition of established presence for gathering | Open |
+| OPEN-006 | ~~Definition of established presence for gathering~~ | Resolved 1 Dec 2026 by D-050 |
 | OPEN-007 | Neutral asset acquisition and interaction rules | Open |
 | OPEN-009 | Whether/how split armies may regroup | Open |
 | OPEN-010 | Terrain defensive modifiers | Open |
@@ -167,6 +169,7 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 | D-047 | ~~Stop on entering uncontrolled territory; 1 Provision per warrior per territory or coastal link~~ | Withdrawn 29 Nov 2026, replaced by D-048 |
 | D-048 | Movement limits: a land group enters at most 3 territories per Military Expedition; a longboat follows at most 5 coastal links per move; an open-ocean crossing is one connection per action. Provisions stay at 1 per warrior per expedition (D-037). Enemy control alone does not block movement | Confirmed (29 Nov 2026) |
 | D-049 | The game ends immediately when only one clan remains; that clan wins (last clan standing) | Confirmed (1 Dec 2026) |
+| D-050 | Gathering: established presence in a region = controlling at least 2 territories there; gathering is also always allowed in the main settlement's region. One Gathering action collects 1 secondary resource from every controlled territory in every eligible region | Confirmed (1 Dec 2026) |
 | D-041 | At the end of every turn, a clan draws as many Action Cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. Unused actions expire | Confirmed |
 | D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
 | D-045 | On the turn the 2nd Outpost is built, the clan draws 2 Action Cards immediately and 4 at the end of that turn (6 in total) | Confirmed |

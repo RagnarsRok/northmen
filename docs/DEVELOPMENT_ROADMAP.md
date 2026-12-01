@@ -11,7 +11,8 @@
 - Starting pool spread out so no clan can reach another's home in one march (G-023).
 - Clan elimination (O-008, O-009) and loss of regional stores (O-007) implemented.
 - Sea movement playable (1 Dec 2026): longboats, coastal sailing, ocean crossings, landings and sea-origin battles; developer test mode for playtesting.
-- Next candidates: gathering and resource transport (needed for the economy, OPEN-031), save/load, remaining sea interactions (OPEN-032).
+- Gathering (D-050) and resource transportation playable (1 Dec 2026).
+- Next candidates: save/load and autosave (D-026), remaining sea interactions (OPEN-032), round-15 end and final scoring.
 
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.

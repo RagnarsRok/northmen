@@ -5,6 +5,7 @@ import { applyCommand, getMarchDestinations, getSailDestinations, type Command }
 import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitment";
 import { MapView } from "../components/MapView";
 import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
+import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
 import "../styles/game.css";
 
 const RESOURCES: ResourceType[] = ["timber", "iron", "provisions", "fish", "silver"];
@@ -60,6 +61,74 @@ function SetupScreen({ onStart }: { onStart: (state: GameState) => void }) {
         <p className="note">Hot-seat play on one screen. Starting resources, warriors and costs are placeholders.</p>
       </section>
     </main>
+  );
+}
+
+function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: string; send: (command: Command) => void }) {
+  const gatherPreview = previewGathering(state, playerId);
+  const eligible = getEligibleGatheringRegions(state, playerId);
+  const totals = new Map<string, number>();
+  for (const r of gatherPreview) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
+
+  const settlementRegions = state.regions.filter((r) =>
+    state.settlements.some((s) => s.ownerId === playerId && state.territories.find((t) => t.id === s.territoryId)?.regionId === r.id),
+  );
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [amounts, setAmounts] = useState<Record<string, number>>({});
+  const fromId = from || settlementRegions[0]?.id || "";
+  const toId = to || settlementRegions.find((r) => r.id !== fromId)?.id || "";
+  const source = state.regions.find((r) => r.id === fromId)?.storage[playerId];
+
+  return (
+    <>
+      <h3>Economy</h3>
+      <button
+        className="econ-btn"
+        disabled={!gatherPreview.length}
+        title={`Eligible regions: ${[...eligible].map((id) => state.regions.find((r) => r.id === id)?.name).join(", ")}`}
+        onClick={() => send({ type: "gather", playerId })}
+      >
+        Gather{gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : " (nothing eligible)"}
+      </button>
+
+      {settlementRegions.length >= 2 && (
+        <div className="transport">
+          <div className="transport-row">
+            <select value={fromId} onChange={(e) => setFrom(e.target.value)}>
+              {settlementRegions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+            <span>→</span>
+            <select value={toId} onChange={(e) => setTo(e.target.value)}>
+              {settlementRegions.filter((r) => r.id !== fromId).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          </div>
+          <div className="transport-amounts">
+            {RESOURCES.map((res) => (
+              <label key={res}>
+                {LABEL[res].slice(0, 4)}
+                <input
+                  type="number"
+                  min={0}
+                  max={source?.[res] ?? 0}
+                  value={amounts[res] ?? 0}
+                  onChange={(e) => setAmounts({ ...amounts, [res]: Math.max(0, Number(e.target.value) || 0) })}
+                />
+              </label>
+            ))}
+          </div>
+          <button
+            className="econ-btn"
+            onClick={() => {
+              send({ type: "transport", playerId, fromRegionId: fromId, toRegionId: toId, amounts });
+              setAmounts({});
+            }}
+          >
+            Transport (1 action)
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -265,6 +334,8 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
             </div>
           </div>
         ))}
+
+        <EconomyPanel state={state} playerId={me.id} send={send} />
 
         <h3>Chronicle</h3>
         <ol className="log">

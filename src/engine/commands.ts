@@ -7,7 +7,7 @@
  * land march, land battles (one attacking army), end turn. Maritime,
  * gathering, transport, diplomacy and cards come later.
  */
-import type { ArmyId, BattleRoundLog, GameState, HistoryEntry, PendingBattle, PlayerId, SettlementId, TerritoryId } from "./types";
+import type { ArmyId, BattleRoundLog, GameState, HistoryEntry, PendingBattle, PlayerId, RegionId, ResourceInventory, SettlementId, TerritoryId } from "./types";
 import { MAX_ATTACKER_WARRIOR_DICE, MAX_DEFENDER_WARRIOR_DICE, resolveCombatRound } from "../systems/combat/combat";
 import {
   discardResolvedSettlementEvent,
@@ -34,6 +34,7 @@ import {
   resolvePendingOceanVoyage,
 } from "../systems/maritime/maritimeMovement";
 import { drawVoyageEventCards } from "../systems/maritime/voyageEvents";
+import { gather, transportResources } from "../systems/resources/gathering";
 import { PROVISIONS_PER_WARRIOR_PER_EXPEDITION } from "../systems/armies/landMovement";
 
 export type Command =
@@ -42,6 +43,10 @@ export type Command =
   | { type: "upgradeSettlement"; playerId: PlayerId; settlementId: SettlementId }
   | { type: "buildPort"; playerId: PlayerId; territoryId: TerritoryId }
   | { type: "march"; playerId: PlayerId; armyId: ArmyId; route: TerritoryId[] }
+  /** One Gathering action: secondary resources from all eligible regions (§4, D-050). */
+  | { type: "gather"; playerId: PlayerId }
+  /** One Resource Transportation action between two regions with a settlement each (§4). */
+  | { type: "transport"; playerId: PlayerId; fromRegionId: RegionId; toRegionId: RegionId; amounts: Partial<ResourceInventory> }
   /** Build a longboat at an owned port (M-001, M-002). */
   | { type: "buildLongboat"; playerId: PlayerId; portId: string }
   /**
@@ -204,6 +209,29 @@ function applyCommandCore(
       }
       const after = constructPort(state, command.playerId, command.territoryId, nextId(state, "port"));
       return accept(after, command, `Built a port in ${nameOf(state, command.territoryId)}.`);
+    }
+
+    case "gather": {
+      const { state: after, results } = gather(state, command.playerId);
+      if (!results.length) return reject(state, "There is nothing to gather: you control no territories in an eligible region.");
+      const totals = new Map<string, number>();
+      for (const r of results) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
+      const list = [...totals].map(([res, n]) => `${n} ${res[0].toUpperCase()}${res.slice(1)}`).join(", ");
+      return accept(after, command, `Gathered ${list}.`);
+    }
+
+    case "transport": {
+      try {
+        const after = transportResources(state, command.playerId, command.fromRegionId, command.toRegionId, command.amounts);
+        const regionName = (id: string) => state.regions.find((r) => r.id === id)?.name ?? id;
+        const list = Object.entries(command.amounts)
+          .filter(([, n]) => (n ?? 0) > 0)
+          .map(([res, n]) => `${n} ${res[0].toUpperCase()}${res.slice(1)}`)
+          .join(", ");
+        return accept(after, command, `Transported ${list} from ${regionName(command.fromRegionId)} to ${regionName(command.toRegionId)}.`);
+      } catch (error) {
+        return reject(state, (error as Error).message);
+      }
     }
 
     case "buildLongboat": {
