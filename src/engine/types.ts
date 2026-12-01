@@ -239,6 +239,15 @@ export interface GameState {
   history?: HistoryEntry[];
   /** A battle in progress; all other commands wait until it is finished. */
   pendingBattle?: PendingBattle | null;
+  /** Set when the game has ended; no further commands are accepted. */
+  gameOver?: GameOver | null;
+}
+
+export interface GameOver {
+  /** Only "last-clan-standing" exists so far (D-049); round 15 and endgames come later. */
+  reason: "last-clan-standing";
+  winnerId: PlayerId;
+  round: number;
 }
 
 export interface BattleRoundLog {

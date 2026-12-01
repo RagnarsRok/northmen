@@ -312,6 +312,7 @@ Upon elimination:
 - Ragnarök tracker advances.
 - Crusade-related tracker is affected; exact treatment open.
 - Eliminated clan is skipped in subsequent turns.
+- If only one clan remains, the game ends immediately and that clan wins (D-049, 1 December 2026).
 
 Neutral asset acquisition and interaction rules must be defined before implementing those interactions.
 
@@ -382,6 +383,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §1.1: second Outpost now unlocks 4 actions immediately, with 2 extra actions and 2 immediate Action Cards; Round 8 four-action rule removed.
 - §9: end-of-turn card draw equals the turn's action allowance (2 or 4).
 - §2: stale "45–50 regions" scale replaced by the provisional Layout 0.5 (66 territories / 17 regions), pending confirmation.
+- §12: the game ends immediately when only one clan remains (D-049).
 - §3.5 and §5: port construction requires control of the territory and a warrior present (previously "no garrison").
 - §6: movement limits (D-048, 29 November 2026): land movement at most 3 territories per expedition; coastal movement at most 5 links per move; an open-ocean crossing is one connection per action. Provisions remain 1 per warrior per expedition (D-037). D-047 of 28 November (stop at borders, Provisions per territory) was withdrawn the next day.
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).

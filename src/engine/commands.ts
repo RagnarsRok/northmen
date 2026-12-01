@@ -80,6 +80,8 @@ export function applyCommand(
   command: Command,
   random: () => number = Math.random,
 ): CommandResult {
+  if (state.gameOver) return reject(state, "The game is over.");
+
   const result = applyCommandCore(state, command, random);
   if (!result.ok) return result;
 
@@ -95,9 +97,16 @@ export function applyCommand(
   const outcome = applyEliminations(stores.state);
   for (const id of outcome.eliminated) notes.push(`${nameOfPlayer(id)} has been eliminated.`);
 
+  // D-049: the game ends at once when only one clan remains; that clan wins.
+  let next = outcome.state;
+  const survivors = next.players.filter((p) => !p.eliminated);
+  if (outcome.eliminated.length && survivors.length === 1) {
+    next = { ...next, pendingBattle: null, gameOver: { reason: "last-clan-standing", winnerId: survivors[0].id, round: next.round } };
+    notes.push(`${survivors[0].name} is the last clan standing and wins the game.`);
+  }
+
   if (!notes.length) return result;
 
-  let next = outcome.state;
   for (const note of notes) {
     next = { ...next, history: [...(next.history ?? []), { round: next.round, playerId: command.playerId, commandType: "consequence", summary: note }] };
   }

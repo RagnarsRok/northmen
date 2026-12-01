@@ -71,7 +71,7 @@
 | OPEN-025 | When primary and port production happen. Prototype: at the start of each new round, from Round 2 | Open |
 | OPEN-027 | Prototype battle limits: one attacking army per battle (coordinated attacks exist in the engine but not in the UI); a victorious army does not continue moving after the battle (D-038 allows it within the limit) | Open (implementation) |
 | OPEN-029 | Elimination: what happens to territories an eliminated clan controlled without a settlement. Implemented as: they become uncontrolled (not neutral). Also: since elimination requires having no settlements (O-008), in practice only ports and longboats become neutral assets | Open |
-| OPEN-030 | Whether the game ends early when only one clan remains. Not implemented: the last clan keeps playing until round 15 or an endgame | Open |
+| OPEN-030 | ~~Whether the game ends early when only one clan remains~~ | Resolved 1 Dec 2026 by D-049 |
 | OPEN-028 | ~~Early-game balance: a clan could attack a rival's main settlement in Round 1~~ | Resolved 30 Nov 2026 by G-023 |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
@@ -164,6 +164,7 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 |---|---|---|
 | D-047 | ~~Stop on entering uncontrolled territory; 1 Provision per warrior per territory or coastal link~~ | Withdrawn 29 Nov 2026, replaced by D-048 |
 | D-048 | Movement limits: a land group enters at most 3 territories per Military Expedition; a longboat follows at most 5 coastal links per move; an open-ocean crossing is one connection per action. Provisions stay at 1 per warrior per expedition (D-037). Enemy control alone does not block movement | Confirmed (29 Nov 2026) |
+| D-049 | The game ends immediately when only one clan remains; that clan wins (last clan standing) | Confirmed (1 Dec 2026) |
 | D-041 | At the end of every turn, a clan draws as many Action Cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. Unused actions expire | Confirmed |
 | D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
 | D-045 | On the turn the 2nd Outpost is built, the clan draws 2 Action Cards immediately and 4 at the end of that turn (6 in total) | Confirmed |

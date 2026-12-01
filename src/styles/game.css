@@ -101,3 +101,7 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .event-card p{color:var(--muted);margin:4px 0}
 .clan-row.eliminated{opacity:.45}
 .clan-row.eliminated .clan-name{text-decoration:line-through}
+.game-over{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#081522e6;text-align:center}
+.game-over small{color:var(--gold);letter-spacing:.2em;text-transform:uppercase}
+.game-over h2{font:700 44px Cinzel,serif;margin:4px 0}
+.game-over p{color:var(--muted)}

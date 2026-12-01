@@ -136,6 +136,37 @@ describe("Clan elimination (O-008, O-009, §12)", () => {
   });
 });
 
+describe("Last clan standing (D-049)", () => {
+  it("ends the game at once when only one clan remains, and that clan wins", () => {
+    const { state, me, foe } = battlefield((s, m, f) => ({
+      ...s,
+      // The third clan is already out; only the attacker and the defender remain.
+      players: s.players.map((p) => (p.id !== m && p.id !== f ? { ...p, eliminated: true } : p)),
+      settlements: s.settlements.filter((x) => x.ownerId === m || x.ownerId === f),
+      armies: s.armies.filter((a) => a.ownerId === m || a.ownerId === f),
+    }));
+    const after = conquerSogn(state, me);
+
+    expect(after.players.find((p) => p.id === foe)!.eliminated).toBe(true);
+    expect(after.gameOver).toEqual({ reason: "last-clan-standing", winnerId: me, round: after.round });
+    expect(after.history!.some((h) => h.summary.includes("wins the game"))).toBe(true);
+  });
+
+  it("accepts no further commands once the game is over", () => {
+    const { state, me } = battlefield();
+    const over: GameState = { ...state, gameOver: { reason: "last-clan-standing", winnerId: me, round: 1 } };
+
+    expect(applyCommand(over, { type: "endTurn", playerId: me }).ok).toBe(false);
+  });
+
+  it("does not end the game while two or more clans remain", () => {
+    const { state, me } = battlefield();
+    const after = conquerSogn(state, me);
+
+    expect(after.gameOver).toBeFalsy();
+  });
+});
+
 describe("Loss of regional stores (O-007)", () => {
   it("loses stores in a region when the clan's last settlement there falls", () => {
     // The defender keeps a second settlement elsewhere, so it is not eliminated.

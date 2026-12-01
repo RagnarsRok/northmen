@@ -200,7 +200,7 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
           <span>Cards <b>{me.actionCardIds.length}</b></span>
         </div>
         <div className="top-actions">
-          <button className="primary" disabled={Boolean(battle)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
+          <button className="primary" disabled={Boolean(battle) || Boolean(state.gameOver)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
             End turn
           </button>
           <button className="ghost" onClick={onQuit}>Quit</button>
@@ -244,6 +244,14 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
       </aside>
 
       <main className="board">
+        {state.gameOver && (
+          <div className="game-over">
+            <small>The saga ends · Round {state.gameOver.round}</small>
+            <h2 style={{ color: colorOf.get(state.gameOver.winnerId) }}>{nameOf.get(state.gameOver.winnerId)} wins</h2>
+            <p>The last clan standing. Every rival has been eliminated.</p>
+            <button className="primary" onClick={onQuit}>New game</button>
+          </div>
+        )}
         <MapView state={state} selectedId={selectedId} destinations={new Set(marchRoutes.keys())} attackTargets={attackTargets} onSelect={select} />
         <div className="legend">
           <span><i className="lg land" /> land</span>
