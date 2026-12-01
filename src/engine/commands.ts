@@ -23,6 +23,7 @@ import { startLandExpedition, moveExpeditionGroup, LAND_MOVEMENT_LIMIT } from ".
 import { recordOccupations, resolveOccupations } from "../systems/control/occupation";
 import { applyProduction } from "../systems/resources/applyProduction";
 import { calculatePortProduction, calculatePrimaryProduction } from "../systems/resources/production";
+import { applyEliminations, applyRegionalStoreLoss, NEUTRAL_OWNER } from "../systems/elimination/elimination";
 
 export type Command =
   | { type: "recruit"; playerId: PlayerId; settlementId: SettlementId; count: number }
@@ -69,10 +70,44 @@ function accept(after: GameState, command: Command, summary: string): CommandRes
   return { ok: true, state: withHistory(completeAction(after), command, summary), summary };
 }
 
+/**
+ * Applies a command, then the automatic consequences that can follow any
+ * change: loss of regional stores when a clan's last settlement in a region
+ * falls (O-007) and clan elimination (O-008, O-009).
+ */
 export function applyCommand(
   state: GameState,
   command: Command,
   random: () => number = Math.random,
+): CommandResult {
+  const result = applyCommandCore(state, command, random);
+  if (!result.ok) return result;
+
+  const nameOfPlayer = (id: string) => result.state.players.find((p) => p.id === id)?.name ?? id;
+  const regionName = (id: string) => result.state.regions.find((r) => r.id === id)?.name ?? id;
+  const notes: string[] = [];
+
+  const stores = applyRegionalStoreLoss(state, result.state);
+  for (const loss of stores.losses) {
+    notes.push(`${nameOfPlayer(loss.playerId)} lost their stores in ${regionName(loss.regionId)}.`);
+  }
+
+  const outcome = applyEliminations(stores.state);
+  for (const id of outcome.eliminated) notes.push(`${nameOfPlayer(id)} has been eliminated.`);
+
+  if (!notes.length) return result;
+
+  let next = outcome.state;
+  for (const note of notes) {
+    next = { ...next, history: [...(next.history ?? []), { round: next.round, playerId: command.playerId, commandType: "consequence", summary: note }] };
+  }
+  return { ok: true, state: next, summary: `${result.summary} ${notes.join(" ")}` };
+}
+
+function applyCommandCore(
+  state: GameState,
+  command: Command,
+  random: () => number,
 ): CommandResult {
   const active = state.players[state.activePlayerIndex];
 
@@ -146,6 +181,12 @@ export function applyCommand(
         const moved = moveExpeditionGroup(start.state, start.expedition, command.armyId, command.route);
         if (moved.encounter) {
           const target = moved.encounter.territoryId;
+          if (
+            moved.encounter.enemyArmyIds.length === 0 &&
+            moved.state.settlements.some((x) => x.territoryId === target && x.ownerId === NEUTRAL_OWNER)
+          ) {
+            return reject(state, "Neutral settlements cannot be attacked or entered yet: the rules for neutral assets are still open (OPEN-007).");
+          }
           const entry = command.route[command.route.indexOf(target) - 1];
           const defenders = moved.state.armies
             .filter((a) => moved.encounter!.enemyArmyIds.includes(a.id))
@@ -332,6 +373,8 @@ export function getMarchDestinations(state: GameState, armyId: ArmyId): Map<Terr
     const here = state.territories.find((t) => t.id === path[path.length - 1]);
     for (const c of here?.connections ?? []) {
       if (c.type !== "land" || seen.has(c.territoryId)) continue;
+      // Neutral settlements cannot be entered until OPEN-007 is decided.
+      if (state.settlements.some((s) => s.territoryId === c.territoryId && s.ownerId === NEUTRAL_OWNER)) continue;
       seen.add(c.territoryId);
       const route = [...path, c.territoryId];
       routes.set(c.territoryId, route);

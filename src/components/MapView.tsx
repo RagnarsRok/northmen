@@ -39,7 +39,7 @@ interface Props {
 }
 
 export function MapView({ state, selectedId, destinations, attackTargets, onSelect }: Props) {
-  const colorOf = new Map(state.players.map((p) => [p.id, p.color]));
+  const colorOf = new Map<string, string>([...state.players.map((p) => [p.id, p.color] as [string, string]), ["neutral", "#6b7680"]]);
   const pos = (id: TerritoryId) => project(LAYOUT_05_POSITIONS[id] ?? [0, 0]);
 
   const drawn = new Set<string>();

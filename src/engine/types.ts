@@ -66,6 +66,9 @@ export interface Player {
    * is built, or at a turn boundary if acquired another way (D-003).
    */
   fourActionsUnlocked?: boolean;
+
+  /** Set when the clan has been eliminated (O-008); it is skipped in later turns. */
+  eliminated?: boolean;
 }
 
 // An Action Card that can be held and played by a clan.

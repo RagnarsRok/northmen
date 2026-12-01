@@ -26,6 +26,7 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Territory control by occupation | `systems/control/occupation.ts` | Tested | O-002 with prototype timing (OPEN-024) |
 | Command layer | `engine/commands.ts` | Tested | Recruit, build Outpost, upgrade, build port, land march (D-048), land battles (one attacking army: rounds, withdrawal, settlement capture with Settlement Event), end turn; validation, rejection reasons, history. Production at round start (OPEN-025). No undo yet |
 | History, undo, autosave, save slots | `engine/commands.ts` | Partial | Command history recorded; undo, autosave and save slots not started (D-023, D-026) |
+| Clan elimination and store loss | `systems/elimination/elimination.ts` | Tested | O-008/O-009: resources and cards removed, ports and longboats neutral, other territories released, clan skipped in turns. O-007: stores lost when the last settlement in a region falls. Ragnarök and Crusade tracker effects not yet applied (no trackers) |
 | Diplomacy and trade | — | Not started | |
 | Exploration | — | Not started | |
 | Raids | — | Not started | |

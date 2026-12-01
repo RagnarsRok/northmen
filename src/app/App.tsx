@@ -4,6 +4,7 @@ import { createNewGame } from "../engine/setup";
 import { applyCommand, getMarchDestinations, type Command } from "../engine/commands";
 import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitment";
 import { MapView } from "../components/MapView";
+import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import "../styles/game.css";
 
 const RESOURCES: ResourceType[] = ["timber", "iron", "provisions", "fish", "silver"];
@@ -141,7 +142,7 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
 
   const me = state.players[state.activePlayerIndex];
   const colorOf = new Map(state.players.map((p) => [p.id, p.color]));
-  const nameOf = new Map(state.players.map((p) => [p.id, p.name]));
+  const nameOf = new Map<string, string>([...state.players.map((p) => [p.id, p.name] as [string, string]), [NEUTRAL_OWNER, "Neutral"]]);
 
   const marchRoutes = useMemo(
     () => (marchArmyId ? getMarchDestinations(state, marchArmyId) : new Map<TerritoryId, TerritoryId[]>()),
@@ -213,10 +214,10 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
           const settlements = state.settlements.filter((s) => s.ownerId === p.id).length;
           const warriors = state.armies.filter((a) => a.ownerId === p.id).reduce((n, a) => n + a.warriorCount, 0);
           return (
-            <div key={p.id} className={`clan-row${p.id === me.id ? " active" : ""}`}>
+            <div key={p.id} className={`clan-row${p.id === me.id ? " active" : ""}${p.eliminated ? " eliminated" : ""}`}>
               <i style={{ background: p.color }} />
               <span className="clan-name">{p.name}</span>
-              <span className="stats">{owned} terr · {settlements} sett · {warriors} warr{p.fourActionsUnlocked ? " · 4 act" : ""}</span>
+              <span className="stats">{p.eliminated ? "Eliminated" : `${owned} terr · ${settlements} sett · ${warriors} warr${p.fourActionsUnlocked ? " · 4 act" : ""}`}</span>
             </div>
           );
         })}

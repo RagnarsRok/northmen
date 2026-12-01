@@ -69,7 +69,9 @@
 | OPEN-023 | Starting conditions: main settlement level, starting warriors and starting resources. Prototype placeholders: Village, 3 warriors, 4 Timber / 2 Iron / 4 Provisions / 2 Fish / 3 Silver in the home region (`src/engine/setup.ts`) | Open |
 | OPEN-024 | Exact timing of O-002 (one full turn to gain control). Prototype: occupation recorded at the end of the clan's turn, control at the start of its next turn if still unopposed | Open |
 | OPEN-025 | When primary and port production happen. Prototype: at the start of each new round, from Round 2 | Open |
-| OPEN-027 | Prototype battle limits: one attacking army per battle (coordinated attacks exist in the engine but not in the UI); a victorious army does not continue moving after the battle (D-038 allows it within the limit); clan elimination (O-008) is not yet applied | Open (implementation) |
+| OPEN-027 | Prototype battle limits: one attacking army per battle (coordinated attacks exist in the engine but not in the UI); a victorious army does not continue moving after the battle (D-038 allows it within the limit) | Open (implementation) |
+| OPEN-029 | Elimination: what happens to territories an eliminated clan controlled without a settlement. Implemented as: they become uncontrolled (not neutral). Also: since elimination requires having no settlements (O-008), in practice only ports and longboats become neutral assets | Open |
+| OPEN-030 | Whether the game ends early when only one clan remains. Not implemented: the last clan keeps playing until round 15 or an endgame | Open |
 | OPEN-028 | ~~Early-game balance: a clan could attack a rival's main settlement in Round 1~~ | Resolved 30 Nov 2026 by G-023 |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |

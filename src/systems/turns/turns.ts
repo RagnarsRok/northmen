@@ -244,8 +244,10 @@ export function endPlayerTurn(
   let working: GameState = state;
 
   if (!state.endOfTurnCardsDrawn) {
-    const drawCount =
-      state.turnActionAllowance ?? getActionAllowance(state, currentPlayer.id);
+    // An eliminated clan draws nothing (§12).
+    const drawCount = currentPlayer.eliminated
+      ? 0
+      : state.turnActionAllowance ?? getActionAllowance(state, currentPlayer.id);
     const drawResult = drawActionCards(state, drawCount, random);
 
     working = {
@@ -282,12 +284,6 @@ export function endPlayerTurn(
     };
   }
 
-  const currentStartingPlayer = (working.round - 1) % playerCount;
-
-  const currentTurnPosition =
-    (working.activePlayerIndex - currentStartingPlayer + playerCount)
-    % playerCount;
-
   const updatedRecruitmentUsed = {
     ...working.recruitmentUsed,
   };
@@ -298,14 +294,27 @@ export function endPlayerTurn(
       updatedRecruitmentUsed[settlement.id] = 0;
     });
 
-  const isLastPlayerInRound = currentTurnPosition === playerCount - 1;
+  // Advance to the next seat; the starting player rotates each round.
+  // Eliminated clans are skipped (§12).
+  let round = working.round;
+  let index = working.activePlayerIndex;
+  const step = () => {
+    const start = (round - 1) % playerCount;
+    const position = (index - start + playerCount) % playerCount;
+    if (position === playerCount - 1) {
+      round += 1;
+      index = (start + 1) % playerCount;
+    } else {
+      index = (index + 1) % playerCount;
+    }
+  };
+  step();
+  for (let guard = 0; working.players[index].eliminated && guard < playerCount * 2; guard++) step();
 
   const advanced: GameState = {
     ...working,
-    round: isLastPlayerInRound ? working.round + 1 : working.round,
-    activePlayerIndex: isLastPlayerInRound
-      ? (currentStartingPlayer + 1) % playerCount
-      : (working.activePlayerIndex + 1) % playerCount,
+    round,
+    activePlayerIndex: index,
     recruitmentUsed: updatedRecruitmentUsed,
     pendingActionCardSelection: null,
   };

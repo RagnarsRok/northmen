@@ -99,3 +99,5 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .event-card{border:1px solid var(--gold);border-radius:8px;padding:12px;background:#15293b;display:flex;flex-direction:column;gap:4px}
 .event-card small{color:var(--gold);letter-spacing:.1em;text-transform:uppercase;font-size:11px}
 .event-card p{color:var(--muted);margin:4px 0}
+.clan-row.eliminated{opacity:.45}
+.clan-row.eliminated .clan-name{text-decoration:line-through}
