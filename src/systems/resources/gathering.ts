@@ -3,6 +3,7 @@
  */
 import type { GameState, PlayerId, RegionId, ResourceInventory, ResourceType } from "../../engine/types";
 import { calculateSecondaryProduction, type ProductionResult } from "./production";
+import { reduceGathering } from "../endgame/ragnarok";
 import { applyProduction } from "./applyProduction";
 
 const RESOURCES: ResourceType[] = ["timber", "iron", "provisions", "fish", "silver"];
@@ -36,7 +37,8 @@ export function previewGathering(state: GameState, playerId: PlayerId): Producti
   const territoryIds = state.territories
     .filter((t) => t.ownerId === playerId && eligible.has(t.regionId))
     .map((t) => t.id);
-  return calculateSecondaryProduction(state, playerId, territoryIds);
+  // The Omens and Fimbulwinter (Ragnarök) reduce what each region yields.
+  return reduceGathering(state, calculateSecondaryProduction(state, playerId, territoryIds));
 }
 
 /** Performs one Gathering action. Settlement development bonuses are not applied yet (values open). */

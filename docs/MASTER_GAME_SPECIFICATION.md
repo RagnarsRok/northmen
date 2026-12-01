@@ -275,6 +275,15 @@ Effects are global. Settlements and territories are not randomly destroyed. 5–
 
 Ragnarök can occur during Christianisation's final round or Crusade's additional rounds and overrides them immediately. Normal VP scoring applies.
 
+**Provisional values (1 December 2026):**
+- **Ragnarök track (D-059):** runs 0–18, with Omens at 6, Fimbulwinter at 12 and Ragnarök at 18.
+  - Triggers: elimination +3, settlement capture +1, Crusade +7, catastrophic event +2, alliance broken by attack +2, Christianisation −5, a round without captures −1.
+  - Stage effects as in D-059.
+- **Christian lands (D-057):** Ireland, England & Wales, Scotland and Continental Gateway.
+- **Christian influence (D-058):** comes from Send Envoys, settlements in Christian lands, and −1 for captures there.
+- **Religion advantages (D-060):** Christian clans gain Silver from Trading Posts and Towns; pagan clans recruit warriors without Silver.
+- Full design: `docs/ENDGAME_DRAFT.md`.
+
 ## 11. Victory points
 
 Highest total VP wins regardless of endgame path.
@@ -392,6 +401,9 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §3.5 and §5: port construction requires control of the territory and a warrior present (previously "no garrison").
 - §6: movement limits (D-048, 29 November 2026): land movement at most 3 territories per expedition; coastal movement at most 5 links per move; an open-ocean crossing is one connection per action. Provisions remain 1 per warrior per expedition (D-037). D-047 of 28 November (stop at borders, Provisions per territory) was withdrawn the next day.
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
+
+### 1 December 2026 additions
+- §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060). Christianisation thresholds and Crusade details remain open (`docs/ENDGAME_DRAFT.md`).
 
 **End of Master Game Specification — Version 1.2**
 

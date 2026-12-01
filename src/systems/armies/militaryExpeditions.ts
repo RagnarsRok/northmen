@@ -5,7 +5,9 @@ import { drawSettlementEventCard, resolveSettlementEventCard } from "../settleme
 import { mergeArmies, splitArmy } from "./armyOperations";
 import { unloadArmyFromLongboat } from "../longboats/longboats";
 import { beginOceanVoyage, moveLongboatAlongCoast } from "../maritime/maritimeMovement";
-import { LAND_MOVEMENT_LIMIT, PROVISIONS_PER_WARRIOR_PER_EXPEDITION, type LandExpedition } from "./landMovement";
+import { LAND_MOVEMENT_LIMIT, type LandExpedition } from "./landMovement";
+import { expeditionProvisionsPerWarrior } from "../endgame/ragnarok";
+
 
 export interface MilitaryGroup {
   armyId: ArmyId;
@@ -44,7 +46,7 @@ export function startMilitaryExpedition(state: GameState, playerId: PlayerId, ar
   const costs = new Map<string, number>();
   for (const army of selected) {
     const region = regionForTerritory(state, army.territoryId);
-    costs.set(region.id, (costs.get(region.id) ?? 0) + army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION);
+    costs.set(region.id, (costs.get(region.id) ?? 0) + army.warriorCount * expeditionProvisionsPerWarrior(state));
   }
   for (const [regionId, cost] of costs) {
     const region = state.regions.find((item) => item.id === regionId)!;
@@ -120,7 +122,7 @@ export function disembarkIntoMilitaryExpedition(state: GameState, playerId: Play
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (!boat || boat.ownerId !== playerId || boat.location === "at-sea" || !army || army.ownerId !== playerId) throw new Error("An owned, docked or anchored Longboat carrying your army is required.");
   const region = regionForTerritory(state, boat.territoryId);
-  const cost = army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION;
+  const cost = army.warriorCount * expeditionProvisionsPerWarrior(state);
   const inventory = region.storage[playerId];
   if (!inventory || inventory.provisions < cost) throw new Error("Not enough Provisions to disembark and begin this expedition.");
   const paidState = { ...state, regions: state.regions.map((item) => item.id === region.id ? { ...item, storage: { ...item.storage, [playerId]: { ...inventory, provisions: inventory.provisions - cost } } } : item) };
@@ -133,7 +135,7 @@ export function moveEmbarkedArmyAlongCoast(state: GameState, playerId: PlayerId,
   const boat = state.longboats.find((item) => item.id === longboatId);
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (!boat || boat.ownerId !== playerId || !army || army.ownerId !== playerId) throw new Error("An owned longboat carrying your army is required for coastal military movement.");
-  return moveLongboatAlongCoast(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION);
+  return moveLongboatAlongCoast(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * expeditionProvisionsPerWarrior(state));
 }
 
 /** Begins an open-ocean Military Expedition for an embarked army; existing maritime validation and Voyage Event handling remain authoritative. */
@@ -141,7 +143,7 @@ export function beginEmbarkedArmyOceanVoyage(state: GameState, playerId: PlayerI
   const boat = state.longboats.find((item) => item.id === longboatId);
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (!boat || boat.ownerId !== playerId || !army || army.ownerId !== playerId) return null;
-  return beginOceanVoyage(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * PROVISIONS_PER_WARRIOR_PER_EXPEDITION, baseSurcharges);
+  return beginOceanVoyage(state, playerId, longboatId, destinationTerritoryId, army.warriorCount * expeditionProvisionsPerWarrior(state), baseSurcharges);
 }
 
 export interface CombatRoundPlan {

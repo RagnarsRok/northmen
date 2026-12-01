@@ -40,7 +40,16 @@ import { cardObject, cardType, type BonusCardKind, type CardContext } from "../d
 import { attackerDiceCount, type CombatModifiers } from "../systems/combat/combat";
 import { discardVoyageEventCards } from "../systems/maritime/voyageEvents";
 import { getVoyageEventAdjustment } from "../systems/maritime/voyageCosts";
-import { PROVISIONS_PER_WARRIOR_PER_EXPEDITION } from "../systems/armies/landMovement";
+import {
+  RAGNAROK_STAGE_NAMES,
+  RAGNAROK_TRIGGERS,
+  expeditionProvisionsPerWarrior,
+  moveRagnarok,
+  oceanClosed,
+  portsProduceFish,
+  ragnarokStage,
+  recruitmentProvisionsSurcharge,
+} from "../systems/endgame/ragnarok";
 
 /** Optional Bonus Card played with the action (§9, D-054): its instance id, e.g. "B01-2". */
 type WithCard = { cardId?: string };
@@ -177,13 +186,50 @@ export function applyCommand(
 
   // D-049: the game ends at once when only one clan remains; that clan wins.
   let next = outcome.state;
+
+  // Ragnarök track (D-059): captures and eliminations push it on; a round without captures eases it.
+  const settlementsTaken = state.settlements.filter((before) => {
+    const after = next.settlements.find((s) => s.id === before.id);
+    return after && after.ownerId === command.playerId && before.ownerId !== command.playerId;
+  }).length;
+  let ragnarokMove = settlementsTaken * RAGNAROK_TRIGGERS.settlementCaptured + outcome.eliminated.length * RAGNAROK_TRIGGERS.clanEliminated;
+  if (settlementsTaken) next = { ...next, settlementCapturedThisRound: true };
+  if (next.round > state.round && !next.gameOver) {
+    if (!state.settlementCapturedThisRound) ragnarokMove += RAGNAROK_TRIGGERS.peacefulRound;
+    next = { ...next, settlementCapturedThisRound: false };
+  }
+  if (ragnarokMove) {
+    const before = next.ragnarok ?? 0;
+    const moved = moveRagnarok(next, ragnarokMove);
+    next = moved.state;
+    const delta = (next.ragnarok ?? 0) - before;
+    if (delta) {
+      const why = ragnarokMove < 0 && !settlementsTaken && !outcome.eliminated.length ? "a round without conquest" : "bloodshed";
+      notes.push(`Ragnarök track ${delta > 0 ? "+" : ""}${delta} (${why}): now ${next.ragnarok}/18.`);
+    }
+    if (moved.to !== moved.from) {
+      const stageNotes: Record<number, string> = {
+        0: "The omens fade; the world is calm again.",
+        1: "The Omens appear: Gathering gives 1 less per region and every recruit costs 1 more Provision.",
+        2: "Fimbulwinter grips the north: Gathering is halved, expeditions cost 2 Provisions per warrior, the open ocean is closed and ports produce no Fish.",
+        3: "Ragnarök has come. The world ends.",
+      };
+      notes.push(stageNotes[moved.to]);
+    }
+    if (moved.to === 3 && !next.gameOver) {
+      const { winnerIds } = rankScores(calculateScores(next));
+      next = { ...next, pendingBattle: null, gameOver: { reason: "ragnarok", winnerIds, round: Math.min(next.round, state.round) } };
+      const names = winnerIds.map((id) => nameOfPlayer(id)).join(" and ");
+      notes.push(`Final scoring: ${names} ${winnerIds.length > 1 ? "share the victory" : "wins"}.`);
+    }
+  }
   const survivors = next.players.filter((p) => !p.eliminated);
   if (outcome.eliminated.length && survivors.length === 1) {
     next = { ...next, pendingBattle: null, gameOver: { reason: "last-clan-standing", winnerIds: [survivors[0].id], round: next.round } };
     notes.push(`${survivors[0].name} is the last clan standing and wins the game.`);
   }
 
-  if (!notes.length) return result;
+  if (!notes.length) return { ...result, state: next };
 
   for (const note of notes) {
     next = { ...next, history: [...(next.history ?? []), { round: next.round, playerId: command.playerId, commandType: "consequence", summary: note }] };
@@ -250,7 +296,9 @@ function applyCommandCore(
         costPerWarrior: kind === "mercenaries" ? { provisions: 0, silver: 2 } : undefined,
       });
       if (after === state) {
-        return reject(state, `Not enough resources: each warrior costs ${RECRUITMENT_COST.provisions} Provisions and ${RECRUITMENT_COST.silver} Silver (placeholder).`);
+        const base = kind === "mercenaries" ? { provisions: 0, silver: 2 } : RECRUITMENT_COST;
+        const provisions = base.provisions + recruitmentProvisionsSurcharge(state);
+        return reject(state, `Not enough resources: each warrior costs ${provisions} Provisions and ${base.silver} Silver here (placeholder${recruitmentProvisionsSurcharge(state) ? ", including the Ragnarök surcharge" : ""}).`);
       }
       return accept(after, command, `Recruited ${command.count} warrior(s) in ${nameOf(state, settlement.territoryId)}.`);
     }
@@ -291,7 +339,14 @@ function applyCommandCore(
       const gathered = gather(state, command.playerId);
       let after = gathered.state;
       const results = [...gathered.results];
-      if (!results.length) return reject(state, "There is nothing to gather: you control no territories in an eligible region.");
+      if (!results.length) {
+        return reject(
+          state,
+          ragnarokStage(state) > 0
+            ? `${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: there is nothing left to gather.`
+            : "There is nothing to gather: you control no territories in an eligible region.",
+        );
+      }
       if (kind === "bountiful-harvest") {
         // +1 of each resource type gathered, in each region it was gathered in.
         const extra = [...new Set(results.map((r) => `${r.regionId}|${r.resource}`))].map((key) => {
@@ -352,6 +407,7 @@ function applyCommandCore(
 
     case "sail":
     case "oceanVoyage": {
+      if (oceanClosed(state)) return reject(state, "Fimbulwinter: the open ocean is closed to all crossings.");
       const prepared = prepareVoyage(state, command);
       if ("reason" in prepared) return reject(state, prepared.reason);
       const { state: ready, boatId } = prepared;
@@ -489,7 +545,7 @@ function prepareVoyage(
     if (next === state) return { reason: "The longboat already carries an army." };
   }
   const crew = next.armies.find((a) => a.longboatId === boat.id);
-  return { state: next, boatId: boat.id, cost: (crew?.warriorCount ?? 0) * PROVISIONS_PER_WARRIOR_PER_EXPEDITION };
+  return { state: next, boatId: boat.id, cost: (crew?.warriorCount ?? 0) * expeditionProvisionsPerWarrior(state) };
 }
 
 /** Lands the army aboard a longboat. A hostile army or settlement there starts a battle (sea-origin, D-034). */
@@ -551,8 +607,10 @@ export function getSailDestinations(
       queue.push([c.territoryId, links + 1]);
     }
   }
-  for (const c of state.territories.find((t) => t.id === boat.territoryId)?.connections ?? []) {
-    if (c.type === "open-ocean") ocean.add(c.territoryId);
+  if (!oceanClosed(state)) {
+    for (const c of state.territories.find((t) => t.id === boat.territoryId)?.connections ?? []) {
+      if (c.type === "open-ocean") ocean.add(c.territoryId);
+    }
   }
   return { coastal, ocean };
 }
@@ -789,7 +847,8 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
   // PROVISIONAL timing (OPEN-025): primary and port production are applied at
   // the start of each new round, before the first clan acts.
   if (next.round > state.round) {
-    next = applyProduction(next, [...calculatePrimaryProduction(next), ...calculatePortProduction(next)]);
+    // Fimbulwinter (Ragnarök Stage 2): ports produce no Fish.
+    next = applyProduction(next, [...calculatePrimaryProduction(next), ...(portsProduceFish(next) ? calculatePortProduction(next) : [])]);
   }
 
   const incoming = next.players[next.activePlayerIndex];

@@ -31,7 +31,8 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Exploration | — | Not started | |
 | Raids | — | Not started | |
 | Scoring and round limit | `systems/scoring/scoring.ts` | Tested | Final scoring after Round 15 (D-002), §11 categories with D-051 provisional values, regional control (O-003/O-004, min. 2 territories D-052), eliminated clans cannot win (D-053), tie-breakers, shared victory; live VP in the clan list. Objectives, raids, maritime achievements not scored yet |
-| Endgames (Christianisation, Crusade, Ragnarök) | — | Not started | |
+| Ragnarök track | `systems/endgame/ragnarok.ts`, `engine/commands.ts`, `app/App.tsx` | Tested | D-059: track 0–18 shown in the top bar; captures +1, eliminations +3, peaceful round −1; Omens and Fimbulwinter effects on Gathering, recruiting, expeditions, ocean crossings and port Fish; Stage 3 ends the game with final scoring. Crusade, Christianisation, General Event and alliance triggers wait for those systems |
+| Christianisation and Crusade | — | Not started | Design in `docs/ENDGAME_DRAFT.md`; D-057, D-058, D-060 approved; thresholds, prerequisites, VP and Crusade details still to approve |
 | AI and multiplayer | — | Not started | |
 | User interface | `app/App.tsx`, `components/MapView.tsx` | Partial | Playable hot-seat prototype: setup screen, schematic map, territory panel, clan stores, chronicle, battle panel with dice, end turn. Not tested automatically |
 

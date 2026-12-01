@@ -1,4 +1,6 @@
 import type { ArmyId, GameState, PlayerId, TerritoryId } from "../../engine/types";
+import { expeditionProvisionsPerWarrior } from "../endgame/ragnarok";
+
 
 /** D-037: 1 Provision per warrior per Military Expedition, paid at departure (provisional value). */
 export const PROVISIONS_PER_WARRIOR_PER_EXPEDITION = 1;
@@ -36,7 +38,8 @@ export function startLandExpedition(state: GameState, playerId: PlayerId, armyId
   if (selected.some(a => a.territoryId !== selected[0].territoryId)) throw new Error("Armies must meet in the same territory before combining for an expedition.");
   const warriors = selected.reduce((n, a) => n + a.warriorCount, 0);
   // Supply Train (Bonus Card) makes the expedition free.
-  const cost = options.free ? 0 : warriors * PROVISIONS_PER_WARRIOR_PER_EXPEDITION;
+  // Fimbulwinter (Ragnarök Stage 2) doubles the cost per warrior.
+  const cost = options.free ? 0 : warriors * expeditionProvisionsPerWarrior(state);
   const { region, pool } = getRegionalPool(state, playerId, selected[0].territoryId);
   if (pool.provisions < cost) throw new Error(`Not enough Provisions to begin this expedition (needs ${cost}).`);
   const nextPool = { ...pool, provisions: pool.provisions - cost };

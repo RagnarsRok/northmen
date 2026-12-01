@@ -4,6 +4,7 @@ import type {
   PlayerId,
   SettlementLevel,
 } from "../../engine/types";
+import { recruitmentProvisionsSurcharge } from "../endgame/ragnarok";
 
 // Provisional recruitment capacities.
 // These values can be adjusted during balancing.
@@ -112,7 +113,9 @@ export function recruitWarriors(
     return state;
   }
 
-  const perWarrior = options.costPerWarrior ?? RECRUITMENT_COST;
+  const baseCost = options.costPerWarrior ?? RECRUITMENT_COST;
+  // The Omens and Fimbulwinter (Ragnarök Stages 1–2) add Provisions to every recruit.
+  const perWarrior = { ...baseCost, provisions: baseCost.provisions + recruitmentProvisionsSurcharge(state) };
   const totalProvisions =
     perWarrior.provisions * warriorCount;
   const totalSilver =

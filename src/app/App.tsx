@@ -8,6 +8,30 @@ import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
 import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardType, type CardContext } from "../data/cards/bonusCards";
+import { RAGNAROK_MAX, RAGNAROK_STAGE_NAMES, RAGNAROK_STAGE_THRESHOLDS, expeditionProvisionsPerWarrior, ragnarokLevel, ragnarokStage } from "../systems/endgame/ragnarok";
+
+/** The public Ragnarök track (D-059): 18 steps, stage marks at 6, 12 and 18. */
+function RagnarokTrack({ state }: { state: GameState }) {
+  const level = ragnarokLevel(state);
+  const stage = ragnarokStage(state);
+  const effects: Record<number, string> = {
+    0: "Calm. Captures and eliminations push the track on; a round without captures eases it by 1.",
+    1: "Omens: Gathering gives 1 less per region; each recruit costs 1 more Provision.",
+    2: "Fimbulwinter: Gathering halved; expeditions cost 2 Provisions per warrior; no ocean crossings; ports produce no Fish.",
+    3: "Ragnarök: the world has ended.",
+  };
+  const marks = new Set<number>([RAGNAROK_STAGE_THRESHOLDS.omens, RAGNAROK_STAGE_THRESHOLDS.fimbulwinter, RAGNAROK_STAGE_THRESHOLDS.ragnarok]);
+  return (
+    <div className={`ragnarok stage-${stage}`} title={effects[stage]}>
+      <span className="ragnarok-label">Ragnarök <b>{level}</b>/{RAGNAROK_MAX} · {RAGNAROK_STAGE_NAMES[stage]}</span>
+      <span className="ragnarok-steps">
+        {Array.from({ length: RAGNAROK_MAX }, (_, i) => (
+          <i key={i} className={`${i < level ? "on" : ""}${marks.has(i + 1) ? " mark" : ""}`} />
+        ))}
+      </span>
+    </div>
+  );
+}
 import {
   AUTOSAVE_SLOT,
   MANUAL_SLOTS,
@@ -126,7 +150,7 @@ function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: s
         title={`Eligible regions: ${[...eligible].map((id) => state.regions.find((r) => r.id === id)?.name).join(", ")}`}
         onClick={() => send({ type: "gather", playerId })}
       >
-        Gather{gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : " (nothing eligible)"}
+        Gather{gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : ragnarokStage(state) > 0 ? ` (${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: nothing to gather)` : " (nothing eligible)"}
       </button>
 
       {settlementRegions.length >= 2 && (
@@ -438,6 +462,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
           </span>
           <span>Actions <b>{state.remainingActions}</b> / {state.turnActionAllowance ?? 2}</span>
           <span>Bonus Cards <b>{me.actionCardIds.length}</b></span>
+          <RagnarokTrack state={state} />
         </div>
         <div className="top-actions">
           <button className="primary" disabled={Boolean(battle) || Boolean(state.gameOver)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
@@ -565,7 +590,13 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
               ))}
               {state.gameOver.winnerIds.length > 1 ? " share the victory" : " wins"}
             </h2>
-            <p>{state.gameOver.reason === "last-clan-standing" ? "The last clan standing. Every rival has been eliminated." : `Final scoring after Round ${FINAL_ROUND}.`}</p>
+            <p>
+              {state.gameOver.reason === "last-clan-standing"
+                ? "The last clan standing. Every rival has been eliminated."
+                : state.gameOver.reason === "ragnarok"
+                  ? "Ragnarök has come and the world ends. Final scoring as it stands."
+                  : `Final scoring after Round ${FINAL_ROUND}.`}
+            </p>
             <ScoreTable state={state} />
             <button className="primary" onClick={onQuit}>New game</button>
           </div>
@@ -614,7 +645,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
             <div className="actions">
               {myArmy && (
                 <button onClick={() => setMarchArmyId(marchArmyId ? null : myArmy.id)}>
-                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${myArmy.warriorCount} Provisions)`}
+                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${myArmy.warriorCount * expeditionProvisionsPerWarrior(state)} Provisions)`}
                 </button>
               )}
               {settlement?.ownerId === me.id && capacity > 0 && (
@@ -639,12 +670,12 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
               )}
               {myBoat && !crew && myArmy && myArmy.warriorCount <= 5 && (
                 <button onClick={() => setSail({ boatId: myBoat.id, embarkArmyId: myArmy.id, land: true })}>
-                  Sail with {myArmy.warriorCount} warriors ({myArmy.warriorCount} Provisions)
+                  Sail with {myArmy.warriorCount} warriors ({myArmy.warriorCount * expeditionProvisionsPerWarrior(state)} Provisions)
                 </button>
               )}
               {myBoat && crew && (
                 <button onClick={() => setSail({ boatId: myBoat.id, land: true })}>
-                  Sail with the {crew.warriorCount} aboard ({crew.warriorCount} Provisions)
+                  Sail with the {crew.warriorCount} aboard ({crew.warriorCount * expeditionProvisionsPerWarrior(state)} Provisions)
                 </button>
               )}
               {myBoat && crew && (

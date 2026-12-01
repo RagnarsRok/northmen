@@ -241,11 +241,15 @@ export interface GameState {
   pendingBattle?: PendingBattle | null;
   /** Set when the game has ended; no further commands are accepted. */
   gameOver?: GameOver | null;
+  /** Ragnarök track, 0–18 (D-059). Missing in older saves means 0. */
+  ragnarok?: number;
+  /** Whether any settlement changed hands this round (a peaceful round eases Ragnarök). */
+  settlementCapturedThisRound?: boolean;
 }
 
 export interface GameOver {
-  /** "last-clan-standing" (D-049) or the end of Round 15 with final scoring (D-002). Endgames come later. */
-  reason: "last-clan-standing" | "round-limit";
+  /** "last-clan-standing" (D-049), the end of Round 15 (D-002) or Ragnarök Stage 3 (D-059). */
+  reason: "last-clan-standing" | "round-limit" | "ragnarok";
   /** More than one when the victory is shared (§11 tie-breakers exhausted). */
   winnerIds: PlayerId[];
   round: number;

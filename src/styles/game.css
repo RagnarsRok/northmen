@@ -159,3 +159,13 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .discard-box{border:1px solid #8a4a43;background:#2a1a1a;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px}
 .discard-box p{margin:0 0 6px;color:#f3c9c4}
 .bonus-card.to-discard{border-color:#c0574d;background:#3a1f1c;text-decoration:line-through}
+.ragnarok{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);cursor:help}
+.ragnarok-label b{color:#eee8d9}
+.ragnarok-steps{display:flex;gap:2px}
+.ragnarok-steps i{width:7px;height:7px;border-radius:1px;background:#22313f;display:block}
+.ragnarok-steps i.mark{box-shadow:inset 0 -2px 0 #8a4a43}
+.ragnarok-steps i.on{background:#b0763a}
+.ragnarok.stage-1 .ragnarok-label{color:#d9a35b}
+.ragnarok.stage-2 .ragnarok-label{color:#9fc3e6}
+.ragnarok.stage-2 .ragnarok-steps i.on{background:#7aa7d4}
+.ragnarok.stage-3 .ragnarok-label{color:#e0645a}
