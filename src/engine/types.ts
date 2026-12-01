@@ -244,9 +244,10 @@ export interface GameState {
 }
 
 export interface GameOver {
-  /** Only "last-clan-standing" exists so far (D-049); round 15 and endgames come later. */
-  reason: "last-clan-standing";
-  winnerId: PlayerId;
+  /** "last-clan-standing" (D-049) or the end of Round 15 with final scoring (D-002). Endgames come later. */
+  reason: "last-clan-standing" | "round-limit";
+  /** More than one when the victory is shared (§11 tie-breakers exhausted). */
+  winnerIds: PlayerId[];
   round: number;
 }
 

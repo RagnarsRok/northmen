@@ -30,7 +30,8 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Diplomacy and trade | — | Not started | |
 | Exploration | — | Not started | |
 | Raids | — | Not started | |
-| Scoring and endgames | — | Not started | |
+| Scoring and round limit | `systems/scoring/scoring.ts` | Tested | Final scoring after Round 15 (D-002), §11 categories with D-051 provisional values, regional control (O-003/O-004, min. 2 territories D-052), eliminated clans cannot win (D-053), tie-breakers, shared victory; live VP in the clan list. Objectives, raids, maritime achievements not scored yet |
+| Endgames (Christianisation, Crusade, Ragnarök) | — | Not started | |
 | AI and multiplayer | — | Not started | |
 | User interface | `app/App.tsx`, `components/MapView.tsx` | Partial | Playable hot-seat prototype: setup screen, schematic map, territory panel, clan stores, chronicle, battle panel with dice, end turn. Not tested automatically |
 

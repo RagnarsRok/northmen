@@ -13,7 +13,8 @@
 - Sea movement playable (1 Dec 2026): longboats, coastal sailing, ocean crossings, landings and sea-origin battles; developer test mode for playtesting.
 - Gathering (D-050) and resource transportation playable (1 Dec 2026).
 - Save and load (D-026): autosave after every action, 3 save slots, versioned save format (1 Dec 2026).
-- Next candidates: round-15 end and final scoring, undo (D-023), remaining sea interactions (OPEN-032).
+- Round 15 limit and final scoring with provisional VP values (D-051) (1 Dec 2026). A complete basic game can now be played from start to finish.
+- Next candidates: undo (D-023), Bonus/Objective card content, endgames, remaining sea interactions (OPEN-032), AI opponents.
 
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.

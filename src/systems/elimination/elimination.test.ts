@@ -148,13 +148,13 @@ describe("Last clan standing (D-049)", () => {
     const after = conquerSogn(state, me);
 
     expect(after.players.find((p) => p.id === foe)!.eliminated).toBe(true);
-    expect(after.gameOver).toEqual({ reason: "last-clan-standing", winnerId: me, round: after.round });
+    expect(after.gameOver).toEqual({ reason: "last-clan-standing", winnerIds: [me], round: after.round });
     expect(after.history!.some((h) => h.summary.includes("wins the game"))).toBe(true);
   });
 
   it("accepts no further commands once the game is over", () => {
     const { state, me } = battlefield();
-    const over: GameState = { ...state, gameOver: { reason: "last-clan-standing", winnerId: me, round: 1 } };
+    const over: GameState = { ...state, gameOver: { reason: "last-clan-standing", winnerIds: [me], round: 1 } };
 
     expect(applyCommand(over, { type: "endTurn", playerId: me }).ok).toBe(false);
   });

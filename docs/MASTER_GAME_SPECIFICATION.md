@@ -79,7 +79,7 @@ For ordinary territories without settlements:
 Capturing an existing Village, Trading Post or Town requires the attacker to draw a Settlement Event Card. Capturing an Outpost does not.
 
 ### 3.4 Regional control
-A clan qualifies as regional controller when it owns at least one settlement in the region and controls more territories there than any rival. A tie for the highest territory count makes the region contested; neither clan receives the regional bonus. Regional control changes immediately when territorial control changes. Exact regional VP bonus and final scoring conditions remain open.
+A clan qualifies as regional controller when it owns at least one settlement in the region, controls **at least 2 territories** there (D-052, 1 December 2026), and controls more territories there than any rival. A tie for the highest territory count makes the region contested; neither clan receives the regional bonus. Regional control changes immediately when territorial control changes. Exact regional VP bonus and final scoring conditions remain open.
 
 ### 3.5 Ports
 Ports are independent assets and may be built without settlements.
@@ -278,6 +278,8 @@ Ragnarök can occur during Christianisation's final round or Crusade's additiona
 
 Highest total VP wins regardless of endgame path.
 
+**Provisional values (D-051, 1 December 2026):** Outpost 0, Village 1, Trading Post 2, Town 3 VP; each owned port 1 VP; each controlled region 2 VP at final scoring; each enemy settlement captured 1 military VP (kept). Regional control needs at least 2 territories (D-052). Eliminated clans are ranked but cannot win (D-053).
+
 - Each territory: 1 VP, awarded at final scoring according to current ownership.
 - Territory with a settlement receives no additional territory VP for that settlement.
 - Regional control adds a bonus; amount and scoring condition open.
@@ -382,6 +384,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §1.1: second Outpost now unlocks 4 actions immediately, with 2 extra actions and 2 immediate Action Cards; Round 8 four-action rule removed.
 - §9: end-of-turn card draw equals the turn's action allowance (2 or 4).
 - §2: stale "45–50 regions" scale replaced by the provisional Layout 0.5 (66 territories / 17 regions), pending confirmation.
+- §11: provisional VP values for settlements, ports, regional control and settlement captures (D-051); the game ends with final scoring after Round 15.
 - §4: established presence for gathering defined (control of 2+ territories); one Gathering action covers all eligible regions (D-050).
 - §12: the game ends immediately when only one clan remains (D-049).
 - §3.5 and §5: port construction requires control of the territory and a warrior present (previously "no garrison").

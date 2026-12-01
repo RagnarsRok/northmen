@@ -6,6 +6,7 @@ import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitm
 import { MapView } from "../components/MapView";
 import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
+import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
 import {
   AUTOSAVE_SLOT,
   MANUAL_SLOTS,
@@ -164,6 +165,28 @@ function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: s
         </div>
       )}
     </>
+  );
+}
+
+function ScoreTable({ state }: { state: GameState }) {
+  const { ranked } = rankScores(calculateScores(state));
+  const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? id;
+  const colorOf = (id: string) => state.players.find((p) => p.id === id)?.color;
+  return (
+    <table className="scores">
+      <thead>
+        <tr><th>Clan</th><th>Terr.</th><th>Settl.</th><th>Ports</th><th>Regions</th><th>Silver</th><th>Captures</th><th>Total</th></tr>
+      </thead>
+      <tbody>
+        {ranked.map((s) => (
+          <tr key={s.playerId} className={s.eliminated ? "eliminated" : ""}>
+            <td><i style={{ background: colorOf(s.playerId) }} /> {nameOf(s.playerId)}{s.eliminated ? " (eliminated)" : ""}</td>
+            <td>{s.territories}</td><td>{s.settlements}</td><td>{s.ports}</td><td>{s.regions}</td><td>{s.silver}</td><td>{s.military}</td>
+            <td><b>{s.total}</b></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -326,6 +349,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
   const boatsHere = territory ? state.longboats.filter((b) => b.territoryId === territory.id) : [];
 
   const battle = state.pendingBattle;
+  const liveScores = new Map(calculateScores(state).map((sc) => [sc.playerId, sc.total]));
   const hostileFor = (id: TerritoryId) =>
     state.armies.some((a) => a.territoryId === id && a.ownerId !== me.id && !a.longboatId) ||
     state.settlements.some((s) => s.territoryId === id && s.ownerId !== me.id);
@@ -351,7 +375,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
       <header className="topbar">
         <div className="brand">NORTHMEN</div>
         <div className="turn">
-          <span className="round">Round {state.round} / 15</span>
+          <span className="round">Round {state.round} / {FINAL_ROUND}</span>
           <span className="clan" style={{ borderColor: me.color }}>
             <i style={{ background: me.color }} /> {me.name}
           </span>
@@ -396,6 +420,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
               <i style={{ background: p.color }} />
               <span className="clan-name">{p.name}</span>
               <span className="stats">{p.eliminated ? "Eliminated" : `${owned} terr · ${settlements} sett · ${warriors} warr${p.fourActionsUnlocked ? " · 4 act" : ""}`}</span>
+              <span className="vp" title="Victory points if the game ended now">{liveScores.get(p.id) ?? 0} VP</span>
             </div>
           );
         })}
@@ -427,8 +452,14 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
         {state.gameOver && (
           <div className="game-over">
             <small>The saga ends · Round {state.gameOver.round}</small>
-            <h2 style={{ color: colorOf.get(state.gameOver.winnerId) }}>{nameOf.get(state.gameOver.winnerId)} wins</h2>
-            <p>The last clan standing. Every rival has been eliminated.</p>
+            <h2>
+              {state.gameOver.winnerIds.map((id, i) => (
+                <span key={id} style={{ color: colorOf.get(id) }}>{i ? " & " : ""}{nameOf.get(id)}</span>
+              ))}
+              {state.gameOver.winnerIds.length > 1 ? " share the victory" : " wins"}
+            </h2>
+            <p>{state.gameOver.reason === "last-clan-standing" ? "The last clan standing. Every rival has been eliminated." : `Final scoring after Round ${FINAL_ROUND}.`}</p>
+            <ScoreTable state={state} />
             <button className="primary" onClick={onQuit}>New game</button>
           </div>
         )}

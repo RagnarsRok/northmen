@@ -124,6 +124,8 @@ describe("Land battles through the command layer", () => {
     expect(s.settlements.find((x) => x.id === "foe-main")!.ownerId).toBe(me);
     expect(s.territories.find((t) => t.id === "sogn")!.ownerId).toBe(me);
     expect(s.territories.find((t) => t.id === "sogn")!.ownerId).not.toBe(foe);
+    // D-051: a captured settlement is worth 1 military VP, whatever its level.
+    expect(s.players.find((p) => p.id === me)!.victoryPoints).toBe(1);
   });
 
   it("ends the battle when every attacker falls", () => {

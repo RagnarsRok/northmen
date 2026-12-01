@@ -35,6 +35,7 @@ import {
 } from "../systems/maritime/maritimeMovement";
 import { drawVoyageEventCards } from "../systems/maritime/voyageEvents";
 import { gather, transportResources } from "../systems/resources/gathering";
+import { FINAL_ROUND, VP, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { PROVISIONS_PER_WARRIOR_PER_EXPEDITION } from "../systems/armies/landMovement";
 
 export type Command =
@@ -122,14 +123,29 @@ export function applyCommand(
     notes.push(`${nameOfPlayer(loss.playerId)} lost their stores in ${regionName(loss.regionId)}.`);
   }
 
-  const outcome = applyEliminations(stores.state);
+  // §11, D-051: capturing an enemy settlement awards military VP, kept for the rest of the game.
+  const captured = state.settlements.filter((before) => {
+    const after = stores.state.settlements.find((s) => s.id === before.id);
+    return after && after.ownerId === command.playerId && before.ownerId !== command.playerId && before.ownerId !== NEUTRAL_OWNER;
+  }).length;
+  let scored = stores.state;
+  if (captured) {
+    const gained = captured * VP.perSettlementCaptured;
+    scored = {
+      ...scored,
+      players: scored.players.map((p) => (p.id === command.playerId ? { ...p, victoryPoints: p.victoryPoints + gained } : p)),
+    };
+    notes.push(`${nameOfPlayer(command.playerId)} earned ${gained} VP for the capture.`);
+  }
+
+  const outcome = applyEliminations(scored);
   for (const id of outcome.eliminated) notes.push(`${nameOfPlayer(id)} has been eliminated.`);
 
   // D-049: the game ends at once when only one clan remains; that clan wins.
   let next = outcome.state;
   const survivors = next.players.filter((p) => !p.eliminated);
   if (outcome.eliminated.length && survivors.length === 1) {
-    next = { ...next, pendingBattle: null, gameOver: { reason: "last-clan-standing", winnerId: survivors[0].id, round: next.round } };
+    next = { ...next, pendingBattle: null, gameOver: { reason: "last-clan-standing", winnerIds: [survivors[0].id], round: next.round } };
     notes.push(`${survivors[0].name} is the last clan standing and wins the game.`);
   }
 
@@ -200,7 +216,8 @@ function applyCommandCore(
       const after = upgradeSettlement(state, command.playerId, command.settlementId);
       if (after === state) return reject(state, "This settlement cannot be upgraded: it is a Town already or the region lacks the resources.");
       const level = after.settlements.find((s) => s.id === command.settlementId)?.level;
-      return accept(after, command, `Upgraded ${nameOf(state, settlement.territoryId)} to ${level}.`);
+      const levelName = { outpost: "Outpost", village: "Village", "trading-post": "Trading Post", town: "Town" }[level ?? "outpost"];
+      return accept(after, command, `Upgraded ${nameOf(state, settlement.territoryId)} to ${levelName}.`);
     }
 
     case "buildPort": {
@@ -562,6 +579,19 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
 
   if (next.pendingActionCardSelection) {
     return { ok: true, state: next, summary: "Discard down to 7 Action Cards to finish the turn." };
+  }
+
+  // D-002: after Round 15 the game ends with final scoring (§11).
+  if (next.round > FINAL_ROUND) {
+    const finished: GameState = { ...next, round: FINAL_ROUND };
+    const { winnerIds } = rankScores(calculateScores(finished));
+    const names = winnerIds.map((id) => finished.players.find((p) => p.id === id)?.name ?? id).join(" and ");
+    const summary = `Round ${FINAL_ROUND} is over. Final scoring: ${names} ${winnerIds.length > 1 ? "share the victory" : "wins"}.`;
+    return {
+      ok: true,
+      state: withHistory({ ...finished, gameOver: { reason: "round-limit", winnerIds, round: FINAL_ROUND } }, command, summary),
+      summary,
+    };
   }
 
   // PROVISIONAL timing (OPEN-025): primary and port production are applied at

@@ -55,7 +55,7 @@
 |---|---|---|
 | O-001 | Settlement ownership and control of its territory are inseparable | Confirmed |
 | O-002 | Ordinary territory control requires a warrior to remain one full turn | Confirmed |
-| O-003 | Regional control requires at least one settlement and more controlled territories than any rival | Confirmed |
+| O-003 | Regional control requires at least one settlement, at least 2 controlled territories (added by D-052) and more controlled territories than any rival | Confirmed |
 | O-004 | Tie for highest regional territory count means contested region | Confirmed |
 | O-005 | Port in settlement territory transfers when settlement is captured | Confirmed |
 | O-006 | Port in territory without settlement must be captured separately | Confirmed |
@@ -77,9 +77,11 @@
 | OPEN-033 | Gathering can be repeated with every action, so a clan can gather 2–4 times per turn. Should it be limited (e.g. once per turn)? | Open |
 | OPEN-034 | Fish piles up (31 Fish by Round 11 in the playtest) because nothing in the current rules costs Fish. Its uses need defining | Open |
 | OPEN-032 | Sea interactions not yet playable: attacking a longboat anchored on a hostile coast (M-007), boarding empty or neutral boats (M-008), capturing a docked boat by occupying the port (M-010), coastal raids, and Voyage Events with choices | Open (implementation) |
+| OPEN-035 | ~~Final scoring: eliminated clans and victory~~ | Resolved 1 Dec 2026 by D-053 |
+| OPEN-036 | ~~Regional control almost automatic at home~~ | Resolved 1 Dec 2026 by D-052 |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
-| OPEN-001 | Regional control VP amount and final scoring condition | Open |
+| OPEN-001 | Regional control VP amount and final scoring condition. Provisional: 2 VP per region controlled at final scoring (D-051) | Provisional |
 | OPEN-002 | Longboat VP achievements, repeatability and retention after ship loss | Open |
 | OPEN-003 | Minimum warriors required for coastal raid | Open |
 | OPEN-004 | Christianisation eligibility for defensive victories/failed attacks | Open |
@@ -89,7 +91,7 @@
 | OPEN-009 | Whether/how split armies may regroup | Open |
 | OPEN-010 | Terrain defensive modifiers | Open |
 | OPEN-011 | Construction, upgrade, recruitment costs and capacities | Open |
-| OPEN-012 | VP values except 1 VP per territory and 5 Silver = 1 VP | Open |
+| OPEN-012 | VP values except 1 VP per territory and 5 Silver = 1 VP. Provisional values for settlements, ports, regions and captures set by D-051; objectives, raids, maritime achievements, Christianisation bonus and endgame bonuses still open | Partly provisional |
 | OPEN-013 | Endgame thresholds and exact tracker values | Open |
 | OPEN-014 | Final map, territory assignments, resource assignments and port locations | Open |
 | OPEN-015 | Final card lists and texts | Open |
@@ -170,6 +172,9 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 | D-048 | Movement limits: a land group enters at most 3 territories per Military Expedition; a longboat follows at most 5 coastal links per move; an open-ocean crossing is one connection per action. Provisions stay at 1 per warrior per expedition (D-037). Enemy control alone does not block movement | Confirmed (29 Nov 2026) |
 | D-049 | The game ends immediately when only one clan remains; that clan wins (last clan standing) | Confirmed (1 Dec 2026) |
 | D-050 | Gathering: established presence in a region = controlling at least 2 territories there; gathering is also always allowed in the main settlement's region. One Gathering action collects 1 secondary resource from every controlled territory in every eligible region | Confirmed (1 Dec 2026) |
+| D-051 | Provisional VP values (1 Dec 2026): Outpost 0, Village 1, Trading Post 2, Town 3; port 1; each controlled region 2 at final scoring; each enemy settlement captured 1 military VP (flat, kept). Final scoring after Round 15 with the §11 tie-breakers | Provisional balancing values |
+| D-052 | Regional control also requires controlling at least 2 territories in the region (added to O-003) | Confirmed (1 Dec 2026) |
+| D-053 | Eliminated clans are shown in final scoring but cannot win | Confirmed (1 Dec 2026) |
 | D-041 | At the end of every turn, a clan draws as many Action Cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. Unused actions expire | Confirmed |
 | D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
 | D-045 | On the turn the 2nd Outpost is built, the clan draws 2 Action Cards immediately and 4 at the end of that turn (6 in total) | Confirmed |
