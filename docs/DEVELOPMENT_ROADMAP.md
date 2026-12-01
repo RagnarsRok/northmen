@@ -12,7 +12,8 @@
 - Clan elimination (O-008, O-009) and loss of regional stores (O-007) implemented.
 - Sea movement playable (1 Dec 2026): longboats, coastal sailing, ocean crossings, landings and sea-origin battles; developer test mode for playtesting.
 - Gathering (D-050) and resource transportation playable (1 Dec 2026).
-- Next candidates: save/load and autosave (D-026), remaining sea interactions (OPEN-032), round-15 end and final scoring.
+- Save and load (D-026): autosave after every action, 3 save slots, versioned save format (1 Dec 2026).
+- Next candidates: round-15 end and final scoring, undo (D-023), remaining sea interactions (OPEN-032).
 
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.

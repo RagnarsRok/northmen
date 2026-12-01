@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { GameState, TerritoryId, ResourceType } from "../engine/types";
 import { createNewGame } from "../engine/setup";
 import { applyCommand, getMarchDestinations, getSailDestinations, type Command } from "../engine/commands";
@@ -6,6 +6,15 @@ import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitm
 import { MapView } from "../components/MapView";
 import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
+import {
+  AUTOSAVE_SLOT,
+  MANUAL_SLOTS,
+  browserStorage,
+  listSaves,
+  loadGame,
+  saveGame,
+  type StorageLike,
+} from "../services/persistence/saves";
 import "../styles/game.css";
 
 const RESOURCES: ResourceType[] = ["timber", "iron", "provisions", "fish", "silver"];
@@ -18,10 +27,22 @@ const LABEL: Record<string, string> = {
 
 export default function App() {
   const [game, setGame] = useState<GameState | null>(null);
-  return game ? <GameScreen initial={game} onQuit={() => setGame(null)} /> : <SetupScreen onStart={setGame} />;
+  const storage = useMemo(browserStorage, []);
+  return game
+    ? <GameScreen initial={game} storage={storage} onQuit={() => setGame(null)} />
+    : <SetupScreen storage={storage} onStart={setGame} />;
 }
 
-function SetupScreen({ onStart }: { onStart: (state: GameState) => void }) {
+function SetupScreen({ storage, onStart }: { storage: StorageLike | null; onStart: (state: GameState) => void }) {
+  const saves = storage ? listSaves(storage) : [];
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const open = (slot: string) => {
+    try {
+      onStart(loadGame(storage!, slot));
+    } catch (error) {
+      setLoadError((error as Error).message);
+    }
+  };
   const [names, setNames] = useState(["Ragnar", "Astrid", "Bjørn", "Sigrid", "Ivar"]);
   const [count, setCount] = useState(3);
   const [devMode, setDevMode] = useState(false);
@@ -58,6 +79,20 @@ function SetupScreen({ onStart }: { onStart: (state: GameState) => void }) {
         <button className="primary" onClick={() => onStart(createNewGame(names.slice(0, count).map((n, i) => n.trim() || `Clan ${i + 1}`), Math.random, { developerTestMode: devMode }))}>
           Begin the saga
         </button>
+        {saves.length > 0 && (
+          <div className="saves">
+            <h3>Continue a saga</h3>
+            {saves.map((s) => (
+              <button key={s.slot} className="save-row" onClick={() => open(s.slot)}>
+                <b>{s.slot === AUTOSAVE_SLOT ? "Autosave" : `Slot ${s.slot.slice(-1)}`}</b>
+                <span>{s.label}</span>
+                <small>{new Date(s.savedAt).toLocaleString()}</small>
+              </button>
+            ))}
+            {loadError && <p className="load-error">{loadError}</p>}
+          </div>
+        )}
+        {!storage && <p className="note">Saving is unavailable in this browser.</p>}
         <p className="note">Hot-seat play on one screen. Starting resources, warriors and costs are placeholders.</p>
       </section>
     </main>
@@ -208,8 +243,32 @@ function BattlePanel({ state, send }: { state: GameState; send: (command: Comman
   );
 }
 
-function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => void }) {
+function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage: StorageLike | null; onQuit: () => void }) {
   const [state, setState] = useState(initial);
+  const [saveMenu, setSaveMenu] = useState(false);
+  const [, refreshSaves] = useState(0);
+
+  // D-026: autosave after every completed action (and when a game starts or is loaded).
+  useEffect(() => {
+    if (!storage) return;
+    try {
+      saveGame(storage, AUTOSAVE_SLOT, state);
+    } catch {
+      // Storage full or blocked: keep playing; the save menu will report it.
+    }
+  }, [state, storage]);
+
+  function saveTo(slot: string) {
+    if (!storage) return;
+    try {
+      saveGame(storage, slot, state);
+      setMessage({ ok: true, text: `Saved to slot ${slot.slice(-1)}.` });
+    } catch {
+      setMessage({ ok: false, text: "The game could not be saved (browser storage full or blocked)." });
+    }
+    setSaveMenu(false);
+    refreshSaves((n) => n + 1);
+  }
   const [selectedId, setSelectedId] = useState<TerritoryId | null>(null);
   const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
   /** Sea mode: which boat, whether an army boards first, and whether to land on arrival. */
@@ -303,6 +362,25 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
           <button className="primary" disabled={Boolean(battle) || Boolean(state.gameOver)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
             End turn
           </button>
+          {storage && (
+            <div className="save-menu-wrap">
+              <button className="ghost" onClick={() => setSaveMenu(!saveMenu)}>Save</button>
+              {saveMenu && (
+                <div className="save-menu">
+                  <small>Autosaved after every action</small>
+                  {MANUAL_SLOTS.map((slot) => {
+                    const existing = listSaves(storage).find((s) => s.slot === slot);
+                    return (
+                      <button key={slot} onClick={() => saveTo(slot)}>
+                        <b>Slot {slot.slice(-1)}</b>
+                        <span>{existing ? `Overwrite: ${existing.label}` : "Empty"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           <button className="ghost" onClick={onQuit}>Quit</button>
         </div>
       </header>
