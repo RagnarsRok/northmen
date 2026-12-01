@@ -35,10 +35,12 @@ interface Props {
   destinations: Set<TerritoryId>;
   /** Destinations that would start a battle. */
   attackTargets?: Set<TerritoryId>;
+  /** Destinations reached by an open-ocean crossing. */
+  oceanTargets?: Set<TerritoryId>;
   onSelect: (id: TerritoryId) => void;
 }
 
-export function MapView({ state, selectedId, destinations, attackTargets, onSelect }: Props) {
+export function MapView({ state, selectedId, destinations, attackTargets, oceanTargets, onSelect }: Props) {
   const colorOf = new Map<string, string>([...state.players.map((p) => [p.id, p.color] as [string, string]), ["neutral", "#6b7680"]]);
   const pos = (id: TerritoryId) => project(LAYOUT_05_POSITIONS[id] ?? [0, 0]);
 
@@ -83,7 +85,7 @@ export function MapView({ state, selectedId, destinations, attackTargets, onSele
           >
             <title>{t.name}</title>
             <circle r={11} className="hit" />
-            {destinations.has(t.id) && <circle r={14} className={attackTargets?.has(t.id) ? "dest-ring attack" : "dest-ring"} />}
+            {destinations.has(t.id) && <circle r={14} className={attackTargets?.has(t.id) ? "dest-ring attack" : oceanTargets?.has(t.id) ? "dest-ring ocean" : "dest-ring"} />}
             {state.pendingBattle?.territoryId === t.id && <circle r={16} className="battle-ring" />}
             {occupier && <circle r={12} className="occupation-ring" style={{ stroke: colorOf.get(occupier) }} />}
             <circle r={8} className="territory" style={{ fill: owner ?? "#26394a" }} />
@@ -98,6 +100,17 @@ export function MapView({ state, selectedId, destinations, attackTargets, onSele
                 <circle r={6.5} style={{ fill: colorOf.get(ownerId) }} className="army-badge" />
                 <text className="army-count" textAnchor="middle" dy={3}>{count}</text>
               </g>
+            ))}
+            {state.longboats.filter((b) => b.territoryId === t.id).map((b, i) => (
+              <path
+                key={b.id}
+                transform={`translate(${-12 - i * 9} 8)`}
+                d="M-4,0 L4,0 L2.5,3 L-2.5,3 Z M0,0 L0,-5 L3,-1.5 Z"
+                className="boat"
+                style={{ fill: b.ownerId ? colorOf.get(b.ownerId) : "#6b7680" }}
+              >
+                <title>{`Longboat${state.armies.some((a) => a.longboatId === b.id) ? " (crewed)" : ""}`}</title>
+              </path>
             ))}
             <text
               className="label"

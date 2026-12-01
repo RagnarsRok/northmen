@@ -5,6 +5,20 @@ import type {
   VoyageEventEffect,
 } from "../../engine/types";
 
+/**
+ * PLACEHOLDER Voyage Event deck: 20 cards (D-019 initial size) with no effect.
+ * The catalogue and individual effects are still open (M-019).
+ */
+export function createVoyageEventCards(): VoyageEventCard[] {
+  return Array.from({ length: 20 }, (_, index) => ({
+    id: `voyage-event-${index + 1}`,
+    name: `Voyage Event ${index + 1}`,
+    description: "Effect to be designed.",
+    category: "encounter",
+    surchargeAdjustment: 0,
+  }));
+}
+
 export function shuffleVoyageEventCards(cards: VoyageEventCard[], random: () => number = Math.random): VoyageEventCard[] {
   const shuffled = [...cards];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {

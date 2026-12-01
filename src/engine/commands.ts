@@ -24,6 +24,17 @@ import { recordOccupations, resolveOccupations } from "../systems/control/occupa
 import { applyProduction } from "../systems/resources/applyProduction";
 import { calculatePortProduction, calculatePrimaryProduction } from "../systems/resources/production";
 import { applyEliminations, applyRegionalStoreLoss, NEUTRAL_OWNER } from "../systems/elimination/elimination";
+import { canConstructLongboat, constructLongboat, loadArmyOntoLongboat, unloadArmyFromLongboat, LONGBOAT_WARRIOR_CAPACITY } from "../systems/longboats/longboats";
+import {
+  COASTAL_MOVEMENT_LIMIT,
+  OCEAN_BASE_SURCHARGE_PLACEHOLDER,
+  beginOceanVoyage,
+  findMaritimePath,
+  moveLongboatAlongCoast,
+  resolvePendingOceanVoyage,
+} from "../systems/maritime/maritimeMovement";
+import { drawVoyageEventCards } from "../systems/maritime/voyageEvents";
+import { PROVISIONS_PER_WARRIOR_PER_EXPEDITION } from "../systems/armies/landMovement";
 
 export type Command =
   | { type: "recruit"; playerId: PlayerId; settlementId: SettlementId; count: number }
@@ -31,6 +42,18 @@ export type Command =
   | { type: "upgradeSettlement"; playerId: PlayerId; settlementId: SettlementId }
   | { type: "buildPort"; playerId: PlayerId; territoryId: TerritoryId }
   | { type: "march"; playerId: PlayerId; armyId: ArmyId; route: TerritoryId[] }
+  /** Build a longboat at an owned port (M-001, M-002). */
+  | { type: "buildLongboat"; playerId: PlayerId; portId: string }
+  /**
+   * One Military Expedition by sea (M-004, M-005, D-048): optionally embark an
+   * army in the boat's territory, follow up to 5 coastal links, and optionally
+   * land at the destination (which may start a battle).
+   */
+  | { type: "sail"; playerId: PlayerId; longboatId: string; destinationId: TerritoryId; embarkArmyId?: ArmyId; land?: boolean }
+  /** One open-ocean crossing per action (D-048), with a Voyage Event (M-013). */
+  | { type: "oceanVoyage"; playerId: PlayerId; longboatId: string; destinationId: TerritoryId; embarkArmyId?: ArmyId; land?: boolean }
+  /** Land the army aboard an anchored or docked longboat (may start a battle). */
+  | { type: "land"; playerId: PlayerId; longboatId: string }
   | { type: "endTurn"; playerId: PlayerId }
   /** Fight one round of the pending battle (dice rolled by the engine). */
   | { type: "battleRound"; playerId: PlayerId }
@@ -183,6 +206,77 @@ function applyCommandCore(
       return accept(after, command, `Built a port in ${nameOf(state, command.territoryId)}.`);
     }
 
+    case "buildLongboat": {
+      if (!canConstructLongboat(state, command.playerId, command.portId)) {
+        return reject(state, "A longboat needs a port you own without a longboat, and 3 Timber, 1 Iron, 2 Provisions and 2 Silver in that region.");
+      }
+      const port = state.ports.find((p) => p.id === command.portId)!;
+      const after = constructLongboat(state, command.playerId, command.portId, nextId(state, "longboat"));
+      return accept(after, command, `Built a longboat at ${nameOf(state, port.territoryId)}.`);
+    }
+
+    case "sail":
+    case "oceanVoyage": {
+      const prepared = prepareVoyage(state, command);
+      if ("reason" in prepared) return reject(state, prepared.reason);
+      const { state: ready, boatId, cost } = prepared;
+      const start = ready.longboats.find((b) => b.id === boatId)!.territoryId;
+      let moved: GameState;
+      let note = "";
+
+      if (command.type === "sail") {
+        if (command.destinationId === start) {
+          moved = ready;
+        } else {
+          const path = findMaritimePath(ready, start, command.destinationId, "coastal");
+          if (!path || path.length - 1 > COASTAL_MOVEMENT_LIMIT) {
+            return reject(state, `No coastal route of at most ${COASTAL_MOVEMENT_LIMIT} links to ${nameOf(state, command.destinationId)}.`);
+          }
+          moved = moveLongboatAlongCoast(ready, command.playerId, boatId, command.destinationId, cost);
+          if (moved === ready) return reject(state, `Not enough Provisions: sailing with this crew costs ${cost}.`);
+        }
+      } else {
+        const direct = state.territories.find((t) => t.id === start)?.connections.some(
+          (c) => c.territoryId === command.destinationId && c.type === "open-ocean",
+        );
+        if (!direct) return reject(state, "An ocean voyage crosses one open-ocean connection from the boat's current coast.");
+        const begun = beginOceanVoyage(ready, command.playerId, boatId, command.destinationId, cost, [OCEAN_BASE_SURCHARGE_PLACEHOLDER]);
+        if (!begun) {
+          const needed = cost + OCEAN_BASE_SURCHARGE_PLACEHOLDER + 5;
+          return reject(state, `Not enough Provisions: an ocean voyage needs ${needed} available (crew ${cost} + up to ${OCEAN_BASE_SURCHARGE_PLACEHOLDER + 5} surcharge).`);
+        }
+        const drawn = drawVoyageEventCards(begun, 1, random);
+        const card = drawn.drawnCards[0];
+        if (!card) return reject(state, "The Voyage Event deck is empty.");
+        if (card.choices?.length) return reject(state, "Voyage Events with choices are not supported yet.");
+        const resolution = resolvePendingOceanVoyage(drawn.state, [card]);
+        if (!resolution) return reject(state, "The voyage could not be resolved.");
+        moved = resolution.state;
+        note = resolution.destroyed
+          ? ` Voyage Event "${card.name}": shipwreck — the longboat and its crew are lost.`
+          : ` Voyage Event "${card.name}" (surcharge ${resolution.surchargePaid}).`;
+        if (resolution.destroyed) {
+          return accept(moved, command, `Set sail for ${nameOf(state, command.destinationId)}.${note}`);
+        }
+      }
+
+      const destination = moved.longboats.find((b) => b.id === boatId)!.territoryId;
+      const verb = command.type === "sail" ? "Sailed to" : "Crossed the ocean to";
+      if (command.land) {
+        const landed = landArmy(moved, command.playerId, boatId);
+        if ("reason" in landed) return reject(state, landed.reason);
+        return accept(landed.state, command, `${verb} ${nameOf(state, destination)} and ${landed.summary}${note}`);
+      }
+      return accept(moved, command, `${verb} ${nameOf(state, destination)}.${note}`);
+    }
+
+    case "land": {
+      const landed = landArmy(state, command.playerId, command.longboatId);
+      if ("reason" in landed) return reject(state, landed.reason);
+      const boat = state.longboats.find((b) => b.id === command.longboatId)!;
+      return accept(landed.state, command, `At ${nameOf(state, boat.territoryId)}: ${landed.summary}`);
+    }
+
     case "march": {
       if (command.route.length < 2) return reject(state, "Choose a destination.");
       try {
@@ -230,6 +324,91 @@ function applyCommandCore(
   }
 }
 
+/** Embarks an army if requested and works out the crew's Provisions cost. */
+function prepareVoyage(
+  state: GameState,
+  command: { playerId: PlayerId; longboatId: string; embarkArmyId?: ArmyId },
+): { state: GameState; boatId: string; cost: number } | { reason: string } {
+  const boat = state.longboats.find((b) => b.id === command.longboatId);
+  if (!boat || boat.ownerId !== command.playerId || boat.location === "at-sea") return { reason: "Choose one of your longboats." };
+  let next = state;
+  if (command.embarkArmyId) {
+    const army = state.armies.find((a) => a.id === command.embarkArmyId);
+    if (!army || army.ownerId !== command.playerId || army.territoryId !== boat.territoryId || army.longboatId) {
+      return { reason: "Only one of your armies in the boat's territory can board." };
+    }
+    if (army.warriorCount > LONGBOAT_WARRIOR_CAPACITY) return { reason: `A longboat carries at most ${LONGBOAT_WARRIOR_CAPACITY} warriors (M-003).` };
+    next = loadArmyOntoLongboat(state, command.playerId, boat.id, army.id);
+    if (next === state) return { reason: "The longboat already carries an army." };
+  }
+  const crew = next.armies.find((a) => a.longboatId === boat.id);
+  return { state: next, boatId: boat.id, cost: (crew?.warriorCount ?? 0) * PROVISIONS_PER_WARRIOR_PER_EXPEDITION };
+}
+
+/** Lands the army aboard a longboat. A hostile army or settlement there starts a battle (sea-origin, D-034). */
+function landArmy(
+  state: GameState,
+  playerId: PlayerId,
+  longboatId: string,
+): { state: GameState; summary: string } | { reason: string } {
+  const boat = state.longboats.find((b) => b.id === longboatId);
+  const crew = state.armies.find((a) => a.longboatId === longboatId);
+  if (!boat || boat.ownerId !== playerId || !crew) return { reason: "There is no army aboard to land." };
+  const where = boat.territoryId;
+  const neutral = state.settlements.some((s) => s.territoryId === where && s.ownerId === NEUTRAL_OWNER);
+  if (neutral) return { reason: "Neutral settlements cannot be attacked or entered yet (OPEN-007)." };
+  const landed = unloadArmyFromLongboat(state, playerId, longboatId);
+  const defenders = landed.armies
+    .filter((a) => a.territoryId === where && a.ownerId !== playerId && !a.longboatId)
+    .sort((a, b) => b.warriorCount - a.warriorCount);
+  const settlement = landed.settlements.find((s) => s.territoryId === where && s.ownerId !== playerId);
+  if (!defenders.length && !settlement) return { state: landed, summary: "landed." };
+  const pendingBattle: PendingBattle = {
+    attackerId: playerId,
+    defenderId: defenders[0]?.ownerId ?? settlement!.ownerId,
+    territoryId: where,
+    entryTerritoryId: where,
+    attackingArmyId: crew.id,
+    defendingArmyId: defenders[0]?.id,
+    settlementId: settlement?.id,
+    seaLongboatId: longboatId,
+    stage: "fighting",
+    rounds: [],
+  };
+  return { state: { ...landed, pendingBattle }, summary: "landed to attack." };
+}
+
+/**
+ * Where a longboat can go this action: coastal destinations within 5 links
+ * (with the number of links) and open-ocean destinations one crossing away.
+ */
+export function getSailDestinations(
+  state: GameState,
+  longboatId: string,
+): { coastal: Map<TerritoryId, number>; ocean: Set<TerritoryId> } {
+  const coastal = new Map<TerritoryId, number>();
+  const ocean = new Set<TerritoryId>();
+  const boat = state.longboats.find((b) => b.id === longboatId);
+  if (!boat || boat.location === "at-sea") return { coastal, ocean };
+
+  const queue: Array<[TerritoryId, number]> = [[boat.territoryId, 0]];
+  const seen = new Set([boat.territoryId]);
+  while (queue.length) {
+    const [id, links] = queue.shift()!;
+    if (links >= COASTAL_MOVEMENT_LIMIT) continue;
+    for (const c of state.territories.find((t) => t.id === id)?.connections ?? []) {
+      if (c.type !== "coastal" || seen.has(c.territoryId)) continue;
+      seen.add(c.territoryId);
+      coastal.set(c.territoryId, links + 1);
+      queue.push([c.territoryId, links + 1]);
+    }
+  }
+  for (const c of state.territories.find((t) => t.id === boat.territoryId)?.connections ?? []) {
+    if (c.type === "open-ocean") ocean.add(c.territoryId);
+  }
+  return { coastal, ocean };
+}
+
 const rollD6 = (random: () => number) => 1 + Math.floor(random() * 6);
 const rollDice = (count: number, random: () => number) => Array.from({ length: count }, () => rollD6(random));
 
@@ -262,11 +441,21 @@ function battleCommand(state: GameState, command: Command, random: () => number)
 
   if (command.type === "withdraw") {
     if (battle.rounds.length === 0) return reject(state, "The first round must be fought before the attacker can withdraw (D-033).");
+    // A sea-origin force withdraws to its longboat (D-034).
+    const boat = battle.seaLongboatId
+      ? state.longboats.find((b) => b.id === battle.seaLongboatId && b.ownerId === battle.attackerId && b.location !== "at-sea")
+      : undefined;
     const next = {
       ...state,
-      armies: state.armies.map((a) => (a.id === battle.attackingArmyId ? { ...a, territoryId: battle.entryTerritoryId } : a)),
+      armies: state.armies.map((a) =>
+        a.id !== battle.attackingArmyId
+          ? a
+          : boat
+            ? { ...a, territoryId: boat.territoryId, longboatId: boat.id }
+            : { ...a, territoryId: battle.entryTerritoryId },
+      ),
     };
-    return done(next, `Withdrew from ${where} to ${nameOf(state, battle.entryTerritoryId)}.`);
+    return done(next, boat ? `Withdrew from ${where} to the longboat.` : `Withdrew from ${where} to ${nameOf(state, battle.entryTerritoryId)}.`);
   }
 
   // battleRound

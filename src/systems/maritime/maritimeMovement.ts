@@ -6,6 +6,17 @@ import { destroyLongboat } from "../longboats/longboats";
 /** D-048: a longboat may follow at most 5 coastal links in one move. Open-ocean crossings are one connection per action. */
 export const COASTAL_MOVEMENT_LIMIT = 5;
 
+/**
+ * PLACEHOLDER base surcharge per open-ocean connection (M-018 open). Route
+ * categories and their values have not been decided.
+ */
+export const OCEAN_BASE_SURCHARGE_PLACEHOLDER = 2;
+
+/** A territory a longboat can reach or anchor at: it has at least one sea route, whatever its terrain. */
+export function isSeaAccessible(territory: { connections: { type: string }[] } | undefined): boolean {
+  return Boolean(territory?.connections.some((c) => c.type === "coastal" || c.type === "open-ocean"));
+}
+
 export function findMaritimePath(
   state: GameState,
   startTerritoryId: TerritoryId,
@@ -198,12 +209,12 @@ export function resolvePendingOceanVoyage(
   for (const effect of effects) {
     if (effect.type === "divert" || effect.type === "strand") {
       const target = state.territories.find((territory) => territory.id === effect.destinationTerritoryId);
-      if (!target || target.terrain !== "coastal") return null;
+      if (!isSeaAccessible(target)) return null;
       finalTerritoryId = effect.destinationTerritoryId;
     }
   }
   const finalTerritory = state.territories.find((territory) => territory.id === finalTerritoryId);
-  if (!finalTerritory || finalTerritory.terrain !== "coastal") return null;
+  if (!isSeaAccessible(finalTerritory)) return null;
   const destinationPort = state.ports.find((port) => port.territoryId === finalTerritoryId && port.ownerId === pending.playerId);
   let nextRegions = paidRegions;
   for (const effect of effects) {

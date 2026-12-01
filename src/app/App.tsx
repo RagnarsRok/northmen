@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { GameState, TerritoryId, ResourceType } from "../engine/types";
 import { createNewGame } from "../engine/setup";
-import { applyCommand, getMarchDestinations, type Command } from "../engine/commands";
+import { applyCommand, getMarchDestinations, getSailDestinations, type Command } from "../engine/commands";
 import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitment";
 import { MapView } from "../components/MapView";
 import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
@@ -23,6 +23,7 @@ export default function App() {
 function SetupScreen({ onStart }: { onStart: (state: GameState) => void }) {
   const [names, setNames] = useState(["Ragnar", "Astrid", "Bjørn", "Sigrid", "Ivar"]);
   const [count, setCount] = useState(3);
+  const [devMode, setDevMode] = useState(false);
 
   return (
     <main className="shell">
@@ -49,7 +50,11 @@ function SetupScreen({ onStart }: { onStart: (state: GameState) => void }) {
             onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
           />
         ))}
-        <button className="primary" onClick={() => onStart(createNewGame(names.slice(0, count).map((n, i) => n.trim() || `Clan ${i + 1}`)))}>
+        <label className="dev-toggle">
+          <input type="checkbox" checked={devMode} onChange={(e) => setDevMode(e.target.checked)} />
+          Developer test mode: 20 of every resource at start (for playtesting, not a rule)
+        </label>
+        <button className="primary" onClick={() => onStart(createNewGame(names.slice(0, count).map((n, i) => n.trim() || `Clan ${i + 1}`), Math.random, { developerTestMode: devMode }))}>
           Begin the saga
         </button>
         <p className="note">Hot-seat play on one screen. Starting resources, warriors and costs are placeholders.</p>
@@ -138,6 +143,8 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
   const [state, setState] = useState(initial);
   const [selectedId, setSelectedId] = useState<TerritoryId | null>(null);
   const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
+  /** Sea mode: which boat, whether an army boards first, and whether to land on arrival. */
+  const [sail, setSail] = useState<{ boatId: string; embarkArmyId?: string; land: boolean } | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const me = state.players[state.activePlayerIndex];
@@ -154,15 +161,28 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
     setMessage({ ok: result.ok, text: result.ok ? result.summary : result.reason });
     if (result.ok) setState(result.state);
     setMarchArmyId(null);
+    setSail(null);
   }
 
+  const sea = useMemo(
+    () => (sail ? getSailDestinations(state, sail.boatId) : { coastal: new Map<TerritoryId, number>(), ocean: new Set<TerritoryId>() }),
+    [state, sail],
+  );
+
   function select(id: TerritoryId) {
+    if (sail && (sea.coastal.has(id) || sea.ocean.has(id))) {
+      const base = { playerId: me.id, longboatId: sail.boatId, destinationId: id, embarkArmyId: sail.embarkArmyId, land: sail.land };
+      send(sea.ocean.has(id) && !sea.coastal.has(id) ? { type: "oceanVoyage", ...base } : { type: "sail", ...base });
+      setSelectedId(id);
+      return;
+    }
     if (marchArmyId && marchRoutes.has(id)) {
       send({ type: "march", playerId: me.id, armyId: marchArmyId, route: marchRoutes.get(id)! });
       setSelectedId(id);
       return;
     }
     setMarchArmyId(null);
+    setSail(null);
     setSelectedId(id);
   }
 
@@ -173,8 +193,19 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
   const armiesHere = territory ? state.armies.filter((a) => a.territoryId === territory.id && !a.longboatId) : [];
   const myArmy = armiesHere.find((a) => a.ownerId === me.id);
   const capacity = settlement ? getRemainingRecruitmentCapacity(state, settlement.id) : 0;
+  const myBoat = territory && state.longboats.find((b) => b.territoryId === territory.id && b.ownerId === me.id);
+  const crew = myBoat && state.armies.find((a) => a.longboatId === myBoat.id);
+  const boatsHere = territory ? state.longboats.filter((b) => b.territoryId === territory.id) : [];
 
   const battle = state.pendingBattle;
+  const hostileFor = (id: TerritoryId) =>
+    state.armies.some((a) => a.territoryId === id && a.ownerId !== me.id && !a.longboatId) ||
+    state.settlements.some((s) => s.territoryId === id && s.ownerId !== me.id);
+  const seaAttackTargets = new Set(
+    sail?.land && (sail.embarkArmyId || state.armies.some((a) => a.longboatId === sail.boatId))
+      ? [...sea.coastal.keys(), ...sea.ocean].filter(hostileFor)
+      : [],
+  );
   const attackTargets = new Set(
     [...marchRoutes.keys()].filter(
       (id) =>
@@ -252,12 +283,20 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
             <button className="primary" onClick={onQuit}>New game</button>
           </div>
         )}
-        <MapView state={state} selectedId={selectedId} destinations={new Set(marchRoutes.keys())} attackTargets={attackTargets} onSelect={select} />
+        <MapView
+          state={state}
+          selectedId={selectedId}
+          destinations={sail ? new Set([...sea.coastal.keys(), ...sea.ocean]) : new Set(marchRoutes.keys())}
+          attackTargets={sail ? seaAttackTargets : attackTargets}
+          oceanTargets={sail ? new Set([...sea.ocean].filter((id) => !sea.coastal.has(id))) : undefined}
+          onSelect={select}
+        />
         <div className="legend">
           <span><i className="lg land" /> land</span>
           <span><i className="lg coastal" /> coastal</span>
           <span><i className="lg ocean" /> open ocean</span>
           <span>■ port site</span>
+          {sail && <span className="hint">Choose a coast (up to 5 links; dashed = ocean crossing; red = landing attack) · <label><input type="checkbox" checked={sail.land} onChange={(e) => setSail({ ...sail, land: e.target.checked })} /> land on arrival</label> · <a onClick={() => setSail(null)}>cancel</a></span>}
           {marchArmyId && <span className="hint">Choose a highlighted territory (up to 3 away; red = attack) · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
         </div>
         {message && <div className={`toast ${message.ok ? "ok" : "err"}`}>{message.text}</div>}
@@ -278,6 +317,10 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
               <dt>Settlement</dt><dd>{settlement ? `${LABEL[settlement.level]}${settlement.isMainSettlement ? " (main)" : ""} · ${nameOf.get(settlement.ownerId)}` : "None"}</dd>
               <dt>Port</dt><dd>{port ? `Built · ${nameOf.get(port.ownerId)}` : territory.portSite ? "Port site" : "—"}</dd>
               <dt>Warriors</dt><dd>{armiesHere.length ? armiesHere.map((a) => `${a.warriorCount} (${nameOf.get(a.ownerId)})`).join(", ") : "None"}</dd>
+              <dt>Longboats</dt><dd>{boatsHere.length ? boatsHere.map((b) => {
+                const aboard = state.armies.find((a) => a.longboatId === b.id);
+                return `${b.ownerId ? nameOf.get(b.ownerId) : "Neutral"}${aboard ? ` (${aboard.warriorCount} aboard)` : " (empty)"}`;
+              }).join(", ") : "None"}</dd>
               <dt>Links</dt><dd className="links">{territory.connections.map((c) => `${state.territories.find((t) => t.id === c.territoryId)?.name} (${c.type})`).join(", ")}</dd>
             </dl>
 
@@ -300,6 +343,31 @@ function GameScreen({ initial, onQuit }: { initial: GameState; onQuit: () => voi
               {!settlement && territory.ownerId === me.id && (
                 <button onClick={() => send({ type: "buildOutpost", playerId: me.id, territoryId: territory.id })}>
                   Build Outpost
+                </button>
+              )}
+              {port?.ownerId === me.id && !state.longboats.some((b) => b.homePortId === port.id || b.portId === port.id) && (
+                <button onClick={() => send({ type: "buildLongboat", playerId: me.id, portId: port.id })}>
+                  Build longboat (3 Timber, 1 Iron, 2 Prov, 2 Silver)
+                </button>
+              )}
+              {myBoat && !crew && myArmy && myArmy.warriorCount <= 5 && (
+                <button onClick={() => setSail({ boatId: myBoat.id, embarkArmyId: myArmy.id, land: true })}>
+                  Sail with {myArmy.warriorCount} warriors ({myArmy.warriorCount} Provisions)
+                </button>
+              )}
+              {myBoat && crew && (
+                <button onClick={() => setSail({ boatId: myBoat.id, land: true })}>
+                  Sail with the {crew.warriorCount} aboard ({crew.warriorCount} Provisions)
+                </button>
+              )}
+              {myBoat && crew && (
+                <button onClick={() => send({ type: "land", playerId: me.id, longboatId: myBoat.id })}>
+                  Land the {crew.warriorCount} aboard here
+                </button>
+              )}
+              {myBoat && !crew && (
+                <button onClick={() => setSail({ boatId: myBoat.id, land: false })}>
+                  Sail the empty longboat
                 </button>
               )}
               {territory.portSite && !port && territory.ownerId === me.id && (

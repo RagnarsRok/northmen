@@ -73,6 +73,8 @@
 | OPEN-029 | Elimination: what happens to territories an eliminated clan controlled without a settlement. Implemented as: they become uncontrolled (not neutral). Also: since elimination requires having no settlements (O-008), in practice only ports and longboats become neutral assets | Open |
 | OPEN-030 | ~~Whether the game ends early when only one clan remains~~ | Resolved 1 Dec 2026 by D-049 |
 | OPEN-028 | ~~Early-game balance: a clan could attack a rival's main settlement in Round 1~~ | Resolved 30 Nov 2026 by G-023 |
+| OPEN-031 | Early economy: with the placeholder starting resources, no clan can afford a longboat (needs 3 Timber after a port costs 2), because most starting territories produce Provisions and Timber only comes from gathering, which is not built yet. Silver has no income source until trade, raids and events exist. To be reviewed when gathering is implemented | Open |
+| OPEN-032 | Sea interactions not yet playable: attacking a longboat anchored on a hostile coast (M-007), boarding empty or neutral boats (M-008), capturing a docked boat by occupying the port (M-010), coastal raids, and Voyage Events with choices | Open (implementation) |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition | Open |

@@ -105,3 +105,10 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .game-over small{color:var(--gold);letter-spacing:.2em;text-transform:uppercase}
 .game-over h2{font:700 44px Cinzel,serif;margin:4px 0}
 .game-over p{color:var(--muted)}
+.dest-ring.ocean{stroke:#7fb7d6;stroke-dasharray:3 2}
+.boat{stroke:#081522;stroke-width:.6;pointer-events:none}
+.hint label{cursor:pointer}
+.hint input{vertical-align:middle;margin:0 3px 0 0}
+.dev-toggle{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--muted);font-size:13px;cursor:pointer}
+.legend{flex-wrap:wrap;align-items:center}
+.legend > span:not(.hint){white-space:nowrap}

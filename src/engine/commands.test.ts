@@ -204,3 +204,14 @@ describe("applyCommand", () => {
     expect(result.state.settlements.filter((s) => s.ownerId === me)).toHaveLength(2);
   });
 });
+
+describe("Developer test mode (D-027)", () => {
+  it("gives every clan 20 of each resource in its home region", () => {
+    const state = createNewGame(["A", "B", "C"], seeded(), { developerTestMode: true });
+    for (const player of state.players) {
+      const home = state.territories.find((t) => t.ownerId === player.id)!;
+      const store = state.regions.find((r) => r.id === home.regionId)!.storage[player.id];
+      expect(store).toEqual({ timber: 20, iron: 20, provisions: 20, fish: 20, silver: 20 });
+    }
+  });
+});

@@ -27,10 +27,23 @@ export const SETUP_PLACEHOLDERS = {
  * one main settlement and one army per clan, starting resources in the home
  * region, and the first player's turn ready to begin.
  */
+/** Developer test mode (D-027): generous starting resources for playtesting. Not a game rule. */
+export const DEVELOPER_TEST_RESOURCES: ResourceInventory = {
+  timber: 20,
+  iron: 20,
+  provisions: 20,
+  fish: 20,
+  silver: 20,
+};
+
 export function createNewGame(
   playerNames: string[],
   random: () => number = Math.random,
+  options: { developerTestMode?: boolean } = {},
 ): GameState {
+  const startingResources = options.developerTestMode
+    ? DEVELOPER_TEST_RESOURCES
+    : SETUP_PLACEHOLDERS.startingResources;
   const base = createEmptyGameState(playerNames);
   const playerIds = base.players.map((player) => player.id);
   const { regions, territories } = createLayout05Map(playerIds);
@@ -47,7 +60,7 @@ export function createNewGame(
         playerIds.map((id) => [
           id,
           regionOf.get(startOf.get(id)!) === region.id
-            ? { ...SETUP_PLACEHOLDERS.startingResources }
+            ? { ...startingResources }
             : region.storage[id],
         ]),
       ),

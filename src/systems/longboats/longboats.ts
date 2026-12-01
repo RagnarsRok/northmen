@@ -212,8 +212,10 @@ export function validateLongboatsAtTurnEnd(state: GameState): boolean {
   return state.longboats.every((boat) => {
     if (boat.location === "at-sea") return false;
     if (boat.location === "anchored") {
+      // Anchoring is allowed on any coast with a sea route, whatever its terrain (M-006).
       return state.territories.some((territory) =>
-        territory.id === boat.territoryId && territory.terrain === "coastal",
+        territory.id === boat.territoryId &&
+        territory.connections.some((c) => c.type === "coastal" || c.type === "open-ocean"),
       );
     }
     if (boat.location === "at-port") {

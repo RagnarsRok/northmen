@@ -1,3 +1,4 @@
+import { createVoyageEventCards, shuffleVoyageEventCards } from "../systems/maritime/voyageEvents";
 
 import type {
   GameState,
@@ -60,7 +61,7 @@ return {
   territories: [],
   armies: [],
   longboats: [],
-  voyageEventDeck: [],
+  voyageEventDeck: shuffleVoyageEventCards(createVoyageEventCards()),
   voyageEventDiscard: [],
   pendingOceanVoyage: null,
   settlements: [],

@@ -271,6 +271,8 @@ export interface PendingBattle {
   attackingArmyId: ArmyId;
   defendingArmyId?: ArmyId;
   settlementId?: SettlementId;
+  /** Set for a landing from a longboat; withdrawal returns the army to it (D-034). */
+  seaLongboatId?: LongboatId;
   stage: "fighting" | "settlement-event";
   rounds: BattleRoundLog[];
 }

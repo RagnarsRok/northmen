@@ -17,14 +17,14 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Recruitment | `systems/settlements/recruitment.ts` | Tested | Capacities and costs are **Placeholder** |
 | Ports | `systems/ports/port.ts` | Tested | Requires a designated port site, control and a warrior present (D-042); rival-presence surcharge applied. Costs **Placeholder** |
 | Longboats | `systems/longboats/longboats.ts` | Tested | Construction, loading, capture, neutralisation, destruction |
-| Maritime movement and Voyage Events | `systems/maritime/` | Tested | Coastal movement limited to 5 links (D-048) and no longer requires Coastal terrain at each stop. Ocean surcharges and event catalogue **Placeholder** |
+| Maritime movement and Voyage Events | `systems/maritime/` | Tested | Playable through the command layer and UI. Ocean landings and end-of-turn anchoring now accept any coast with a sea route, not only Coastal terrain. | Coastal movement limited to 5 links (D-048) and no longer requires Coastal terrain at each stop. Ocean surcharges and event catalogue **Placeholder** |
 | Armies and land movement | `systems/armies/landMovement.ts`, `armyOperations.ts` | Tested | D-048: at most 3 territories per expedition; 1 Provision per warrior per expedition (D-037, provisional) |
 | Military expeditions and combat orchestration | `systems/armies/militaryExpeditions.ts` | Tested | Coordinated attacks, casualty allocation, withdrawal, capture |
 | Combat dice | `systems/combat/combat.ts` | Tested | 3/2 dice caps, defender wins ties, settlement die. Settlement defence modifiers (Outpost 1, Village 1, Trading Post 2, Town 3) are **Placeholder**. No terrain modifiers (OPEN-010) |
 | Map topology (Layout 0.5) | `data/map/layout05.ts` | Tested | 66 territories, 17 regions, all approved connections (G-014 to G-018) with structural checks. Terrain, resources and port sites assigned (G-019 to G-021); `createLayout05Map` builds regions and territories; random start selection from a spaced pool (G-022, G-023). Not yet used by a game-setup command |
 | New-game setup | `engine/setup.ts` | Tested | Layout 0.5 map, random starts, main settlement and army per clan. Starting values **Placeholder** (OPEN-023) |
 | Territory control by occupation | `systems/control/occupation.ts` | Tested | O-002 with prototype timing (OPEN-024) |
-| Command layer | `engine/commands.ts` | Tested | Recruit, build Outpost, upgrade, build port, land march (D-048), land battles (one attacking army: rounds, withdrawal, settlement capture with Settlement Event), end turn; validation, rejection reasons, history. Production at round start (OPEN-025). No undo yet |
+| Command layer | `engine/commands.ts` | Tested | Recruit, build Outpost, upgrade, build port, build longboat, land march (D-048), sail along the coast (≤5 links, embark and land), open-ocean crossing with a Voyage Event, landing (which can start a battle; withdrawal returns to the longboat), land battles (one attacking army: rounds, withdrawal, settlement capture with Settlement Event), end turn; validation, rejection reasons, history. Production at round start (OPEN-025). No undo yet |
 | History, undo, autosave, save slots | `engine/commands.ts` | Partial | Command history recorded; undo, autosave and save slots not started (D-023, D-026) |
 | Clan elimination and store loss | `systems/elimination/elimination.ts` | Tested | O-008/O-009: resources and cards removed, ports and longboats neutral, other territories released, clan skipped in turns. O-007: stores lost when the last settlement in a region falls. Game ends when one clan remains (D-049). Ragnarök and Crusade tracker effects not yet applied (no trackers) |
 | Diplomacy and trade | — | Not started | |
@@ -43,6 +43,9 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Port 2 Timber, 1 Iron, 1 Provision; rival surcharge +1 Silver | `port.ts` | OPEN-011, OPEN-021 |
 | Settlement defence modifiers by level | `combat.ts` | D-029 (values open) |
 | 30 Settlement Event cards | `settlementEvents.ts` | D-018 / OPEN-015 |
+| 20 Voyage Event cards, all with no effect | `voyageEvents.ts` | D-019 / M-019 |
+| Ocean base surcharge 2 Provisions per crossing | `maritimeMovement.ts` | M-018 |
+| Developer test mode: 20 of each resource at start | `engine/setup.ts` | D-027 (test tool, not a rule) |
 
 ## Interpretations in code awaiting confirmation
 None at present.

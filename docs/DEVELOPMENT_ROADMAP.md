@@ -10,7 +10,8 @@
 - Land battles playable through the command layer and UI (29 November 2026).
 - Starting pool spread out so no clan can reach another's home in one march (G-023).
 - Clan elimination (O-008, O-009) and loss of regional stores (O-007) implemented.
-- Next candidates: maritime movement, gathering and resource transport, save/load.
+- Sea movement playable (1 Dec 2026): longboats, coastal sailing, ocean crossings, landings and sea-origin battles; developer test mode for playtesting.
+- Next candidates: gathering and resource transport (needed for the economy, OPEN-031), save/load, remaining sea interactions (OPEN-032).
 
 ## Current status — 12 November 2026
 - Turn and Action Card management milestone was previously secured.
