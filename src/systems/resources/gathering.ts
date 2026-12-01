@@ -62,13 +62,22 @@ export function transportResources(
   fromRegionId: RegionId,
   toRegionId: RegionId,
   amounts: Partial<ResourceInventory>,
+  /** Swift Carts (Bonus Card): the destination needs only a controlled territory, not a settlement. */
+  options: { destinationNeedsOnlyControl?: boolean } = {},
 ): GameState {
   if (fromRegionId === toRegionId) throw new Error("Choose two different regions.");
   const from = state.regions.find((r) => r.id === fromRegionId);
   const to = state.regions.find((r) => r.id === toRegionId);
   if (!from || !to) throw new Error("Both regions must exist.");
-  if (!hasSettlementInRegion(state, playerId, fromRegionId) || !hasSettlementInRegion(state, playerId, toRegionId)) {
-    throw new Error("You need a settlement in both regions to transport resources.");
+  const destinationOk = options.destinationNeedsOnlyControl
+    ? state.territories.some((t) => t.regionId === toRegionId && t.ownerId === playerId)
+    : hasSettlementInRegion(state, playerId, toRegionId);
+  if (!hasSettlementInRegion(state, playerId, fromRegionId) || !destinationOk) {
+    throw new Error(
+      options.destinationNeedsOnlyControl
+        ? "You need a settlement in the origin region and a controlled territory in the destination region."
+        : "You need a settlement in both regions to transport resources.",
+    );
   }
   const source = from.storage[playerId];
   const target = to.storage[playerId] ?? { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 };

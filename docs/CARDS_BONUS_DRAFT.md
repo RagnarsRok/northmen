@@ -1,6 +1,8 @@
 # NORTHMEN — Bonus Card Catalogue, Draft 0.1
 
-**Status:** Recommendation for review, 1 December 2026. Nothing here is approved. All numbers are provisional.
+**Status:** Approved for playtesting 1 December 2026 (D-055). Implemented in the digital prototype. All numbers remain provisional until playtested.
+
+**Implementation notes:** Skilled Navigator applies the more favourable of the two Voyage Events automatically (no choice dialog yet). In hot-seat play the defender's Shield Wall and Ambush cards are offered in the battle panel, so they are visible to the attacker.
 
 **Draw rule (D-054, 1 Dec 2026):** actions are always free to choose; each clan draws **1 Bonus Card at the end of its turn**.
 

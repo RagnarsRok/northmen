@@ -142,3 +142,20 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .scores td:first-child{text-align:left}
 .scores td i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 .scores tr.eliminated{opacity:.5}
+.hand{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.bonus-card{display:flex;flex-direction:column;gap:2px;text-align:left;background:#14263a;color:#eee8d9;border:1px solid #3c5164;border-left:3px solid var(--gold);border-radius:6px;padding:7px 9px;cursor:pointer;font:inherit;font-size:12px}
+.bonus-card small{color:var(--gold);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.bonus-card span{color:var(--muted);font-size:11px;line-height:1.35}
+.bonus-card:hover:not(:disabled){border-color:var(--gold)}
+.bonus-card.armed{background:#2a2414;border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.bonus-card:disabled{cursor:default;opacity:.75;border-left-color:#6b7680}
+.armed-note{color:var(--gold);font-size:12px;margin:2px 0 8px}
+.card-effects{color:var(--gold);font-size:12px;margin:0 0 8px}
+.card-select{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.card-select select{background:#0b1926;color:#eee8d9;border:1px solid #3c5164;border-radius:4px;font:inherit;font-size:12px;padding:5px}
+.defender-cards{border:1px dashed #8a4a43;border-radius:6px;padding:8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.defender-cards small{color:#f3c9c4}
+.defender-cards button{background:#2a1a1a;color:#eee8d9;border:1px solid #8a4a43;border-radius:6px;padding:6px 8px;text-align:left;cursor:pointer;font:inherit;font-size:12px}
+.discard-box{border:1px solid #8a4a43;background:#2a1a1a;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px}
+.discard-box p{margin:0 0 6px;color:#f3c9c4}
+.bonus-card.to-discard{border-color:#c0574d;background:#3a1f1c;text-decoration:line-through}

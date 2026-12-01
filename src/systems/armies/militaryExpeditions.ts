@@ -1,5 +1,5 @@
 import type { Army, ArmyId, GameState, PlayerId, TerritoryId } from "../../engine/types";
-import { resolveCombatRound } from "../combat/combat";
+import { resolveCombatRound, type CombatModifiers } from "../combat/combat";
 import { captureSettlement } from "../settlements/settlements";
 import { drawSettlementEventCard, resolveSettlementEventCard } from "../settlements/settlementEvents";
 import { mergeArmies, splitArmy } from "./armyOperations";
@@ -154,6 +154,8 @@ export interface CombatRoundPlan {
   continueAttack: boolean;
   /** Required for coordinated attacks when withdrawing: one of the participating groups' entry territories. */
   coordinatedWithdrawalTerritoryId?: TerritoryId;
+  /** Bonus Card modifiers for this round. */
+  modifiers?: CombatModifiers;
 }
 
 export interface MilitaryCombatResult {
@@ -202,6 +204,7 @@ export function resolveMilitaryCombat(
       defenderRolls: plan.defenderRolls,
       settlementLevel: settlement?.level,
       settlementRoll: settlement ? plan.settlementRoll : undefined,
+      modifiers: plan.modifiers,
     });
     if (plan.attackerCasualtyArmyIds.length !== round.attackerCasualties) throw new Error("Attacker casualty allocation must name exactly one participating army per casualty.");
     const remainingByArmy = new Map(currentAttackers.map((army) => [army.id, army.warriorCount]));

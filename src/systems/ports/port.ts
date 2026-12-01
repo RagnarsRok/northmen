@@ -61,16 +61,24 @@ export function hasRivalPresenceInRegion(
 }
 
 /** Returns the full cost of a port in the given territory for the player. */
+/** Harbour Masons (Bonus Card): no rival surcharge and 1 less Timber. */
+export interface PortCostOptions {
+  ignoreSurcharge?: boolean;
+  timberDiscount?: number;
+}
+
 export function getPortConstructionCost(
   state: GameState,
   playerId: PlayerId,
   territoryId: string,
+  options: PortCostOptions = {},
 ): ResourceInventory {
   const territory = state.territories.find((item) => item.id === territoryId);
   const surcharge =
-    territory && hasRivalPresenceInRegion(state, playerId, territory.regionId);
+    !options.ignoreSurcharge && territory && hasRivalPresenceInRegion(state, playerId, territory.regionId);
 
   const cost = { ...PORT_CONSTRUCTION_COST };
+  cost.timber = Math.max(0, cost.timber - (options.timberDiscount ?? 0));
 
   if (surcharge) {
     for (const resource of RESOURCE_TYPES) {
@@ -97,7 +105,8 @@ export function getPortConstructionCost(
 export function canConstructPort(
   state: GameState,
   playerId: PlayerId,
-  territoryId: string
+  territoryId: string,
+  options: PortCostOptions = {}
 ): boolean {
   const territory = state.territories.find(
     (item) => item.id === territoryId
@@ -145,7 +154,7 @@ export function canConstructPort(
     return false;
   }
 
-  const cost = getPortConstructionCost(state, playerId, territoryId);
+  const cost = getPortConstructionCost(state, playerId, territoryId, options);
 
   return RESOURCE_TYPES.every((resource) => inventory[resource] >= cost[resource]);
 }
@@ -160,9 +169,10 @@ export function constructPort(
   state: GameState,
   playerId: PlayerId,
   territoryId: string,
-  portId: PortId
+  portId: PortId,
+  options: PortCostOptions = {}
 ): GameState {
-  if (!canConstructPort(state, playerId, territoryId)) {
+  if (!canConstructPort(state, playerId, territoryId, options)) {
     return state;
   }
 
@@ -192,7 +202,7 @@ export function constructPort(
     return state;
   }
 
-  const cost = getPortConstructionCost(state, playerId, territoryId);
+  const cost = getPortConstructionCost(state, playerId, territoryId, options);
   const remaining = { ...inventory };
 
   for (const resource of RESOURCE_TYPES) {

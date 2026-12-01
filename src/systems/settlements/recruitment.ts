@@ -66,7 +66,9 @@ export function recruitWarriors(
   playerId: PlayerId,
   settlementId: string,
   warriorCount: number,
-  newArmyId: string
+  newArmyId: string,
+  /** Bonus Cards: Call to Arms (+1 capacity), Mercenaries (2 Silver per warrior). */
+  options: { extraCapacity?: number; costPerWarrior?: { provisions: number; silver: number } } = {}
 ): GameState {
   const settlement = state.settlements.find(
     (item) => item.id === settlementId
@@ -82,7 +84,7 @@ export function recruitWarriors(
   }
 
   const remainingCapacity =
-    getRemainingRecruitmentCapacity(state, settlementId);
+    getRemainingRecruitmentCapacity(state, settlementId) + (options.extraCapacity ?? 0);
 
   if (warriorCount > remainingCapacity) {
     return state;
@@ -110,10 +112,11 @@ export function recruitWarriors(
     return state;
   }
 
+  const perWarrior = options.costPerWarrior ?? RECRUITMENT_COST;
   const totalProvisions =
-    RECRUITMENT_COST.provisions * warriorCount;
+    perWarrior.provisions * warriorCount;
   const totalSilver =
-    RECRUITMENT_COST.silver * warriorCount;
+    perWarrior.silver * warriorCount;
 
   if (
     inventory.provisions < totalProvisions ||

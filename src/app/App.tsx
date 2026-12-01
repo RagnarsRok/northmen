@@ -7,6 +7,7 @@ import { MapView } from "../components/MapView";
 import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
 import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
+import { cardType, type CardContext } from "../data/cards/bonusCards";
 import {
   AUTOSAVE_SLOT,
   MANUAL_SLOTS,
@@ -200,6 +201,29 @@ function Dice({ values, kind }: { values: number[]; kind: "att" | "def" | "set" 
 
 function BattlePanel({ state, send }: { state: GameState; send: (command: Command) => void }) {
   const battle = state.pendingBattle!;
+  const [attackCard, setAttackCard] = useState("");
+  const handOf = (id: string) => state.players.find((p) => p.id === id)?.actionCardIds ?? [];
+  const attackerCards = handOf(battle.attackerId).filter((id) => {
+    const kind = cardType(id)?.kind;
+    if (battle.stage === "settlement-event") return kind === "plunder" && !battle.plunder;
+    if (kind === "siege-engineers") return Boolean(battle.settlementId) && !battle.siegeEngineers;
+    if (kind === "plunder") return !battle.plunder;
+    return kind === "battle-fury" || kind === "berserkers";
+  });
+  const defenderCards = handOf(battle.defenderId).filter((id) => {
+    const kind = cardType(id)?.kind;
+    if (kind === "shield-wall") return !battle.defenderShieldWall;
+    if (kind === "ambush") return battle.rounds.length === 0 && !battle.ambush;
+    return false;
+  });
+  const chosen = attackerCards.includes(attackCard) ? attackCard : "";
+  const withCard = <T extends Command>(command: T): T => (chosen ? { ...command, cardId: chosen } : command);
+  const effects = [
+    battle.siegeEngineers && "Siege Engineers",
+    battle.plunder && "Plunder",
+    battle.ambush && battle.rounds.length === 0 && "Ambush (attacker −1 die)",
+    battle.defenderShieldWall && "Shield Wall (+1 defence)",
+  ].filter(Boolean);
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? id;
   const colorOf = (id: string) => state.players.find((p) => p.id === id)?.color;
   const place = (id: string) => state.territories.find((t) => t.id === id)?.name ?? id;
@@ -237,11 +261,33 @@ function BattlePanel({ state, send }: { state: GameState; send: (command: Comman
           </li>
         ))}
       </ol>
-      <p className="muted small">Highest dice are compared in pairs; defender wins ties. The settlement die (with its level bonus) is compared with the attacker's highest die.</p>
+      <p className="muted small">Highest dice are compared in pairs; defender wins ties. The settlement die (with its level bonus) is compared with the attacker's highest die. Card bonuses are included in the dice shown.</p>
+      {effects.length > 0 && <p className="card-effects">In play: {effects.join(" · ")}</p>}
+
+      {battle.stage === "fighting" && defenderCards.length > 0 && (
+        <div className="defender-cards">
+          <small>{state.players.find((p) => p.id === battle.defenderId)?.name}, defending: play a card before the roll?</small>
+          {defenderCards.map((id) => (
+            <button key={id} onClick={() => send({ type: "defend", playerId: battle.defenderId, cardId: id })}>
+              {cardType(id)!.name}: {cardType(id)!.effect}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {attackerCards.length > 0 && (
+        <label className="card-select">
+          Attacker's card
+          <select value={chosen} onChange={(e) => setAttackCard(e.target.value)}>
+            <option value="">No card</option>
+            {attackerCards.map((id) => <option key={id} value={id}>{cardType(id)!.name}: {cardType(id)!.effect}</option>)}
+          </select>
+        </label>
+      )}
 
       {battle.stage === "fighting" && (
         <div className="actions">
-          <button className="attack-btn" onClick={() => send({ type: "battleRound", playerId: battle.attackerId })}>
+          <button className="attack-btn" onClick={() => { send(withCard({ type: "battleRound", playerId: battle.attackerId })); setAttackCard(""); }}>
             {battle.rounds.length ? "Fight on: roll again" : "Roll the dice"}
           </button>
           {battle.rounds.length > 0 && (
@@ -257,7 +303,7 @@ function BattlePanel({ state, send }: { state: GameState; send: (command: Comman
           <small>Settlement Event</small>
           <strong>{card?.name ?? "—"}</strong>
           <p>{card?.description ?? ""}</p>
-          <button className="primary" onClick={() => send({ type: "resolveSettlementEvent", playerId: battle.attackerId })}>
+          <button className="primary" onClick={() => { send(withCard({ type: "resolveSettlementEvent", playerId: battle.attackerId })); setAttackCard(""); }}>
             Resolve and take the settlement
           </button>
         </div>
@@ -294,6 +340,10 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
   }
   const [selectedId, setSelectedId] = useState<TerritoryId | null>(null);
   const [marchArmyId, setMarchArmyId] = useState<string | null>(null);
+  /** A Bonus Card the active clan has readied for its next matching action. */
+  const [armedCard, setArmedCard] = useState<string | null>(null);
+  /** Cards picked for a hand-limit discard (hand limit 7, §9). */
+  const [discardPick, setDiscardPick] = useState<string[]>([]);
   /** Sea mode: which boat, whether an army boards first, and whether to land on arrival. */
   const [sail, setSail] = useState<{ boatId: string; embarkArmyId?: string; land: boolean } | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -302,22 +352,29 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
   const colorOf = new Map(state.players.map((p) => [p.id, p.color]));
   const nameOf = new Map<string, string>([...state.players.map((p) => [p.id, p.name] as [string, string]), [NEUTRAL_OWNER, "Neutral"]]);
 
+  const armedKind = armedCard ? cardType(armedCard)?.kind : undefined;
   const marchRoutes = useMemo(
-    () => (marchArmyId ? getMarchDestinations(state, marchArmyId) : new Map<TerritoryId, TerritoryId[]>()),
-    [state, marchArmyId],
+    () => (marchArmyId ? getMarchDestinations(state, marchArmyId, armedKind === "forced-march" ? 4 : 3) : new Map<TerritoryId, TerritoryId[]>()),
+    [state, marchArmyId, armedKind],
   );
 
   function send(command: Command) {
-    const result = applyCommand(state, command);
+    // A readied card is played with the next action it fits (§9); battle and defence cards are chosen in the battle panel.
+    const fits = armedCard && !("cardId" in command && command.cardId) && cardType(armedCard)?.contexts.includes(command.type as CardContext);
+    const toSend = fits ? ({ ...command, cardId: armedCard } as Command) : command;
+    const result = applyCommand(state, toSend);
     setMessage({ ok: result.ok, text: result.ok ? result.summary : result.reason });
-    if (result.ok) setState(result.state);
+    if (result.ok) {
+      setState(result.state);
+      if (fits || command.type === "endTurn") setArmedCard(null);
+    }
     setMarchArmyId(null);
     setSail(null);
   }
 
   const sea = useMemo(
-    () => (sail ? getSailDestinations(state, sail.boatId) : { coastal: new Map<TerritoryId, number>(), ocean: new Set<TerritoryId>() }),
-    [state, sail],
+    () => (sail ? getSailDestinations(state, sail.boatId, armedKind === "fair-winds" ? 7 : 5) : { coastal: new Map<TerritoryId, number>(), ocean: new Set<TerritoryId>() }),
+    [state, sail, armedKind],
   );
 
   function select(id: TerritoryId) {
@@ -439,6 +496,56 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
         ))}
 
         <EconomyPanel state={state} playerId={me.id} send={send} />
+
+        <h3>{me.name}'s Bonus Cards</h3>
+        {state.pendingActionCardSelection?.playerId === me.id && (
+          <div className="discard-box">
+            <p>Hand limit is 7. Choose {state.pendingActionCardSelection.discardCount} card(s) to discard ({discardPick.length} chosen).</p>
+            <button
+              className="primary"
+              disabled={discardPick.length !== state.pendingActionCardSelection.discardCount}
+              onClick={() => {
+                const discarded = applyCommand(state, { type: "discardCards", playerId: me.id, cardIds: discardPick });
+                if (!discarded.ok) { setMessage({ ok: false, text: discarded.reason }); return; }
+                const ended = applyCommand(discarded.state, { type: "endTurn", playerId: me.id });
+                setState(ended.ok ? ended.state : discarded.state);
+                setMessage({ ok: ended.ok, text: ended.ok ? `${discarded.summary} ${ended.summary}` : ended.reason });
+                setDiscardPick([]);
+                setArmedCard(null);
+              }}
+            >
+              Discard and end turn
+            </button>
+          </div>
+        )}
+        {me.actionCardIds.length === 0 && <p className="muted">No cards yet. You draw 1 at the end of each turn.</p>}
+        <div className="hand">
+          {me.actionCardIds.map((id) => {
+            const type = cardType(id);
+            if (!type) return null;
+            const defensive = type.contexts.includes("defend");
+            const discarding = state.pendingActionCardSelection?.playerId === me.id;
+            const battleOnly = type.contexts.every((c) => c === "battleRound" || c === "resolveSettlementEvent");
+            return (
+              <button
+                key={id}
+                className={`bonus-card${armedCard === id ? " armed" : ""}${discardPick.includes(id) ? " to-discard" : ""}`}
+                disabled={!discarding && (defensive || battleOnly)}
+                title={defensive ? "Played when another clan attacks you (in the battle panel)" : battleOnly ? "Chosen in the battle panel" : "Ready this card for your next matching action"}
+                onClick={() =>
+                  discarding
+                    ? setDiscardPick(discardPick.includes(id) ? discardPick.filter((c) => c !== id) : [...discardPick, id])
+                    : setArmedCard(armedCard === id ? null : id)
+                }
+              >
+                <b>{type.name}</b>
+                <small>{type.playedWith}</small>
+                <span>{type.effect}</span>
+              </button>
+            );
+          })}
+        </div>
+        {armedCard && <p className="armed-note">Ready: {cardType(armedCard)?.name} will be played with your next {cardType(armedCard)?.playedWith} action.</p>}
 
         <h3>Chronicle</h3>
         <ol className="log">

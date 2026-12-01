@@ -8,14 +8,14 @@
  * gathering, transport, diplomacy and cards come later.
  */
 import type { ArmyId, BattleRoundLog, GameState, HistoryEntry, PendingBattle, PlayerId, RegionId, ResourceInventory, SettlementId, TerritoryId } from "./types";
-import { MAX_ATTACKER_WARRIOR_DICE, MAX_DEFENDER_WARRIOR_DICE, resolveCombatRound } from "../systems/combat/combat";
+import { MAX_DEFENDER_WARRIOR_DICE, resolveCombatRound } from "../systems/combat/combat";
 import {
   discardResolvedSettlementEvent,
   finalizePendingSettlementCapture,
   resolveMilitaryCombat,
   type MilitaryExpedition,
 } from "../systems/armies/militaryExpeditions";
-import { completeAction, endPlayerTurn } from "../systems/turns/turns";
+import { completeAction, discardPlayerActionCards, endPlayerTurn } from "../systems/turns/turns";
 import { recruitWarriors, getRemainingRecruitmentCapacity, RECRUITMENT_COST } from "../systems/settlements/recruitment";
 import { canConstructOutpost, constructOutpost, upgradeSettlement } from "../systems/settlements/settlements";
 import { canConstructPort, constructPort } from "../systems/ports/port";
@@ -36,9 +36,22 @@ import {
 import { drawVoyageEventCards } from "../systems/maritime/voyageEvents";
 import { gather, transportResources } from "../systems/resources/gathering";
 import { FINAL_ROUND, VP, calculateScores, rankScores } from "../systems/scoring/scoring";
+import { cardObject, cardType, type BonusCardKind, type CardContext } from "../data/cards/bonusCards";
+import { attackerDiceCount, type CombatModifiers } from "../systems/combat/combat";
+import { discardVoyageEventCards } from "../systems/maritime/voyageEvents";
+import { getVoyageEventAdjustment } from "../systems/maritime/voyageCosts";
 import { PROVISIONS_PER_WARRIOR_PER_EXPEDITION } from "../systems/armies/landMovement";
 
+/** Optional Bonus Card played with the action (§9, D-054): its instance id, e.g. "B01-2". */
+type WithCard = { cardId?: string };
+
 export type Command =
+  | (CommandBase & WithCard)
+  | { type: "defend"; playerId: PlayerId; cardId: string }
+  /** Hand limit 7 (§9): discard the excess so the turn can end. */
+  | { type: "discardCards"; playerId: PlayerId; cardIds: string[]; cardId?: undefined };
+
+type CommandBase =
   | { type: "recruit"; playerId: PlayerId; settlementId: SettlementId; count: number }
   | { type: "buildOutpost"; playerId: PlayerId; territoryId: TerritoryId }
   | { type: "upgradeSettlement"; playerId: PlayerId; settlementId: SettlementId }
@@ -68,7 +81,7 @@ export type Command =
   /** Resolve the drawn Settlement Event card and take the settlement. */
   | { type: "resolveSettlementEvent"; playerId: PlayerId };
 
-const BATTLE_COMMANDS = new Set(["battleRound", "withdraw", "resolveSettlementEvent"]);
+const BATTLE_COMMANDS = new Set(["battleRound", "withdraw", "resolveSettlementEvent", "defend"]);
 
 export type CommandResult =
   | { ok: true; state: GameState; summary: string }
@@ -84,9 +97,9 @@ function nextId(state: GameState, kind: string): string {
   return `${kind}-r${state.round}-${(state.history?.length ?? 0) + 1}`;
 }
 
-function withHistory(state: GameState, command: Command, summary: string): GameState {
+function withHistory(state: GameState, command: Command, summary: string, round: number = state.round): GameState {
   const entry: HistoryEntry = {
-    round: state.round,
+    round,
     playerId: command.playerId,
     commandType: command.type,
     summary,
@@ -111,8 +124,29 @@ export function applyCommand(
 ): CommandResult {
   if (state.gameOver) return reject(state, "The game is over.");
 
-  const result = applyCommandCore(state, command, random);
+  const cardCheck = validateCard(state, command);
+  if (cardCheck) return reject(state, cardCheck);
+
+  let result = applyCommandCore(state, command, random);
   if (!result.ok) return result;
+
+  // A played Bonus Card goes to the public discard pile (§9).
+  if (command.cardId) {
+    const name = cardType(command.cardId)!.name;
+    const spent: GameState = {
+      ...result.state,
+      players: result.state.players.map((p) =>
+        p.id === command.playerId ? { ...p, actionCardIds: p.actionCardIds.filter((id) => id !== command.cardId) } : p,
+      ),
+      actionDiscard: [...result.state.actionDiscard, cardObject(command.cardId)],
+    };
+    const history = spent.history ?? [];
+    const last = history[history.length - 1];
+    const withNote = last && last.playerId === command.playerId
+      ? [...history.slice(0, -1), { ...last, summary: `${last.summary} [${name}]` }]
+      : history;
+    result = { ok: true, state: { ...spent, history: withNote }, summary: `${result.summary} [${name}]` };
+  }
 
   const nameOfPlayer = (id: string) => result.state.players.find((p) => p.id === id)?.name ?? id;
   const regionName = (id: string) => result.state.regions.find((r) => r.id === id)?.name ?? id;
@@ -162,22 +196,38 @@ function applyCommandCore(
   command: Command,
   random: () => number,
 ): CommandResult {
+  // The defender's Bonus Card is the only command another clan can give (§9: explicitly permitted).
+  if (command.type === "defend") return defendCommand(state, command);
+
   const active = state.players[state.activePlayerIndex];
 
   if (!active || active.id !== command.playerId) {
     return reject(state, "It is not this clan's turn.");
   }
 
+  if (command.type === "discardCards") {
+    if (!state.pendingActionCardSelection) return reject(state, "There is no hand-limit discard to make.");
+    try {
+      const next = discardPlayerActionCards(state, command.cardIds.map(cardObject));
+      const names = command.cardIds.map((id) => cardType(id)?.name ?? id).join(", ");
+      return { ok: true, state: withHistory(next, command, `Discarded ${names} (hand limit 7).`), summary: `Discarded ${names}.` };
+    } catch (error) {
+      return reject(state, (error as Error).message);
+    }
+  }
+
+  const kind: BonusCardKind | undefined = command.cardId ? cardType(command.cardId)?.kind : undefined;
+
   if (state.pendingBattle && !BATTLE_COMMANDS.has(command.type)) {
     return reject(state, "Finish the battle first.");
   }
 
   if (BATTLE_COMMANDS.has(command.type)) {
-    return battleCommand(state, command, random);
+    return battleCommand(state, command, random, kind);
   }
 
   if (state.pendingActionCardSelection && command.type !== "endTurn") {
-    return reject(state, "Discard down to 7 Action Cards first.");
+    return reject(state, "Discard down to 7 Bonus Cards first.");
   }
 
   if (command.type === "endTurn") {
@@ -192,9 +242,13 @@ function applyCommandCore(
     case "recruit": {
       const settlement = state.settlements.find((s) => s.id === command.settlementId);
       if (!settlement || settlement.ownerId !== command.playerId) return reject(state, "You can only recruit at your own settlement.");
-      const capacity = getRemainingRecruitmentCapacity(state, settlement.id);
+      const extraCapacity = kind === "call-to-arms" ? 1 : 0;
+      const capacity = getRemainingRecruitmentCapacity(state, settlement.id) + extraCapacity;
       if (command.count > capacity) return reject(state, `This settlement can recruit at most ${capacity} more warrior(s) this turn.`);
-      const after = recruitWarriors(state, command.playerId, settlement.id, command.count, nextId(state, "army"));
+      const after = recruitWarriors(state, command.playerId, settlement.id, command.count, nextId(state, "army"), {
+        extraCapacity,
+        costPerWarrior: kind === "mercenaries" ? { provisions: 0, silver: 2 } : undefined,
+      });
       if (after === state) {
         return reject(state, `Not enough resources: each warrior costs ${RECRUITMENT_COST.provisions} Provisions and ${RECRUITMENT_COST.silver} Silver (placeholder).`);
       }
@@ -205,7 +259,9 @@ function applyCommandCore(
       if (!canConstructOutpost(state, command.playerId, command.territoryId)) {
         return reject(state, "An Outpost needs a territory you control, with no settlement and at least one of your warriors present.");
       }
-      const after = constructOutpost(state, command.playerId, command.territoryId, nextId(state, "settlement"));
+      const after = constructOutpost(state, command.playerId, command.territoryId, nextId(state, "settlement"), {
+        discount: kind === "master-builders" ? 1 : 0,
+      });
       if (after === state) return reject(state, "Not enough resources in this region to build an Outpost.");
       return accept(after, command, `Built an Outpost in ${nameOf(state, command.territoryId)}.`);
     }
@@ -213,7 +269,9 @@ function applyCommandCore(
     case "upgradeSettlement": {
       const settlement = state.settlements.find((s) => s.id === command.settlementId);
       if (!settlement || settlement.ownerId !== command.playerId) return reject(state, "You can only upgrade your own settlement.");
-      const after = upgradeSettlement(state, command.playerId, command.settlementId);
+      const after = upgradeSettlement(state, command.playerId, command.settlementId, {
+        discount: kind === "master-builders" ? 1 : 0,
+      });
       if (after === state) return reject(state, "This settlement cannot be upgraded: it is a Town already or the region lacks the resources.");
       const level = after.settlements.find((s) => s.id === command.settlementId)?.level;
       const levelName = { outpost: "Outpost", village: "Village", "trading-post": "Trading Post", town: "Town" }[level ?? "outpost"];
@@ -221,42 +279,74 @@ function applyCommandCore(
     }
 
     case "buildPort": {
-      if (!canConstructPort(state, command.playerId, command.territoryId)) {
+      const portOptions = kind === "harbour-masons" ? { ignoreSurcharge: true, timberDiscount: 1 } : {};
+      if (!canConstructPort(state, command.playerId, command.territoryId, portOptions)) {
         return reject(state, "A port needs a designated port site you control, no existing port, one of your warriors present, and the resources in this region.");
       }
-      const after = constructPort(state, command.playerId, command.territoryId, nextId(state, "port"));
+      const after = constructPort(state, command.playerId, command.territoryId, nextId(state, "port"), portOptions);
       return accept(after, command, `Built a port in ${nameOf(state, command.territoryId)}.`);
     }
 
     case "gather": {
-      const { state: after, results } = gather(state, command.playerId);
+      const gathered = gather(state, command.playerId);
+      let after = gathered.state;
+      const results = [...gathered.results];
       if (!results.length) return reject(state, "There is nothing to gather: you control no territories in an eligible region.");
+      if (kind === "bountiful-harvest") {
+        // +1 of each resource type gathered, in each region it was gathered in.
+        const extra = [...new Set(results.map((r) => `${r.regionId}|${r.resource}`))].map((key) => {
+          const [regionId, resource] = key.split("|");
+          return { playerId: command.playerId, regionId, resource: resource as (typeof results)[number]["resource"], amount: 1, source: "secondary" as const };
+        });
+        after = applyProduction(after, extra);
+        results.push(...extra);
+      }
+      const mainRegion = mainSettlementRegion(after, command.playerId);
+      let bonus = "";
+      if (kind === "hidden-hoard" && mainRegion) {
+        after = addResource(after, command.playerId, mainRegion, "silver", 2);
+        bonus = " and found a hoard of 2 Silver";
+      }
+      if (kind === "market-day" && mainRegion) {
+        const exchanged = marketDay(after, command.playerId, mainRegion);
+        after = exchanged.state;
+        bonus = ` and traded ${exchanged.fish} Fish for ${exchanged.silver} Silver`;
+      }
       const totals = new Map<string, number>();
       for (const r of results) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
       const list = [...totals].map(([res, n]) => `${n} ${res[0].toUpperCase()}${res.slice(1)}`).join(", ");
-      return accept(after, command, `Gathered ${list}.`);
+      return accept(after, command, `Gathered ${list}${bonus}.`);
     }
 
     case "transport": {
       try {
-        const after = transportResources(state, command.playerId, command.fromRegionId, command.toRegionId, command.amounts);
+        let after = transportResources(state, command.playerId, command.fromRegionId, command.toRegionId, command.amounts, {
+          destinationNeedsOnlyControl: kind === "swift-carts",
+        });
+        let bonus = "";
+        if (kind === "market-day") {
+          const exchanged = marketDay(after, command.playerId, command.toRegionId);
+          after = exchanged.state;
+          bonus = `, then traded ${exchanged.fish} Fish for ${exchanged.silver} Silver`;
+        }
         const regionName = (id: string) => state.regions.find((r) => r.id === id)?.name ?? id;
         const list = Object.entries(command.amounts)
           .filter(([, n]) => (n ?? 0) > 0)
           .map(([res, n]) => `${n} ${res[0].toUpperCase()}${res.slice(1)}`)
           .join(", ");
-        return accept(after, command, `Transported ${list} from ${regionName(command.fromRegionId)} to ${regionName(command.toRegionId)}.`);
+        return accept(after, command, `Transported ${list} from ${regionName(command.fromRegionId)} to ${regionName(command.toRegionId)}${bonus}.`);
       } catch (error) {
         return reject(state, (error as Error).message);
       }
     }
 
     case "buildLongboat": {
-      if (!canConstructLongboat(state, command.playerId, command.portId)) {
+      const boatDiscount = kind === "shipwrights" ? { timber: 1, silver: 1 } : {};
+      if (!canConstructLongboat(state, command.playerId, command.portId, boatDiscount)) {
         return reject(state, "A longboat needs a port you own without a longboat, and 3 Timber, 1 Iron, 2 Provisions and 2 Silver in that region.");
       }
       const port = state.ports.find((p) => p.id === command.portId)!;
-      const after = constructLongboat(state, command.playerId, command.portId, nextId(state, "longboat"));
+      const after = constructLongboat(state, command.playerId, command.portId, nextId(state, "longboat"), boatDiscount);
       return accept(after, command, `Built a longboat at ${nameOf(state, port.territoryId)}.`);
     }
 
@@ -264,7 +354,9 @@ function applyCommandCore(
     case "oceanVoyage": {
       const prepared = prepareVoyage(state, command);
       if ("reason" in prepared) return reject(state, prepared.reason);
-      const { state: ready, boatId, cost } = prepared;
+      const { state: ready, boatId } = prepared;
+      const cost = kind === "supply-train" ? 0 : prepared.cost;
+      const coastalLimit = kind === "fair-winds" ? COASTAL_MOVEMENT_LIMIT + 2 : COASTAL_MOVEMENT_LIMIT;
       const start = ready.longboats.find((b) => b.id === boatId)!.territoryId;
       let moved: GameState;
       let note = "";
@@ -274,10 +366,10 @@ function applyCommandCore(
           moved = ready;
         } else {
           const path = findMaritimePath(ready, start, command.destinationId, "coastal");
-          if (!path || path.length - 1 > COASTAL_MOVEMENT_LIMIT) {
-            return reject(state, `No coastal route of at most ${COASTAL_MOVEMENT_LIMIT} links to ${nameOf(state, command.destinationId)}.`);
+          if (!path || path.length - 1 > coastalLimit) {
+            return reject(state, `No coastal route of at most ${coastalLimit} links to ${nameOf(state, command.destinationId)}.`);
           }
-          moved = moveLongboatAlongCoast(ready, command.playerId, boatId, command.destinationId, cost);
+          moved = moveLongboatAlongCoast(ready, command.playerId, boatId, command.destinationId, cost, coastalLimit);
           if (moved === ready) return reject(state, `Not enough Provisions: sailing with this crew costs ${cost}.`);
         }
       } else {
@@ -290,11 +382,18 @@ function applyCommandCore(
           const needed = cost + OCEAN_BASE_SURCHARGE_PLACEHOLDER + 5;
           return reject(state, `Not enough Provisions: an ocean voyage needs ${needed} available (crew ${cost} + up to ${OCEAN_BASE_SURCHARGE_PLACEHOLDER + 5} surcharge).`);
         }
-        const drawn = drawVoyageEventCards(begun, 1, random);
-        const card = drawn.drawnCards[0];
+        const navigator = kind === "skilled-navigator";
+        const drawn = drawVoyageEventCards(begun, navigator ? 2 : 1, random);
+        // Skilled Navigator: the more favourable of two events applies (no shipwreck, lowest surcharge).
+        const ordered = [...drawn.drawnCards].sort((x, y) => {
+          const wreck = (c: typeof x) => (c.effect?.type === "shipwreck" ? 1 : 0);
+          return wreck(x) - wreck(y) || getVoyageEventAdjustment(x) - getVoyageEventAdjustment(y);
+        });
+        const card = ordered[0];
         if (!card) return reject(state, "The Voyage Event deck is empty.");
         if (card.choices?.length) return reject(state, "Voyage Events with choices are not supported yet.");
-        const resolution = resolvePendingOceanVoyage(drawn.state, [card]);
+        const afterDraw = ordered.length > 1 ? discardVoyageEventCards(drawn.state, ordered.slice(1)) : drawn.state;
+        const resolution = resolvePendingOceanVoyage(afterDraw, [card]);
         if (!resolution) return reject(state, "The voyage could not be resolved.");
         moved = resolution.state;
         note = resolution.destroyed
@@ -325,8 +424,11 @@ function applyCommandCore(
     case "march": {
       if (command.route.length < 2) return reject(state, "Choose a destination.");
       try {
-        const start = startLandExpedition(state, command.playerId, [command.armyId], nextId(state, "expedition"));
-        const moved = moveExpeditionGroup(start.state, start.expedition, command.armyId, command.route);
+        const start = startLandExpedition(state, command.playerId, [command.armyId], nextId(state, "expedition"), {
+          free: kind === "supply-train",
+        });
+        const limit = kind === "forced-march" ? LAND_MOVEMENT_LIMIT + 1 : LAND_MOVEMENT_LIMIT;
+        const moved = moveExpeditionGroup(start.state, start.expedition, command.armyId, command.route, limit);
         if (moved.encounter) {
           const target = moved.encounter.territoryId;
           if (
@@ -430,6 +532,7 @@ function landArmy(
 export function getSailDestinations(
   state: GameState,
   longboatId: string,
+  coastalLimit: number = COASTAL_MOVEMENT_LIMIT,
 ): { coastal: Map<TerritoryId, number>; ocean: Set<TerritoryId> } {
   const coastal = new Map<TerritoryId, number>();
   const ocean = new Set<TerritoryId>();
@@ -440,7 +543,7 @@ export function getSailDestinations(
   const seen = new Set([boat.territoryId]);
   while (queue.length) {
     const [id, links] = queue.shift()!;
-    if (links >= COASTAL_MOVEMENT_LIMIT) continue;
+    if (links >= coastalLimit) continue;
     for (const c of state.territories.find((t) => t.id === id)?.connections ?? []) {
       if (c.type !== "coastal" || seen.has(c.territoryId)) continue;
       seen.add(c.territoryId);
@@ -457,10 +560,17 @@ export function getSailDestinations(
 const rollD6 = (random: () => number) => 1 + Math.floor(random() * 6);
 const rollDice = (count: number, random: () => number) => Array.from({ length: count }, () => rollD6(random));
 
-function battleCommand(state: GameState, command: Command, random: () => number): CommandResult {
-  const battle = state.pendingBattle;
-  if (!battle) return reject(state, "There is no battle in progress.");
-  if (battle.attackerId !== command.playerId) return reject(state, "Only the attacker can act in this battle.");
+function battleCommand(state: GameState, command: Command, random: () => number, kind?: BonusCardKind): CommandResult {
+  const original = state.pendingBattle;
+  if (!original) return reject(state, "There is no battle in progress.");
+  if (original.attackerId !== command.playerId) return reject(state, "Only the attacker can act in this battle.");
+  if (kind === "siege-engineers" && !original.settlementId) return reject(state, "Siege Engineers can only be played against a settlement.");
+  // Battle-long attacker cards (Siege Engineers, Plunder) are recorded on the battle.
+  const battle = {
+    ...original,
+    siegeEngineers: original.siegeEngineers || kind === "siege-engineers",
+    plunder: original.plunder || kind === "plunder",
+  };
 
   const where = nameOf(state, battle.territoryId);
   const done = (next: GameState, summary: string): CommandResult => ({
@@ -476,7 +586,9 @@ function battleCommand(state: GameState, command: Command, random: () => number)
       // Placeholder cards have no effect yet (D-018 / OPEN-015).
       const resolved = discardResolvedSettlementEvent(state);
       const captured = finalizePendingSettlementCapture(resolved, battle.attackerId, battle.territoryId, battle.settlementId);
-      return done(captured, `Settlement Event "${card?.name ?? "?"}" resolved. Captured the settlement in ${where}.`);
+      const plundered = battle.plunder ? applyPlunder(captured, battle.attackerId, battle.defenderId, battle.territoryId) : { state: captured, silver: 0 };
+      const loot = battle.plunder ? ` Plundered ${plundered.silver} Silver.` : "";
+      return done(plundered.state, `Settlement Event "${card?.name ?? "?"}" resolved. Captured the settlement in ${where}.${loot}`);
     } catch (error) {
       return done(discardResolvedSettlementEvent(state), `Settlement Event resolved; the settlement in ${where} was not captured (${(error as Error).message}).`);
     }
@@ -510,7 +622,15 @@ function battleCommand(state: GameState, command: Command, random: () => number)
   const settlement = battle.settlementId ? state.settlements.find((s) => s.id === battle.settlementId) : undefined;
   const settlementLevel = settlement && settlement.ownerId !== battle.attackerId ? settlement.level : undefined;
 
-  const attackerRolls = rollDice(Math.min(attacker.warriorCount, MAX_ATTACKER_WARRIOR_DICE), random);
+  // Bonus Card modifiers for this round (§9 rule hierarchy: cards override core rules where they say so).
+  const modifiers: CombatModifiers = {
+    attackerBonus: kind === "battle-fury" ? 1 : 0,
+    attackerDiceDelta: (kind === "berserkers" ? 1 : 0) - (battle.ambush && battle.rounds.length === 0 ? 1 : 0),
+    defenderBonus: battle.defenderShieldWall ? 1 : 0,
+    settlementBonusOverride: battle.siegeEngineers ? 0 : undefined,
+  };
+
+  const attackerRolls = rollDice(attackerDiceCount(attacker.warriorCount, modifiers), random);
   const defenderRolls = rollDice(Math.min(defender?.warriorCount ?? 0, MAX_DEFENDER_WARRIOR_DICE), random);
   const settlementRoll = settlementLevel ? rollD6(random) : undefined;
 
@@ -521,6 +641,7 @@ function battleCommand(state: GameState, command: Command, random: () => number)
     defenderRolls,
     settlementLevel,
     settlementRoll,
+    modifiers,
   });
 
   const expedition: MilitaryExpedition = {
@@ -535,6 +656,7 @@ function battleCommand(state: GameState, command: Command, random: () => number)
     settlementRoll,
     attackerCasualtyArmyIds: Array(round.attackerCasualties).fill(attacker.id),
     continueAttack: true,
+    modifiers,
   }]);
 
   const log: BattleRoundLog = {
@@ -547,6 +669,8 @@ function battleCommand(state: GameState, command: Command, random: () => number)
     settlementDefeated: round.settlementDefeated,
   };
   const rounds = [...battle.rounds, log];
+  // The defender's Shield Wall lasts one round; Ambush only the first round.
+  const afterRound = { ...battle, rounds, defenderShieldWall: false };
   const losses = `lost ${log.attackerLosses}, killed ${log.defenderLosses}`;
 
   if (result.outcome === "attacker-eliminated") {
@@ -555,17 +679,85 @@ function battleCommand(state: GameState, command: Command, random: () => number)
 
   if (result.outcome === "attacker-wins") {
     if (result.settlementEventPending) {
-      const next = { ...result.state, pendingBattle: { ...battle, rounds, stage: "settlement-event" as const } };
+      const next = { ...result.state, pendingBattle: { ...afterRound, stage: "settlement-event" as const } };
       const summary = `Round ${rounds.length} at ${where}: ${losses}. The settlement has fallen; draw a Settlement Event.`;
       return { ok: true, state: withHistory(next, command, summary), summary };
     }
     const captured = settlementLevel ? " and captured the Outpost" : "";
-    return done(result.state, `Round ${rounds.length} at ${where}: ${losses}. Victory${captured}.`);
+    const plundered = settlementLevel && battle.plunder
+      ? applyPlunder(result.state, battle.attackerId, battle.defenderId, battle.territoryId)
+      : { state: result.state, silver: 0 };
+    const loot = settlementLevel && battle.plunder ? ` Plundered ${plundered.silver} Silver.` : "";
+    return done(plundered.state, `Round ${rounds.length} at ${where}: ${losses}. Victory${captured}.${loot}`);
   }
 
-  const next = { ...result.state, pendingBattle: { ...battle, rounds } };
+  const next = { ...result.state, pendingBattle: afterRound };
   const summary = `Round ${rounds.length} at ${where}: ${losses}. Fight on or withdraw?`;
   return { ok: true, state: withHistory(next, command, `Round ${rounds.length} at ${where}: ${losses}.`), summary };
+}
+
+/** Checks that a played Bonus Card is in the player's hand and fits the command (§9). */
+function validateCard(state: GameState, command: Command): string | null {
+  if (!command.cardId) return null;
+  const type = cardType(command.cardId);
+  if (!type) return "Unknown card.";
+  const player = state.players.find((p) => p.id === command.playerId);
+  if (!player?.actionCardIds.includes(command.cardId)) return `${type.name} is not in your hand.`;
+  if (!type.contexts.includes(command.type as CardContext)) return `${type.name} cannot be played with this action (${type.playedWith}).`;
+  return null;
+}
+
+/** The defender plays Shield Wall (next round) or Ambush (before the first round) during the attacker's turn. */
+function defendCommand(state: GameState, command: { type: "defend"; playerId: PlayerId; cardId: string }): CommandResult {
+  const battle = state.pendingBattle;
+  if (!battle || battle.stage !== "fighting") return reject(state, "There is no battle to defend.");
+  if (battle.defenderId !== command.playerId) return reject(state, "Only the defending clan can play a defence card.");
+  const kind = cardType(command.cardId)?.kind;
+  if (kind === "shield-wall") {
+    if (battle.defenderShieldWall) return reject(state, "A Shield Wall is already raised for this round.");
+    const summary = `Raised a Shield Wall at ${nameOf(state, battle.territoryId)}.`;
+    return { ok: true, state: withHistory({ ...state, pendingBattle: { ...battle, defenderShieldWall: true } }, command, summary), summary };
+  }
+  if (kind === "ambush") {
+    if (battle.rounds.length > 0 || battle.ambush) return reject(state, "An Ambush can only be sprung before the first round.");
+    const summary = `Sprang an Ambush at ${nameOf(state, battle.territoryId)}.`;
+    return { ok: true, state: withHistory({ ...state, pendingBattle: { ...battle, ambush: true } }, command, summary), summary };
+  }
+  return reject(state, "That card cannot be played in defence.");
+}
+
+function mainSettlementRegion(state: GameState, playerId: PlayerId): RegionId | undefined {
+  const main = state.settlements.find((s) => s.ownerId === playerId && s.isMainSettlement);
+  return main && state.territories.find((t) => t.id === main.territoryId)?.regionId;
+}
+
+function addResource(state: GameState, playerId: PlayerId, regionId: RegionId, resource: keyof ResourceInventory, amount: number): GameState {
+  return {
+    ...state,
+    regions: state.regions.map((r) => {
+      if (r.id !== regionId) return r;
+      const store = r.storage[playerId] ?? { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 };
+      return { ...r, storage: { ...r.storage, [playerId]: { ...store, [resource]: store[resource] + amount } } };
+    }),
+  };
+}
+
+/** Market Day: exchange Fish for Silver at 2 : 1, up to 3 Silver, in one region. */
+function marketDay(state: GameState, playerId: PlayerId, regionId: RegionId): { state: GameState; fish: number; silver: number } {
+  const store = state.regions.find((r) => r.id === regionId)?.storage[playerId];
+  const silver = Math.min(3, Math.floor((store?.fish ?? 0) / 2));
+  if (!silver) return { state, fish: 0, silver: 0 };
+  return { state: addResource(addResource(state, playerId, regionId, "fish", -2 * silver), playerId, regionId, "silver", silver), fish: 2 * silver, silver };
+}
+
+/** Plunder: take up to 3 Silver from the defender's stores in the captured settlement's region. */
+function applyPlunder(state: GameState, attackerId: PlayerId, defenderId: PlayerId, territoryId: TerritoryId): { state: GameState; silver: number } {
+  const regionId = state.territories.find((t) => t.id === territoryId)?.regionId;
+  if (!regionId) return { state, silver: 0 };
+  const held = state.regions.find((r) => r.id === regionId)?.storage[defenderId]?.silver ?? 0;
+  const silver = Math.min(3, held);
+  if (!silver) return { state, silver: 0 };
+  return { state: addResource(addResource(state, defenderId, regionId, "silver", -silver), attackerId, regionId, "silver", silver), silver };
 }
 
 function endTurn(state: GameState, command: Command, random: () => number): CommandResult {
@@ -578,7 +770,7 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
   }
 
   if (next.pendingActionCardSelection) {
-    return { ok: true, state: next, summary: "Discard down to 7 Action Cards to finish the turn." };
+    return { ok: true, state: next, summary: "Discard down to 7 Bonus Cards to finish the turn." };
   }
 
   // D-002: after Round 15 the game ends with final scoring (§11).
@@ -589,7 +781,7 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
     const summary = `Round ${FINAL_ROUND} is over. Final scoring: ${names} ${winnerIds.length > 1 ? "share the victory" : "wins"}.`;
     return {
       ok: true,
-      state: withHistory({ ...finished, gameOver: { reason: "round-limit", winnerIds, round: FINAL_ROUND } }, command, summary),
+      state: withHistory({ ...finished, gameOver: { reason: "round-limit", winnerIds, round: FINAL_ROUND } }, command, summary, state.round),
       summary,
     };
   }
@@ -603,7 +795,7 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
   const incoming = next.players[next.activePlayerIndex];
   next = resolveOccupations(next, incoming.id);
 
-  return { ok: true, state: withHistory(next, command, "Ended turn."), summary: "Ended turn." };
+  return { ok: true, state: withHistory(next, command, "Ended turn.", state.round), summary: "Ended turn." };
 }
 
 /**
@@ -612,7 +804,7 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
  * territory with an enemy army or settlement is a valid destination (an
  * attack) but movement cannot continue through it.
  */
-export function getMarchDestinations(state: GameState, armyId: ArmyId): Map<TerritoryId, TerritoryId[]> {
+export function getMarchDestinations(state: GameState, armyId: ArmyId, limit: number = LAND_MOVEMENT_LIMIT): Map<TerritoryId, TerritoryId[]> {
   const army = state.armies.find((a) => a.id === armyId);
   const routes = new Map<TerritoryId, TerritoryId[]>();
   if (!army || army.longboatId) return routes;
@@ -634,7 +826,7 @@ export function getMarchDestinations(state: GameState, armyId: ArmyId): Map<Terr
       seen.add(c.territoryId);
       const route = [...path, c.territoryId];
       routes.set(c.territoryId, route);
-      if (!hostile(c.territoryId) && route.length - 1 < LAND_MOVEMENT_LIMIT) queue.push(route);
+      if (!hostile(c.territoryId) && route.length - 1 < limit) queue.push(route);
     }
   }
 

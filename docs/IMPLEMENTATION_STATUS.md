@@ -10,7 +10,7 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 |---|---|---|---|
 | Domain types and initial state | `engine/types.ts`, `engine/initialState.ts` | Tested | Initial state has empty map collections; no real map data |
 | Turns and action allowance | `systems/turns/turns.ts` | Tested | 2 actions; 2nd Outpost unlocks 4 immediately (+2 actions, no cards); 1 Bonus Card drawn at the end of each turn (D-054); unused actions expire; 7-card hand limit; starting player rotates. Matches D-003, D-041 (unused actions expire), D-044, D-054 |
-| Bonus Cards (called Action Cards in the code) | `systems/cards/actionCards.ts` | Partial | Shuffle/draw/discard/reshuffle; 1 card drawn per turn (D-054). Catalogue in review (`docs/CARDS_BONUS_DRAFT.md`); no effects yet |
+| Bonus Cards (called Action Cards in the code) | `data/cards/bonusCards.ts`, `systems/cards/actionCards.ts`, `engine/commands.ts`, `app/App.tsx` | Tested | All 19 types / 47 cards (D-055) shuffled into every game; 1 drawn per turn (D-054). Played via `cardId` on the matching command; `defend` command for Shield Wall and Ambush; `discardCards` command for the 7-card hand limit. UI: hand panel (ready a card for the next matching action; Forced March and Fair Winds widen the shown destinations), attacker card choice and defender card buttons in the battle panel, hand-limit discard. Simplifications: Skilled Navigator applies the more favourable Voyage Event automatically; in hot-seat the defender's cards are visible in the battle panel |
 | Resource production and inventory | `systems/resources/` | Tested | Primary, port Fish, gathering (D-050) and resource transportation (§4), playable in the UI. Production increments for settlement development are open |
 | Settlements: build, upgrade, capture succession | `systems/settlements/settlements.ts` | Tested | Costs are **Placeholder** (see below) |
 | Settlement Events | `systems/settlements/settlementEvents.ts` | Partial | Deck mechanics work; 30 placeholder cards with no real effects |
@@ -45,6 +45,7 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | Settlement defence modifiers by level | `combat.ts` | D-029 (values open) |
 | 30 Settlement Event cards | `settlementEvents.ts` | D-018 / OPEN-015 |
 | 20 Voyage Event cards, all with no effect | `voyageEvents.ts` | D-019 / M-019 |
+| All Bonus Card effect values (e.g. +1 die, 3 Silver Plunder, 4-step Forced March, 7-link Fair Winds) | `bonusCards.ts`, `commands.ts` | D-055 (provisional) |
 | Ocean base surcharge 2 Provisions per crossing | `maritimeMovement.ts` | M-018 |
 | Developer test mode: 20 of each resource at start | `engine/setup.ts` | D-027 (test tool, not a rule) |
 

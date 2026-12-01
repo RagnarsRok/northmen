@@ -27,7 +27,7 @@ function getRegionalPool(state: GameState, playerId: PlayerId, territoryId: Terr
   return { region, pool };
 }
 
-export function startLandExpedition(state: GameState, playerId: PlayerId, armyIds: ArmyId[], expeditionId: string): ExpeditionStartResult {
+export function startLandExpedition(state: GameState, playerId: PlayerId, armyIds: ArmyId[], expeditionId: string, options: { free?: boolean } = {}): ExpeditionStartResult {
   if (!armyIds.length || new Set(armyIds).size !== armyIds.length) throw new Error("Select one or more distinct armies.");
   const armies = armyIds.map(id => state.armies.find(a => a.id === id));
   if (armies.some(a => !a)) throw new Error("Every selected army must exist.");
@@ -35,7 +35,8 @@ export function startLandExpedition(state: GameState, playerId: PlayerId, armyId
   if (selected.some(a => a.ownerId !== playerId || a.longboatId)) throw new Error("Only your land armies can join a land expedition.");
   if (selected.some(a => a.territoryId !== selected[0].territoryId)) throw new Error("Armies must meet in the same territory before combining for an expedition.");
   const warriors = selected.reduce((n, a) => n + a.warriorCount, 0);
-  const cost = warriors * PROVISIONS_PER_WARRIOR_PER_EXPEDITION;
+  // Supply Train (Bonus Card) makes the expedition free.
+  const cost = options.free ? 0 : warriors * PROVISIONS_PER_WARRIOR_PER_EXPEDITION;
   const { region, pool } = getRegionalPool(state, playerId, selected[0].territoryId);
   if (pool.provisions < cost) throw new Error(`Not enough Provisions to begin this expedition (needs ${cost}).`);
   const nextPool = { ...pool, provisions: pool.provisions - cost };
@@ -49,12 +50,12 @@ export function startLandExpedition(state: GameState, playerId: PlayerId, armyId
  * movement; a hostile army or settlement stops the group for combat. A group
  * may enter at most LAND_MOVEMENT_LIMIT territories per expedition (D-048).
  */
-export function moveExpeditionGroup(state: GameState, expedition: LandExpedition, armyId: ArmyId, route: TerritoryId[]): MovementResult {
+export function moveExpeditionGroup(state: GameState, expedition: LandExpedition, armyId: ArmyId, route: TerritoryId[], limit: number = LAND_MOVEMENT_LIMIT): MovementResult {
   const group = expedition.groups.find(g => g.armyId === armyId);
   const army = state.armies.find(a => a.id === armyId);
   if (!group || !group.active || !army || army.ownerId !== expedition.playerId || army.longboatId) throw new Error("This army is not an active group in the expedition.");
   if (!route.length || route[0] !== group.territoryId) throw new Error("Route must begin in the army's current territory.");
-  if (group.stepsTaken + route.length - 1 > LAND_MOVEMENT_LIMIT) throw new Error(`An army can move at most ${LAND_MOVEMENT_LIMIT} territories per expedition.`);
+  if (group.stepsTaken + route.length - 1 > limit) throw new Error(`An army can move at most ${limit} territories per expedition.`);
   let current = group.territoryId;
   let steps = 0;
   let encounter: MovementResult["encounter"];

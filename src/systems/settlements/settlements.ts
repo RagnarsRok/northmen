@@ -6,6 +6,17 @@ import type {
   SettlementLevel,
 } from "../../engine/types";
 
+/** Reduces every resource of a cost by `discount`, never below 0. */
+function discountCost(cost: SettlementCost, discount: number): SettlementCost {
+  if (!discount) return cost;
+  return {
+    timber: Math.max(0, cost.timber - discount),
+    iron: Math.max(0, cost.iron - discount),
+    provisions: Math.max(0, cost.provisions - discount),
+    silver: Math.max(0, cost.silver - discount),
+  };
+}
+
 /**
  * The development order of settlements in NORTHMEN.
  */
@@ -177,7 +188,9 @@ export function constructOutpost(
   state: GameState,
   playerId: PlayerId,
   territoryId: string,
-  settlementId: string
+  settlementId: string,
+  /** Master Builders (Bonus Card): each resource costs this much less (minimum 0). */
+  options: { discount?: number } = {}
 ): GameState {
   const territory = state.territories.find(
     (item) => item.id === territoryId
@@ -205,7 +218,7 @@ export function constructOutpost(
     return state;
   }
 
-  const cost = calculateSettlementUpgradeCost(
+  const rawCost = calculateSettlementUpgradeCost(
     "outpost",
     calculateTotalSettlementDevelopment(
       state.settlements
@@ -214,9 +227,10 @@ export function constructOutpost(
     )
   );
 
-if (!cost) {
+if (!rawCost) {
   return state;
 }
+  const cost = discountCost(rawCost, options.discount ?? 0);
 
   const inventory = region.storage[playerId];
 
@@ -279,7 +293,9 @@ if (!cost) {
 export function upgradeSettlement(
   state: GameState,
   playerId: PlayerId,
-  settlementId: string
+  settlementId: string,
+  /** Master Builders (Bonus Card): each resource costs this much less (minimum 0). */
+  options: { discount?: number } = {}
 ): GameState {
   const settlement = state.settlements.find(
     (item) => item.id === settlementId
@@ -317,14 +333,15 @@ export function upgradeSettlement(
       .map((item) => item.level)
   );
 
-  const cost = calculateSettlementUpgradeCost(
+  const rawCost = calculateSettlementUpgradeCost(
     settlement.level,
     totalDevelopment
   );
 
-  if (cost === null) {
+  if (rawCost === null) {
     return state;
   }
+  const cost = discountCost(rawCost, options.discount ?? 0);
 
   const inventory = region.storage[playerId];
 

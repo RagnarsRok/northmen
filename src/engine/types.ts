@@ -274,6 +274,11 @@ export interface PendingBattle {
   settlementId?: SettlementId;
   /** Set for a landing from a longboat; withdrawal returns the army to it (D-034). */
   seaLongboatId?: LongboatId;
+  /** Bonus Card effects lasting for the battle (Siege Engineers, Plunder) or until the next round (defender's cards). */
+  siegeEngineers?: boolean;
+  plunder?: boolean;
+  ambush?: boolean;
+  defenderShieldWall?: boolean;
   stage: "fighting" | "settlement-event";
   rounds: BattleRoundLog[];
 }

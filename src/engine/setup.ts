@@ -4,6 +4,8 @@
 import type { GameState, ResourceInventory, SettlementLevel } from "./types";
 import { createEmptyGameState } from "./initialState";
 import { createLayout05Map, selectStartingTerritories } from "../data/map/layout05Map";
+import { createBonusCardDeck } from "../data/cards/bonusCards";
+import { createActionCardDeck } from "../systems/cards/actionCards";
 
 /**
  * PLACEHOLDER starting conditions (OPEN-023). The specification does not yet
@@ -82,6 +84,9 @@ export function createNewGame(
       territoryId: startOf.get(id)!,
       warriorCount: SETUP_PLACEHOLDERS.startingWarriors,
     })),
+    // D-055: the 47-card Bonus Card deck, shuffled.
+    actionDeck: createActionCardDeck(createBonusCardDeck(), random),
+    actionDiscard: [],
     occupations: {},
     history: [],
   };

@@ -13,6 +13,26 @@ export interface CombatRoundInput {
   /** Settlement die is rolled separately from defending warrior dice. */
   settlementLevel?: SettlementLevel;
   settlementRoll?: number;
+  /** Card modifiers (Bonus Cards; rule hierarchy §9.1). */
+  modifiers?: CombatModifiers;
+}
+
+export interface CombatModifiers {
+  /** Added to the attacker's highest die (Battle Fury). */
+  attackerBonus?: number;
+  /** Added to the defender's highest warrior die, or to the settlement die if no warrior dice (Shield Wall). */
+  defenderBonus?: number;
+  /** Change to the attacker's dice count this round: +1 Berserkers (up to 4), -1 Ambush (at least 1). */
+  attackerDiceDelta?: number;
+  /** Replaces the settlement's defence bonus (Siege Engineers: 0). */
+  settlementBonusOverride?: number;
+}
+
+/** Number of attacker dice for a round, including card modifiers. */
+export function attackerDiceCount(attackerWarriors: number, modifiers?: CombatModifiers): number {
+  const base = Math.min(attackerWarriors, MAX_ATTACKER_WARRIOR_DICE);
+  const delta = modifiers?.attackerDiceDelta ?? 0;
+  return Math.max(1, Math.min(base + delta, MAX_ATTACKER_WARRIOR_DICE + 1));
 }
 
 export interface DiceComparison {
@@ -74,13 +94,17 @@ export function resolveCombatRound(input: CombatRoundInput): CombatRoundResult {
     throw new Error("Defending warrior count cannot be negative.");
   }
 
-  const attackerDice = Math.min(input.attackerWarriors, MAX_ATTACKER_WARRIOR_DICE);
+  const attackerDice = attackerDiceCount(input.attackerWarriors, input.modifiers);
   const defenderDice = Math.min(input.defenderWarriors, MAX_DEFENDER_WARRIOR_DICE);
   validateRolls(input.attackerRolls, attackerDice, "Attacker rolls");
   validateRolls(input.defenderRolls, defenderDice, "Defender rolls");
 
   const attackers = [...input.attackerRolls].sort((a, b) => b - a);
   const defenders = [...input.defenderRolls].sort((a, b) => b - a);
+  const mods = input.modifiers ?? {};
+  if (mods.attackerBonus && attackers.length) attackers[0] += mods.attackerBonus;
+  const defenderBonusOnSettlement = Boolean(mods.defenderBonus) && defenders.length === 0;
+  if (mods.defenderBonus && defenders.length) defenders[0] += mods.defenderBonus;
   const warriorComparisons: DiceComparison[] = [];
   const pairedDice = Math.min(attackers.length, defenders.length);
   let attackerCasualties = 0;
@@ -103,7 +127,9 @@ export function resolveCombatRound(input: CombatRoundInput): CombatRoundResult {
     // The settlement is an additional defender. It compares against the
     // highest attacker die and can cause at most one extra casualty.
     const highestAttackerRoll = attackers[0];
-    const modifiedSettlementRoll = input.settlementRoll + SETTLEMENT_DEFENCE[input.settlementLevel];
+    const settlementBonus = mods.settlementBonusOverride ?? SETTLEMENT_DEFENCE[input.settlementLevel];
+    const modifiedSettlementRoll =
+      input.settlementRoll + settlementBonus + (defenderBonusOnSettlement ? mods.defenderBonus ?? 0 : 0);
     settlementComparison = compare(highestAttackerRoll, modifiedSettlementRoll);
 
     // Settlement can inflict one casualty while its army is defending.

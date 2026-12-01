@@ -64,11 +64,13 @@ export function moveLongboatAlongCoast(
   longboatId: LongboatId,
   destinationTerritoryId: TerritoryId,
   normalArmyProvisionsCost: number,
+  /** Fair Winds (Bonus Card) raises the limit from 5 to 7. */
+  limit: number = COASTAL_MOVEMENT_LIMIT,
 ): GameState {
   const boat = state.longboats.find((item) => item.id === longboatId);
   if (!boat || boat.ownerId !== playerId || boat.location === "at-sea") return state;
   const path = findMaritimePath(state, boat.territoryId, destinationTerritoryId, "coastal");
-  if (!path || path.length < 2 || path.length - 1 > COASTAL_MOVEMENT_LIMIT) return state;
+  if (!path || path.length < 2 || path.length - 1 > limit) return state;
   if (!Number.isInteger(normalArmyProvisionsCost) || normalArmyProvisionsCost < 0) return state;
   const army = state.armies.find((item) => item.longboatId === longboatId);
   if (army && army.ownerId !== playerId) return state;

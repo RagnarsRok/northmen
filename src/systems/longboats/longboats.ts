@@ -19,21 +19,34 @@ function getArmyAboard(state: GameState, longboatId: LongboatId): Army | undefin
   return state.armies.find((army) => army.longboatId === longboatId);
 }
 
+type BoatDiscount = { timber?: number; silver?: number };
+
+/** Longboat cost after any Bonus Card discount (Shipwrights), never below 0. */
+export function longboatCost(discount: BoatDiscount = {}) {
+  return {
+    ...LONGBOAT_CONSTRUCTION_COST,
+    timber: Math.max(0, LONGBOAT_CONSTRUCTION_COST.timber - (discount.timber ?? 0)),
+    silver: Math.max(0, LONGBOAT_CONSTRUCTION_COST.silver - (discount.silver ?? 0)),
+  };
+}
+
 function hasConstructionResources(
   state: GameState,
   playerId: PlayerId,
   territoryId: string,
+  discount: BoatDiscount = {},
 ): boolean {
+  const cost = longboatCost(discount);
   const territory = state.territories.find((item) => item.id === territoryId);
   if (!territory) return false;
   const region = state.regions.find((item) => item.id === territory.regionId);
   const inventory = region?.storage[playerId];
   return Boolean(
     inventory &&
-    inventory.timber >= LONGBOAT_CONSTRUCTION_COST.timber &&
-    inventory.iron >= LONGBOAT_CONSTRUCTION_COST.iron &&
-    inventory.provisions >= LONGBOAT_CONSTRUCTION_COST.provisions &&
-    inventory.silver >= LONGBOAT_CONSTRUCTION_COST.silver,
+    inventory.timber >= cost.timber &&
+    inventory.iron >= cost.iron &&
+    inventory.provisions >= cost.provisions &&
+    inventory.silver >= cost.silver,
   );
 }
 
@@ -41,11 +54,12 @@ export function canConstructLongboat(
   state: GameState,
   playerId: PlayerId,
   portId: string,
+  discount: BoatDiscount = {},
 ): boolean {
   const port = state.ports.find((item) => item.id === portId);
   if (!port || port.ownerId !== playerId) return false;
   if (state.longboats.some((boat) => boat.homePortId === portId || boat.portId === portId)) return false;
-  return hasConstructionResources(state, playerId, port.territoryId);
+  return hasConstructionResources(state, playerId, port.territoryId, discount);
 }
 
 export function constructLongboat(
@@ -53,8 +67,10 @@ export function constructLongboat(
   playerId: PlayerId,
   portId: string,
   longboatId: LongboatId,
+  discount: BoatDiscount = {},
 ): GameState {
-  if (!canConstructLongboat(state, playerId, portId)) return state;
+  if (!canConstructLongboat(state, playerId, portId, discount)) return state;
+  const cost = longboatCost(discount);
   if (state.longboats.some((boat) => boat.id === longboatId)) return state;
 
   const port = state.ports.find((item) => item.id === portId);
@@ -72,10 +88,10 @@ export function constructLongboat(
         ...item.storage,
         [playerId]: {
           ...inventory,
-          timber: inventory.timber - LONGBOAT_CONSTRUCTION_COST.timber,
-          iron: inventory.iron - LONGBOAT_CONSTRUCTION_COST.iron,
-          provisions: inventory.provisions - LONGBOAT_CONSTRUCTION_COST.provisions,
-          silver: inventory.silver - LONGBOAT_CONSTRUCTION_COST.silver,
+          timber: inventory.timber - cost.timber,
+          iron: inventory.iron - cost.iron,
+          provisions: inventory.provisions - cost.provisions,
+          silver: inventory.silver - cost.silver,
         },
       },
     }),
