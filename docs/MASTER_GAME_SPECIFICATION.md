@@ -16,7 +16,7 @@ Three alternative endgame paths:
 ### 1.1 Game length and actions
 - Maximum normal game length: 15 rounds.
 - Each clan starts with 2 actions per turn.
-- Building a clan's second Outpost permanently unlocks 4 actions **immediately**: the clan gains 2 extra actions in that same turn and immediately draws 2 Action Cards from the deck. Every later turn has 4 actions. (Revised 28 November 2026; see D-003.)
+- Building a clan's second Outpost permanently unlocks 4 actions **immediately**: the clan gains 2 extra actions in that same turn. Every later turn has 4 actions. (Revised 28 November 2026, D-003; the extra cards were removed on 1 December 2026, D-054.)
 - The former Round 8 rule (every clan receives 4 actions from Round 8) has been removed (D-004, superseded 28 November 2026).
 - Unused actions expire.
 - If no endgame has triggered by the end of Round 15, final scoring follows the normal final round.
@@ -208,7 +208,8 @@ Neutral clans may trade/gift and allow/deny passage but cannot provide settlemen
 ### Bonus Cards
 - One shared deck and discard pile.
 - Cards enhance existing actions; they do not replace actions.
-- At the end of each turn the clan draws as many cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. On the turn a clan builds its second Outpost, it draws 2 cards immediately and then 4 at the end of that turn, 6 in total (see §1.1, D-045).
+- Actions are always chosen freely from the list of actions; no card is needed to take one. Bonus Cards are optional: one may be played with a matching action to enhance it (D-054).
+- At the end of each turn the clan draws **1 Bonus Card**, whatever its action allowance (D-054, 1 December 2026; replaces the 2–4 card draw of D-041 and D-045).
 - Newly drawn cards cannot be played that turn.
 - Maximum 7 regular cards in hand; Objective Cards excluded.
 - Cards may be played during another player's turn if explicitly permitted.
@@ -384,6 +385,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §1.1: second Outpost now unlocks 4 actions immediately, with 2 extra actions and 2 immediate Action Cards; Round 8 four-action rule removed.
 - §9: end-of-turn card draw equals the turn's action allowance (2 or 4).
 - §2: stale "45–50 regions" scale replaced by the provisional Layout 0.5 (66 territories / 17 regions), pending confirmation.
+- §1.1, §9: one Bonus Card per turn; no cards for the second-Outpost unlock; actions never require cards (D-054).
 - §11: provisional VP values for settlements, ports, regional control and settlement captures (D-051); the game ends with final scoring after Round 15.
 - §4: established presence for gathering defined (control of 2+ territories); one Gathering action covers all eligible regions (D-050).
 - §12: the game ends immediately when only one clan remains (D-049).

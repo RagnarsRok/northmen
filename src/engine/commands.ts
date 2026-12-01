@@ -205,7 +205,7 @@ function applyCommandCore(
       if (!canConstructOutpost(state, command.playerId, command.territoryId)) {
         return reject(state, "An Outpost needs a territory you control, with no settlement and at least one of your warriors present.");
       }
-      const after = constructOutpost(state, command.playerId, command.territoryId, nextId(state, "settlement"), random);
+      const after = constructOutpost(state, command.playerId, command.territoryId, nextId(state, "settlement"));
       if (after === state) return reject(state, "Not enough resources in this region to build an Outpost.");
       return accept(after, command, `Built an Outpost in ${nameOf(state, command.territoryId)}.`);
     }

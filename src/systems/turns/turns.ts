@@ -11,6 +11,8 @@ export const BASE_ACTIONS_PER_TURN = 2;
 export const UNLOCKED_ACTIONS_PER_TURN = 4;
 export const OUTPOSTS_REQUIRED_FOR_UNLOCK = 2;
 export const MAX_ACTION_CARDS = 7;
+/** D-054: every clan draws exactly 1 Bonus Card at the end of its turn. */
+export const BONUS_CARDS_PER_TURN = 1;
 
 /**
  * Counts the clan's Outposts for the action unlock (D-044): every settlement
@@ -56,26 +58,22 @@ function recordUnlock(state: GameState, playerId: PlayerId): GameState {
   };
 }
 
-/** Extra actions and immediate Action Cards granted when the unlock happens mid-turn. */
+/** Extra actions granted when the unlock happens mid-turn (D-003). No cards (D-054). */
 export const UNLOCK_BONUS_ACTIONS = UNLOCKED_ACTIONS_PER_TURN - BASE_ACTIONS_PER_TURN;
-export const UNLOCK_IMMEDIATE_CARD_DRAW = 2;
 
 /**
  * Applies the unlock the moment a clan's 2nd Outpost is built (D-003, revised).
  * Call after an Outpost has been added to the state.
  *
  * - The clan is permanently unlocked for 4 actions.
- * - If it is that clan's turn, it gains 2 actions this turn and immediately
- *   draws 2 Action Cards.
- * - The end-of-turn draw for this turn becomes 4, so the clan receives 6 cards
- *   in total this turn: 2 immediately and 4 at the end (D-045).
+ * - If it is that clan's turn, it gains 2 actions this turn.
+ * - No Bonus Cards are drawn for the unlock (D-054 replaced D-045).
  *
  * Has no effect if the clan was already unlocked or owns fewer than 2 Outposts.
  */
 export function applyImmediateOutpostUnlock(
   state: GameState,
   playerId: PlayerId,
-  random: () => number = Math.random,
 ): GameState {
   const playerIndex = state.players.findIndex((item) => item.id === playerId);
   const player = state.players[playerIndex];
@@ -90,21 +88,8 @@ export function applyImmediateOutpostUnlock(
     return unlocked;
   }
 
-  const drawResult = drawActionCards(unlocked, UNLOCK_IMMEDIATE_CARD_DRAW, random);
-
   return {
-    ...drawResult.state,
-    players: drawResult.state.players.map((item, index) =>
-      index === playerIndex
-        ? {
-            ...item,
-            actionCardIds: [
-              ...item.actionCardIds,
-              ...drawResult.drawnCards.map((card) => card.id),
-            ],
-          }
-        : item,
-    ),
+    ...unlocked,
     remainingActions: unlocked.remainingActions + UNLOCK_BONUS_ACTIONS,
     turnActionAllowance: UNLOCKED_ACTIONS_PER_TURN,
   };
@@ -207,8 +192,8 @@ export function discardPlayerActionCards(
  * Ends the active player's turn.
  *
  * 1. Unused actions expire.
- * 2. The player draws as many Action Cards as their action allowance for the
- *    turn (2 or 4), regardless of how many actions were used.
+ * 2. The player draws 1 Bonus Card (D-054), regardless of how many actions
+ *    were used.
  * 3. If the hand exceeds 7 cards, a discard is required; calling this again
  *    after discarding completes the turn without drawing again.
  * 4. A clan owning 2 Outposts is permanently unlocked for 4 actions.
@@ -244,10 +229,8 @@ export function endPlayerTurn(
   let working: GameState = state;
 
   if (!state.endOfTurnCardsDrawn) {
-    // An eliminated clan draws nothing (§12).
-    const drawCount = currentPlayer.eliminated
-      ? 0
-      : state.turnActionAllowance ?? getActionAllowance(state, currentPlayer.id);
+    // D-054: 1 Bonus Card per turn; an eliminated clan draws nothing (§12).
+    const drawCount = currentPlayer.eliminated ? 0 : BONUS_CARDS_PER_TURN;
     const drawResult = drawActionCards(state, drawCount, random);
 
     working = {

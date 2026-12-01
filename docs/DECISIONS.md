@@ -11,7 +11,7 @@
 |---|---|---|
 | D-001 | 3–5 players; one player controls one clan | Confirmed |
 | D-002 | Maximum normal game length: 15 rounds | Confirmed |
-| D-003 | 2 actions initially; building the 2nd Outpost permanently unlocks 4 actions immediately: +2 actions that turn and 2 Action Cards drawn at once (revised 28 Nov 2026; previously "from next turn") | Confirmed |
+| D-003 | 2 actions initially; building the 2nd Outpost permanently unlocks 4 actions immediately: +2 actions that turn (revised 28 Nov 2026; previously "from next turn"). The 2 immediate cards were removed by D-054 | Confirmed |
 | D-004 | ~~From Round 8, all clans receive 4 actions~~ | Superseded 28 Nov 2026: removed |
 | D-005 | Endgame paths: Christianisation, Crusade, Ragnarök | Confirmed |
 | D-006 | Full geography visible; exploration reveals hidden opportunities/information | Confirmed |
@@ -175,9 +175,10 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 | D-051 | Provisional VP values (1 Dec 2026): Outpost 0, Village 1, Trading Post 2, Town 3; port 1; each controlled region 2 at final scoring; each enemy settlement captured 1 military VP (flat, kept). Final scoring after Round 15 with the §11 tie-breakers | Provisional balancing values |
 | D-052 | Regional control also requires controlling at least 2 territories in the region (added to O-003) | Confirmed (1 Dec 2026) |
 | D-053 | Eliminated clans are shown in final scoring but cannot win | Confirmed (1 Dec 2026) |
-| D-041 | At the end of every turn, a clan draws as many Action Cards as its action allowance for that turn (2 or 4), regardless of how many actions were used or whether they succeeded. Unused actions expire | Confirmed |
+| D-054 | Bonus Cards (1 Dec 2026): actions are always chosen freely from the action list; Bonus Cards are optional enhancements played with a matching action (§9). Each clan draws exactly 1 Bonus Card at the end of its turn. Building the 2nd Outpost gives 2 extra actions only, no cards. "Action Cards" in older documents and in the code mean these Bonus Cards | Confirmed (1 Dec 2026) |
+| D-041 | ~~At the end of every turn, a clan draws as many cards as its action allowance (2 or 4)~~. Unused actions expire (still in force) | Card draw superseded 1 Dec 2026 by D-054 |
 | D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
-| D-045 | On the turn the 2nd Outpost is built, the clan draws 2 Action Cards immediately and 4 at the end of that turn (6 in total) | Confirmed |
+| D-045 | ~~On the turn the 2nd Outpost is built, the clan draws 2 cards immediately and 4 at the end of that turn~~ | Superseded 1 Dec 2026 by D-054 |
 | D-046 | The warrior-present requirement applies only to building Outposts and ports; settlement upgrades and longboat construction do not require a warrior | Confirmed |
 | D-044 | Every settlement other than the main settlement counts as an Outpost for D-003, whatever its development level | Confirmed |
 | D-043 | Port construction costs more when another clan has a settlement or port in the region (restates spec §3.5; amount open, see OPEN-021) | Confirmed rule; value open |

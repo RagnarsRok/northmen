@@ -228,7 +228,8 @@ describe("settlement upgrade costs", () => {
     expect(updatedState.settlements).toHaveLength(2);
     expect(updatedState.players[0].fourActionsUnlocked).toBe(true);
     expect(updatedState.remainingActions).toBe(3);
-    expect(updatedState.players[0].actionCardIds).toEqual(["card-a", "card-b"]);
+    // D-054: the unlock gives actions only, no Bonus Cards.
+    expect(updatedState.players[0].actionCardIds).toEqual([]);
   });
 
   it("does not allow construction without a stationed warrior", () => {

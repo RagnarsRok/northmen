@@ -122,7 +122,7 @@ describe("Action allowance (D-003)", () => {
     expect(result.players[0].fourActionsUnlocked).toBe(true);
   });
 
-  it("unlocks immediately when the 2nd Outpost is built: +2 actions and 2 cards now", () => {
+  it("unlocks immediately when the 2nd Outpost is built: +2 actions, no cards (D-054)", () => {
     let state = createTestState();
     state.settlements = [settlement("o1", "player-1")];
     state = startPlayerTurn(state);
@@ -133,11 +133,11 @@ describe("Action allowance (D-003)", () => {
 
     expect(state.remainingActions).toBe(3);
     expect(state.players[0].fourActionsUnlocked).toBe(true);
-    expect(state.players[0].actionCardIds).toEqual(["card-1", "card-2"]);
+    expect(state.players[0].actionCardIds).toEqual([]);
 
-    // End of this turn draws 4: 6 cards in total this turn (D-045).
+    // End of this turn draws the usual single Bonus Card.
     state = endPlayerTurn(state);
-    expect(state.players[0].actionCardIds).toHaveLength(6);
+    expect(state.players[0].actionCardIds).toHaveLength(1);
   });
 
   it("does not grant the unlock bonus twice", () => {
@@ -149,7 +149,7 @@ describe("Action allowance (D-003)", () => {
     const again = applyImmediateOutpostUnlock(state, "player-1");
 
     expect(again.remainingActions).toBe(4);
-    expect(again.players[0].actionCardIds).toHaveLength(2);
+    expect(again.players[0].actionCardIds).toHaveLength(0);
   });
 
   it("does nothing with only 1 Outpost", () => {
@@ -209,34 +209,34 @@ describe("Turn Management", () => {
     expect(() => completeAction(state)).toThrow();
   });
 
-  it("draws 2 cards at the end of a 2-action turn", () => {
+  it("draws 1 Bonus Card at the end of a 2-action turn (D-054)", () => {
     const state = createTestState();
     state.remainingActions = 0;
 
     const result = endPlayerTurn(state);
 
-    expect(result.players[0].actionCardIds).toEqual(["card-1", "card-2"]);
-    expect(result.actionDeck).toHaveLength(10);
+    expect(result.players[0].actionCardIds).toEqual(["card-1"]);
+    expect(result.actionDeck).toHaveLength(11);
   });
 
-  it("draws 4 cards at the end of a 4-action turn", () => {
+  it("also draws only 1 Bonus Card at the end of a 4-action turn (D-054)", () => {
     const state = createTestState();
     state.remainingActions = 0;
     state.turnActionAllowance = 4;
 
     const result = endPlayerTurn(state);
 
-    expect(result.players[0].actionCardIds).toHaveLength(4);
+    expect(result.players[0].actionCardIds).toHaveLength(1);
   });
 
-  it("lets unused actions expire and still draws the full allowance", () => {
+  it("lets unused actions expire and still draws 1 card", () => {
     const state = createTestState();
     state.remainingActions = 2;
 
     const result = endPlayerTurn(state);
 
     expect(result.activePlayerIndex).toBe(1);
-    expect(result.players[0].actionCardIds).toHaveLength(2);
+    expect(result.players[0].actionCardIds).toHaveLength(1);
   });
 
   it("discards selected cards from the active player's hand", () => {
@@ -319,7 +319,7 @@ describe("Turn Management", () => {
   it("ends the turn normally when the hand stays within seven cards", () => {
     const state = createTestState();
     state.remainingActions = 0;
-    state.players[0].actionCardIds = ["x-1", "x-2", "x-3", "x-4", "x-5"];
+    state.players[0].actionCardIds = ["x-1", "x-2", "x-3", "x-4", "x-5", "x-6"];
 
     const result = endPlayerTurn(state);
 
@@ -331,7 +331,7 @@ describe("Turn Management", () => {
   it("requires a discard when the end-of-turn draw exceeds seven cards", () => {
     const state = createTestState();
     state.remainingActions = 0;
-    state.players[0].actionCardIds = ["x-1", "x-2", "x-3", "x-4", "x-5", "x-6"];
+    state.players[0].actionCardIds = ["x-1", "x-2", "x-3", "x-4", "x-5", "x-6", "x-7"];
 
     const result = endPlayerTurn(state);
 
@@ -346,7 +346,7 @@ describe("Turn Management", () => {
   it("does not draw again when the turn is completed after the discard", () => {
     const state = createTestState();
     state.remainingActions = 0;
-    state.players[0].actionCardIds = ["x-1", "x-2", "x-3", "x-4", "x-5", "x-6"];
+    state.players[0].actionCardIds = ["x-1", "x-2", "x-3", "x-4", "x-5", "x-6", "x-7"];
 
     const pending = endPlayerTurn(state);
     const discarded = discardPlayerActionCards(pending, [card("x-1")]);
@@ -354,7 +354,7 @@ describe("Turn Management", () => {
 
     expect(result.activePlayerIndex).toBe(1);
     expect(result.players[0].actionCardIds).toHaveLength(7);
-    expect(result.actionDeck).toHaveLength(10);
+    expect(result.actionDeck).toHaveLength(11);
   });
 
   it("clears the pending selection after the required cards are discarded", () => {

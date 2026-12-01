@@ -9,8 +9,8 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 | System | Files | Status | Notes |
 |---|---|---|---|
 | Domain types and initial state | `engine/types.ts`, `engine/initialState.ts` | Tested | Initial state has empty map collections; no real map data |
-| Turns and action allowance | `systems/turns/turns.ts` | Tested | 2 actions; 2nd Outpost unlocks 4 immediately (+2 actions, 2 immediate cards, 4 at end of that turn); end-of-turn draw equals allowance; unused actions expire; 7-card hand limit; starting player rotates. Matches D-003, D-041, D-044, D-045 |
-| Action (Bonus) cards | `systems/cards/actionCards.ts` | Partial | Shuffle/draw/discard/reshuffle only. No catalogue or effects |
+| Turns and action allowance | `systems/turns/turns.ts` | Tested | 2 actions; 2nd Outpost unlocks 4 immediately (+2 actions, no cards); 1 Bonus Card drawn at the end of each turn (D-054); unused actions expire; 7-card hand limit; starting player rotates. Matches D-003, D-041 (unused actions expire), D-044, D-054 |
+| Bonus Cards (called Action Cards in the code) | `systems/cards/actionCards.ts` | Partial | Shuffle/draw/discard/reshuffle; 1 card drawn per turn (D-054). Catalogue in review (`docs/CARDS_BONUS_DRAFT.md`); no effects yet |
 | Resource production and inventory | `systems/resources/` | Tested | Primary, port Fish, gathering (D-050) and resource transportation (§4), playable in the UI. Production increments for settlement development are open |
 | Settlements: build, upgrade, capture succession | `systems/settlements/settlements.ts` | Tested | Costs are **Placeholder** (see below) |
 | Settlement Events | `systems/settlements/settlementEvents.ts` | Partial | Deck mechanics work; 30 placeholder cards with no real effects |

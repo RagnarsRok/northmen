@@ -380,7 +380,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
             <i style={{ background: me.color }} /> {me.name}
           </span>
           <span>Actions <b>{state.remainingActions}</b> / {state.turnActionAllowance ?? 2}</span>
-          <span>Cards <b>{me.actionCardIds.length}</b></span>
+          <span>Bonus Cards <b>{me.actionCardIds.length}</b></span>
         </div>
         <div className="top-actions">
           <button className="primary" disabled={Boolean(battle) || Boolean(state.gameOver)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>

@@ -177,8 +177,7 @@ export function constructOutpost(
   state: GameState,
   playerId: PlayerId,
   territoryId: string,
-  settlementId: string,
-  random: () => number = Math.random
+  settlementId: string
 ): GameState {
   const territory = state.territories.find(
     (item) => item.id === territoryId
@@ -263,7 +262,7 @@ if (!cost) {
   };
 
   // D-003 (revised): building the 2nd Outpost unlocks 4 actions immediately.
-  return applyImmediateOutpostUnlock(built, playerId, random);
+  return applyImmediateOutpostUnlock(built, playerId);
 }
 
 
