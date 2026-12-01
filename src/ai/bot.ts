@@ -150,8 +150,10 @@ function marchOptions(state: GameState, playerId: PlayerId): Array<{ command: Co
   const [supply] = cardsOf(state, playerId, "supply-train");
   for (const army of state.armies.filter((a) => a.ownerId === playerId && !a.longboatId)) {
     const routes = getMarchDestinations(state, army.id, forced ? 4 : 3);
-    for (const [target, route] of routes) {
-      const command: Command = { type: "march", playerId, armyId: army.id, route };
+    // Send the whole army, or split it: one warrior to claim land, or all but one to keep a guard (§6).
+    const sizes = [...new Set([army.warriorCount, 1, army.warriorCount - 1].filter((n) => n >= 1 && n <= army.warriorCount))];
+    for (const [target, route] of routes) for (const size of sizes) {
+      const command: Command = { type: "march", playerId, armyId: army.id, route, ...(size < army.warriorCount ? { warriors: size } : {}) };
       const needsForced = route.length - 1 > 3;
       if (needsForced) options.push({ command: { ...command, cardId: forced } as Command, target });
       else {

@@ -62,6 +62,7 @@ import {
   ragnarokStage,
   recruitmentProvisionsSurcharge,
 } from "../systems/endgame/ragnarok";
+import { splitArmy } from "../systems/armies/armyOperations";
 
 /** Optional Bonus Card played with the action (§9, D-054): its instance id, e.g. "B01-2". */
 type WithCard = { cardId?: string };
@@ -77,7 +78,8 @@ type CommandBase =
   | { type: "buildOutpost"; playerId: PlayerId; territoryId: TerritoryId }
   | { type: "upgradeSettlement"; playerId: PlayerId; settlementId: SettlementId }
   | { type: "buildPort"; playerId: PlayerId; territoryId: TerritoryId }
-  | { type: "march"; playerId: PlayerId; armyId: ArmyId; route: TerritoryId[] }
+  /** `warriors`: send only part of the army; the rest stays behind as a separate army (§6: armies may split). */
+  | { type: "march"; playerId: PlayerId; armyId: ArmyId; route: TerritoryId[]; warriors?: number }
   /** One Gathering action: secondary resources from all eligible regions (§4, D-050). */
   | { type: "gather"; playerId: PlayerId }
   /** One Resource Transportation action between two regions with a settlement each (§4). */
@@ -89,9 +91,9 @@ type CommandBase =
    * army in the boat's territory, follow up to 5 coastal links, and optionally
    * land at the destination (which may start a battle).
    */
-  | { type: "sail"; playerId: PlayerId; longboatId: string; destinationId: TerritoryId; embarkArmyId?: ArmyId; land?: boolean }
+  | { type: "sail"; playerId: PlayerId; longboatId: string; destinationId: TerritoryId; embarkArmyId?: ArmyId; embarkWarriors?: number; land?: boolean }
   /** One open-ocean crossing per action (D-048), with a Voyage Event (M-013). */
-  | { type: "oceanVoyage"; playerId: PlayerId; longboatId: string; destinationId: TerritoryId; embarkArmyId?: ArmyId; land?: boolean }
+  | { type: "oceanVoyage"; playerId: PlayerId; longboatId: string; destinationId: TerritoryId; embarkArmyId?: ArmyId; embarkWarriors?: number; land?: boolean }
   /** Land the army aboard an anchored or docked longboat (may start a battle). */
   | { type: "land"; playerId: PlayerId; longboatId: string }
   | { type: "endTurn"; playerId: PlayerId }
@@ -583,11 +585,15 @@ function applyCommandCore(
     case "march": {
       if (command.route.length < 2) return reject(state, "Choose a destination.");
       try {
-        const start = startLandExpedition(state, command.playerId, [command.armyId], nextId(state, "expedition"), {
+        // Sending only part of an army splits it first; the rest stays behind (§6).
+        const split = splitForDeparture(state, command.playerId, command.armyId, command.warriors);
+        if ("reason" in split) return reject(state, split.reason);
+        const movingId = split.armyId;
+        const start = startLandExpedition(split.state, command.playerId, [movingId], nextId(state, "expedition"), {
           free: kind === "supply-train",
         });
         const limit = kind === "forced-march" ? LAND_MOVEMENT_LIMIT + 1 : LAND_MOVEMENT_LIMIT;
-        const moved = moveExpeditionGroup(start.state, start.expedition, command.armyId, command.route, limit);
+        const moved = moveExpeditionGroup(start.state, start.expedition, movingId, command.route, limit);
         if (moved.encounter) {
           const target = moved.encounter.territoryId;
           if (
@@ -606,7 +612,7 @@ function applyCommandCore(
             defenderId: defenders[0]?.ownerId ?? settlement!.ownerId,
             territoryId: target,
             entryTerritoryId: entry,
-            attackingArmyId: command.armyId,
+            attackingArmyId: movingId,
             defendingArmyId: defenders[0]?.id,
             settlementId: settlement?.id,
             stage: "fighting",
@@ -615,11 +621,11 @@ function applyCommandCore(
           return accept(
             { ...moved.state, pendingBattle },
             command,
-            `Attacked ${nameOf(state, target)} (${start.expedition.provisionsPaid} Provisions).`,
+            `Attacked ${nameOf(state, target)} (${provisionsText(start.expedition.provisionsPaid)}).`,
           );
         }
         const destination = moved.expedition.groups[0].territoryId;
-        return accept(moved.state, command, `Marched to ${nameOf(state, destination)} (${start.expedition.provisionsPaid} Provisions).`);
+        return accept(moved.state, command, `Marched to ${nameOf(state, destination)}${command.warriors ? ` with ${command.warriors} warrior${command.warriors === 1 ? "" : "s"}` : ""} (${provisionsText(start.expedition.provisionsPaid)}).`);
       } catch (error) {
         return reject(state, (error as Error).message);
       }
@@ -630,16 +636,42 @@ function applyCommandCore(
   }
 }
 
+/**
+ * Splits off the warriors that will move, when only part of an army is sent
+ * (§6: armies may split). The moving part gets a new army id; the rest stays.
+ */
+function splitForDeparture(
+  state: GameState,
+  playerId: PlayerId,
+  armyId: ArmyId,
+  warriors?: number,
+): { state: GameState; armyId: ArmyId } | { reason: string } {
+  const army = state.armies.find((a) => a.id === armyId);
+  if (!army || army.ownerId !== playerId) return { reason: "Choose one of your armies." };
+  if (warriors === undefined || warriors === army.warriorCount) return { state, armyId };
+  if (!Number.isInteger(warriors) || warriors < 1 || warriors > army.warriorCount) return { reason: `Send between 1 and ${army.warriorCount} warriors.` };
+  try {
+    const result = splitArmy(state, armyId, warriors, nextId(state, "army"));
+    return { state: result.state, armyId: result.army.id };
+  } catch (error) {
+    return { reason: (error as Error).message };
+  }
+}
+
 /** Embarks an army if requested and works out the crew's Provisions cost. */
 function prepareVoyage(
   state: GameState,
-  command: { playerId: PlayerId; longboatId: string; embarkArmyId?: ArmyId },
+  command: { playerId: PlayerId; longboatId: string; embarkArmyId?: ArmyId; embarkWarriors?: number },
 ): { state: GameState; boatId: string; cost: number } | { reason: string } {
   const boat = state.longboats.find((b) => b.id === command.longboatId);
   if (!boat || boat.ownerId !== command.playerId || boat.location === "at-sea") return { reason: "Choose one of your longboats." };
   let next = state;
   if (command.embarkArmyId) {
-    const army = state.armies.find((a) => a.id === command.embarkArmyId);
+    const split = splitForDeparture(state, command.playerId, command.embarkArmyId, command.embarkWarriors);
+    if ("reason" in split) return { reason: split.reason };
+    state = split.state;
+    next = state;
+    const army = state.armies.find((a) => a.id === split.armyId);
     if (!army || army.ownerId !== command.playerId || army.territoryId !== boat.territoryId || army.longboatId) {
       return { reason: "Only one of your armies in the boat's territory can board." };
     }
@@ -1034,3 +1066,5 @@ function mainSettlementProvisions(state: GameState) {
       return regionId ? [{ playerId: s.ownerId, regionId, resource: "provisions" as const, amount, source: "primary" as const }] : [];
     });
 }
+
+const provisionsText = (n: number) => (n === 0 ? "no Provisions" : `${n} Provision${n === 1 ? "" : "s"}`);

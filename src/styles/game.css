@@ -199,3 +199,10 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .bot-wait{border:1px dashed var(--gold);border-radius:8px;padding:10px;margin-top:8px;font-size:12px;display:flex;flex-direction:column;gap:8px}
 .bot-wait p{margin:0}
 .computer-turn{font-size:11px;color:var(--gold);letter-spacing:.04em}
+.march-row{display:flex;gap:6px;align-items:center}
+.march-row select{background:#0b1926;color:#eee8d9;border:1px solid #3c5164;border-radius:4px;font:inherit;font-size:12px;padding:5px}
+.march-row button{flex:1}
+.build-options{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.build-option{display:flex;flex-direction:column;gap:2px}
+.build-option small{color:#d9a35b;font-size:11px}
+.build-options button:disabled{opacity:.55;cursor:default}

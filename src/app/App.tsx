@@ -9,6 +9,10 @@ import { getEligibleGatheringRegions, previewGathering } from "../systems/resour
 import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardType, type CardContext } from "../data/cards/bonusCards";
 import { nextComputerCommand } from "../ai/bot";
+import { calculateOutpostCost, calculateSettlementUpgradeCost, calculateTotalSettlementDevelopment } from "../systems/settlements/settlements";
+import { getPortConstructionCost } from "../systems/ports/port";
+import { LONGBOAT_WARRIOR_CAPACITY } from "../systems/longboats/longboats";
+import { availableProvisions } from "../systems/resources/provisions";
 import {
   ENVOYS_SILVER_COST,
   christianInfluence,
@@ -60,6 +64,76 @@ function InfluenceTrack({ state, playerId }: { state: GameState; playerId: strin
 
 /** D-063: Fish may pay for Provisions, so costs say so. */
 const provisionLabel = (n: number) => `${n} Provision${n === 1 ? "" : "s"} or Fish`;
+
+const SHORT: Record<string, string> = { timber: "Timber", iron: "Iron", provisions: "Provisions", fish: "Fish", silver: "Silver" };
+
+function costText(cost: Partial<Record<string, number>>): string {
+  const parts = Object.entries(cost).filter(([, n]) => (n ?? 0) > 0).map(([k, n]) => `${n} ${SHORT[k]}`);
+  return parts.length ? parts.join(", ") : "free";
+}
+
+/** What is still missing to pay a cost from one region (Fish counts for Provisions, D-063). */
+function missingText(inv: Record<string, number> | undefined, cost: Partial<Record<string, number>>, regionName: string): string {
+  const have = inv ?? { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 };
+  const short: string[] = [];
+  for (const key of ["timber", "iron", "silver"]) {
+    const need = cost[key] ?? 0;
+    if (have[key] < need) short.push(`${need - have[key]} more ${SHORT[key]}`);
+  }
+  const needP = cost.provisions ?? 0;
+  const haveP = availableProvisions({ provisions: have.provisions, fish: have.fish - (cost.fish ?? 0) });
+  if (haveP < needP) short.push(`${needP - haveP} more Provisions or Fish`);
+  return short.length ? `Needs ${short.join(", ")} in ${regionName}` : "";
+}
+
+/**
+ * Building options for the selected territory, always shown with their cost
+ * and, when blocked, the exact reason, so the requirements are clear.
+ */
+function BuildOptions({ state, playerId, territoryId, send }: { state: GameState; playerId: string; territoryId: string; send: (command: Command) => void }) {
+  const territory = state.territories.find((t) => t.id === territoryId)!;
+  const region = state.regions.find((r) => r.id === territory.regionId)!;
+  const inv = region.storage[playerId];
+  const settlement = state.settlements.find((s) => s.territoryId === territoryId);
+  const port = state.ports.find((p) => p.territoryId === territoryId);
+  const warriorHere = state.armies.some((a) => a.ownerId === playerId && a.territoryId === territoryId && !a.longboatId);
+  const controlled = territory.ownerId === playerId;
+  const dev = calculateTotalSettlementDevelopment(state.settlements.filter((s) => s.ownerId === playerId).map((s) => s.level));
+  const options: Array<{ label: string; cost: Partial<Record<string, number>>; blocked: string; command: Command }> = [];
+
+  if (settlement?.ownerId === playerId && settlement.level !== "town") {
+    const cost: Partial<Record<string, number>> = { ...(calculateSettlementUpgradeCost(settlement.level, dev) ?? {}) };
+    options.push({ label: "Upgrade settlement", cost, blocked: missingText(inv, cost, region.name), command: { type: "upgradeSettlement", playerId, settlementId: settlement.id } });
+  }
+  if (!settlement && (controlled || warriorHere)) {
+    const cost: Partial<Record<string, number>> = { ...calculateOutpostCost(dev) };
+    const blocked = !controlled
+      ? "Your warriors must hold this territory for a full turn first (control comes at the start of your next turn)"
+      : !warriorHere
+        ? "Needs one of your warriors here"
+        : missingText(inv, cost, region.name);
+    options.push({ label: "Build Outpost", cost, blocked, command: { type: "buildOutpost", playerId, territoryId } });
+  }
+  if (territory.portSite && !port && (controlled || warriorHere)) {
+    const cost: Partial<Record<string, number>> = { ...getPortConstructionCost(state, playerId, territoryId) };
+    const blocked = !controlled ? "You must control this territory first" : !warriorHere ? "Needs one of your warriors here" : missingText(inv, cost, region.name);
+    options.push({ label: "Build port", cost, blocked, command: { type: "buildPort", playerId, territoryId } });
+  }
+  if (!options.length) return null;
+  return (
+    <div className="build-options">
+      {options.map((o) => (
+        <div key={o.label} className="build-option">
+          <button disabled={Boolean(o.blocked)} onClick={() => send(o.command)}>
+            {o.label} · {costText(o.cost)}
+          </button>
+          {o.blocked && <small>{o.blocked}.</small>}
+        </div>
+      ))}
+      <small className="muted">Paid from your stores in {region.name}{inv ? ` (${costText(inv as Record<string, number>)})` : " (empty)"}. Fish can pay for Provisions.</small>
+    </div>
+  );
+}
 
 const SIDE_LABEL = { crusader: "Crusader", opposer: "Opposes", neutral: "Neutral" } as const;
 
@@ -570,7 +644,9 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
   /** Cards picked for a hand-limit discard (hand limit 7, §9). */
   const [discardPick, setDiscardPick] = useState<string[]>([]);
   /** Sea mode: which boat, whether an army boards first, and whether to land on arrival. */
-  const [sail, setSail] = useState<{ boatId: string; embarkArmyId?: string; land: boolean } | null>(null);
+  const [sail, setSail] = useState<{ boatId: string; embarkArmyId?: string; embarkWarriors?: number; land: boolean } | null>(null);
+  /** How many warriors of the selected army to send (the rest stay behind). */
+  const [marchCount, setMarchCount] = useState<number | undefined>(undefined);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const me = state.players[state.activePlayerIndex];
@@ -641,13 +717,13 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
 
   function select(id: TerritoryId) {
     if (sail && (sea.coastal.has(id) || sea.ocean.has(id))) {
-      const base = { playerId: me.id, longboatId: sail.boatId, destinationId: id, embarkArmyId: sail.embarkArmyId, land: sail.land };
+      const base = { playerId: me.id, longboatId: sail.boatId, destinationId: id, embarkArmyId: sail.embarkArmyId, embarkWarriors: sail.embarkWarriors, land: sail.land };
       send(sea.ocean.has(id) && !sea.coastal.has(id) ? { type: "oceanVoyage", ...base } : { type: "sail", ...base });
       setSelectedId(id);
       return;
     }
     if (marchArmyId && marchRoutes.has(id)) {
-      send({ type: "march", playerId: me.id, armyId: marchArmyId, route: marchRoutes.get(id)! });
+      send({ type: "march", playerId: me.id, armyId: marchArmyId, route: marchRoutes.get(id)!, warriors: marchCount });
       setSelectedId(id);
       return;
     }
@@ -661,7 +737,8 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
   const settlement = territory && state.settlements.find((s) => s.territoryId === territory.id);
   const port = territory && state.ports.find((p) => p.territoryId === territory.id);
   const armiesHere = territory ? state.armies.filter((a) => a.territoryId === territory.id && !a.longboatId) : [];
-  const myArmy = armiesHere.find((a) => a.ownerId === me.id);
+  const myArmies = armiesHere.filter((a) => a.ownerId === me.id);
+  const myArmy = myArmies.slice().sort((a, b) => b.warriorCount - a.warriorCount)[0];
   const capacity = settlement ? getRemainingRecruitmentCapacity(state, settlement.id) : 0;
   const myBoat = territory && state.longboats.find((b) => b.territoryId === territory.id && b.ownerId === me.id);
   const crew = myBoat && state.armies.find((a) => a.longboatId === myBoat.id);
@@ -901,34 +978,57 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
             </dl>
 
             <div className="actions">
-              {myArmy && (
-                <button onClick={() => setMarchArmyId(marchArmyId ? null : myArmy.id)}>
-                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${provisionLabel(expeditionCost(state, myArmy.warriorCount))})`}
-                </button>
-              )}
+              {myArmies.map((army) => (
+                <div key={army.id} className="march-row">
+                  {marchArmyId === army.id ? (
+                    <button onClick={() => setMarchArmyId(null)}>Cancel march</button>
+                  ) : (
+                    <>
+                      {army.warriorCount > 1 && (
+                        <select
+                          title="How many warriors to send; the rest stay here"
+                          defaultValue={army.warriorCount}
+                          onChange={(e) => setMarchCount(Number(e.target.value))}
+                          id={`send-${army.id}`}
+                        >
+                          {Array.from({ length: army.warriorCount }, (_, i) => i + 1).map((n) => (
+                            <option key={n} value={n}>{n === army.warriorCount ? `all ${n}` : `${n} of ${army.warriorCount}`}</option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        onClick={() => {
+                          const chosen = Number((document.getElementById(`send-${army.id}`) as HTMLSelectElement | null)?.value ?? army.warriorCount);
+                          setMarchCount(chosen);
+                          setMarchArmyId(army.id);
+                        }}
+                      >
+                        March ({provisionLabel(expeditionCost(state, army.warriorCount))})
+                      </button>
+                    </>
+                  )}
+                </div>
+              ))}
+              {myArmies.length > 0 && !marchArmyId && <p className="muted small">Send part of an army to claim land and keep the rest behind to guard or build.</p>}
               {settlement?.ownerId === me.id && capacity > 0 && (
                 <button onClick={() => send({ type: "recruit", playerId: me.id, settlementId: settlement.id, count: 1 })}>
                   Recruit 1 warrior ({capacity} left)
                 </button>
               )}
-              {settlement?.ownerId === me.id && settlement.level !== "town" && (
-                <button onClick={() => send({ type: "upgradeSettlement", playerId: me.id, settlementId: settlement.id })}>
-                  Upgrade settlement
-                </button>
-              )}
-              {!settlement && territory.ownerId === me.id && (
-                <button onClick={() => send({ type: "buildOutpost", playerId: me.id, territoryId: territory.id })}>
-                  Build Outpost
-                </button>
-              )}
+              <BuildOptions state={state} playerId={me.id} territoryId={territory.id} send={send} />
               {port?.ownerId === me.id && !state.longboats.some((b) => b.homePortId === port.id || b.portId === port.id) && (
                 <button onClick={() => send({ type: "buildLongboat", playerId: me.id, portId: port.id })}>
                   Build longboat (3 Timber, 1 Iron, 2 Prov, 2 Silver)
                 </button>
               )}
-              {myBoat && !crew && myArmy && myArmy.warriorCount <= 5 && (
-                <button onClick={() => setSail({ boatId: myBoat.id, embarkArmyId: myArmy.id, land: true })}>
-                  Sail with {myArmy.warriorCount} warriors ({provisionLabel(expeditionCost(state, myArmy.warriorCount))})
+              {myBoat && !crew && myArmy && (
+                <button
+                  onClick={() =>
+                    setSail({ boatId: myBoat.id, embarkArmyId: myArmy.id, embarkWarriors: Math.min(myArmy.warriorCount, LONGBOAT_WARRIOR_CAPACITY), land: true })
+                  }
+                >
+                  Sail with {Math.min(myArmy.warriorCount, LONGBOAT_WARRIOR_CAPACITY)}
+                  {myArmy.warriorCount > LONGBOAT_WARRIOR_CAPACITY ? ` of ${myArmy.warriorCount}` : ""} warriors ({provisionLabel(expeditionCost(state, myArmy.warriorCount))})
                 </button>
               )}
               {myBoat && crew && (
@@ -946,11 +1046,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
                   Sail the empty longboat
                 </button>
               )}
-              {territory.portSite && !port && territory.ownerId === me.id && (
-                <button onClick={() => send({ type: "buildPort", playerId: me.id, territoryId: territory.id })}>
-                  Build port
-                </button>
-              )}
+
             </div>
           </>
         )}
