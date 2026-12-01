@@ -256,8 +256,30 @@ export interface GameState {
   influenceContributed?: Record<PlayerId, number>;
   /** Set once Christianisation has triggered (§10). */
   christianisation?: ChristianisationState | null;
+  /** The Crusade, once declared (§10, D-062). */
+  crusade?: CrusadeState | null;
   /** Who owned each settlement when the current round began ("established" settlements, D-057). */
   settlementOwnersAtRoundStart?: Record<string, PlayerId>;
+}
+
+export type CrusadeSide = "crusader" | "opposer" | "neutral";
+
+export interface CrusadeState {
+  declaredBy: PlayerId;
+  supporterId: PlayerId;
+  declaredRound: number;
+  /** The last round of the game while the Crusade runs (declaration round + 2). */
+  endRound: number;
+  sides: Record<PlayerId, CrusadeSide>;
+  /** Clans that still have to choose a side right after the declaration. */
+  pendingSideChoices: PlayerId[];
+  withdrawn: PlayerId[];
+  /** The side a withdrawn clan left (its points still count for that side). */
+  formerSides?: Record<PlayerId, CrusadeSide>;
+  points: Record<PlayerId, number>;
+  /** "territory:id" / "settlement:id" keys already scored in this Crusade. */
+  scoredTargets: string[];
+  rewarded?: boolean;
 }
 
 export interface ChristianisationState {
@@ -269,7 +291,7 @@ export interface ChristianisationState {
 
 export interface GameOver {
   /** "last-clan-standing" (D-049), the end of Round 15 (D-002) or Ragnarök Stage 3 (D-059). */
-  reason: "last-clan-standing" | "round-limit" | "ragnarok" | "christianisation";
+  reason: "last-clan-standing" | "round-limit" | "ragnarok" | "christianisation" | "crusade";
   /** More than one when the victory is shared (§11 tie-breakers exhausted). */
   winnerIds: PlayerId[];
   round: number;

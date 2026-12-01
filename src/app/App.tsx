@@ -17,12 +17,21 @@ import {
   missingPrerequisites,
   mustChooseReligion,
 } from "../systems/endgame/christianisation";
+import { crusadeBlockers, crusadeTotals, sideOf } from "../systems/endgame/crusade";
 import { RAGNAROK_MAX, RAGNAROK_STAGE_NAMES, RAGNAROK_STAGE_THRESHOLDS, expeditionProvisionsPerWarrior, ragnarokLevel, ragnarokStage } from "../systems/endgame/ragnarok";
 
 /** The shared Christian Influence Track (D-058) and, once triggered, the final round (§10). */
 function InfluenceTrack({ state, playerId }: { state: GameState; playerId: string }) {
   const level = christianInfluence(state);
   const threshold = influenceThreshold(state);
+  if (state.crusade) {
+    const totals = crusadeTotals(state);
+    return (
+      <span className="influence triggered" title="Crusade points: captures from the other side.">
+        ⚔ Crusade until Round {state.crusade.endRound} · {totals.crusader}–{totals.opposer}
+      </span>
+    );
+  }
   if (state.christianisation) {
     const by = state.players.find((p) => p.id === state.christianisation!.triggeredBy)?.name;
     const final = state.round >= state.christianisation.finalRound;
@@ -45,6 +54,93 @@ function InfluenceTrack({ state, playerId }: { state: GameState; playerId: strin
     <span className="influence" title={tip}>
       ✝ Influence <b>{level}</b>/{threshold}
     </span>
+  );
+}
+
+const SIDE_LABEL = { crusader: "Crusader", opposer: "Opposes", neutral: "Neutral" } as const;
+
+/** Crusade (D-062): declaring with a supporter, choosing sides, joining, withdrawing and the running score. */
+function CrusadePanel({ state, playerId, send }: { state: GameState; playerId: string; send: (command: Command) => void }) {
+  const [supporterId, setSupporterId] = useState("");
+  const [asking, setAsking] = useState(false);
+  const crusade = state.crusade;
+  const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? id;
+  const me = state.players.find((p) => p.id === playerId)!;
+
+  if (!crusade) {
+    const inFinalRound = state.christianisation && state.round === state.christianisation.finalRound;
+    if (!inFinalRound || !me.religionChosen || me.religion !== "christian") return null;
+    const blockers = crusadeBlockers(state, playerId);
+    const others = state.players.filter((p) => p.id !== playerId && !p.eliminated);
+    const chosen = others.find((p) => p.id === supporterId)?.id ?? others[0]?.id ?? "";
+    return (
+      <div className="crusade-panel">
+        <h3>⚔ Crusade</h3>
+        {blockers.length ? (
+          <p className="muted small">You cannot declare a Crusade: {blockers.join("; ")}.</p>
+        ) : asking ? (
+          <>
+            <p><b>{nameOf(chosen)}</b>, do you formally support {me.name}'s Crusade? Support does not oblige you to fight; you choose your side afterwards.</p>
+            <div className="row">
+              <button className="primary" onClick={() => { send({ type: "declareCrusade", playerId, supporterId: chosen }); setAsking(false); }}>Support</button>
+              <button onClick={() => setAsking(false)}>Refuse</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="muted small">An action. Two more rounds follow; captures from the other side score Crusade points. Ragnarök +7.</p>
+            <label className="card-select">
+              Ask for support from
+              <select value={chosen} onChange={(e) => setSupporterId(e.target.value)}>
+                {others.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+            <button className="primary" disabled={state.remainingActions < 1} onClick={() => setAsking(true)}>Declare a Crusade</button>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const pending = crusade.pendingSideChoices[0];
+  const totals = crusadeTotals(state);
+  const mySide = sideOf(state, playerId);
+  const canJoin = mySide === "neutral" && !crusade.withdrawn.includes(playerId) && state.round === crusade.declaredRound + 1;
+  return (
+    <div className="crusade-panel">
+      <h3>⚔ Crusade · until Round {crusade.endRound}</h3>
+      {pending && (
+        <div className="side-choice">
+          <p><b>{nameOf(pending)}</b>: {nameOf(crusade.declaredBy)} has declared a Crusade. Choose your side.</p>
+          <div className="row">
+            <button onClick={() => send({ type: "crusadeSide", playerId: pending, side: "crusader" })}>Join</button>
+            <button onClick={() => send({ type: "crusadeSide", playerId: pending, side: "opposer" })}>Oppose</button>
+            <button onClick={() => send({ type: "crusadeSide", playerId: pending, side: "neutral" })}>Stay neutral</button>
+          </div>
+        </div>
+      )}
+      <table className="crusade-table">
+        <tbody>
+          {state.players.map((p) => (
+            <tr key={p.id} className={p.eliminated ? "eliminated" : ""}>
+              <td style={{ color: p.color }}>{p.name}</td>
+              <td>{crusade.pendingSideChoices.includes(p.id) ? "choosing…" : `${SIDE_LABEL[sideOf(state, p.id)]}${crusade.withdrawn.includes(p.id) ? " (withdrew)" : ""}`}</td>
+              <td>{crusade.points[p.id] ?? 0} pts</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="small">Crusaders <b>{totals.crusader}</b> – <b>{totals.opposer}</b> Opponents</p>
+      {!pending && canJoin && (
+        <div className="row">
+          <button onClick={() => send({ type: "crusadeSide", playerId, side: "crusader" })}>Join the Crusade</button>
+          <button onClick={() => send({ type: "crusadeSide", playerId, side: "opposer" })}>Oppose it</button>
+        </div>
+      )}
+      {!pending && mySide !== "neutral" && (
+        <button className="ghost small" onClick={() => send({ type: "crusadeSide", playerId, side: "neutral" })}>Withdraw (keep your points, lose the 3 VP reward)</button>
+      )}
+    </div>
   );
 }
 
@@ -601,6 +697,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
         })}
 
         <ReligionChoice state={state} playerId={me.id} send={send} />
+        <CrusadePanel state={state} playerId={me.id} send={send} />
 
         <h3>{me.name}'s stores</h3>
         {myRegions.length === 0 && <p className="muted">No resources.</p>}
@@ -692,6 +789,8 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
                   ? "Ragnarök has come and the world ends. Final scoring as it stands."
                   : state.gameOver.reason === "christianisation"
                     ? "The faith has come to the north. Final scoring after the last round."
+                    : state.gameOver.reason === "crusade"
+                      ? "The Crusade is over. Crusade rewards are in the Endgame column."
                   : `Final scoring after Round ${FINAL_ROUND}.`}
             </p>
             <ScoreTable state={state} />

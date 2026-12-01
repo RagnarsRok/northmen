@@ -145,15 +145,16 @@ export function recordSettlementOwners(state: GameState): GameState {
   return { ...state, settlementOwnersAtRoundStart: Object.fromEntries(state.settlements.map((s) => [s.id, s.ownerId])) };
 }
 
-/** Last round of the game: the Christianisation final round if triggered, otherwise Round 15. */
+/** Last round of the game: the end of a Crusade, else the Christianisation final round, else Round 15. */
 export function lastRound(state: GameState, normalFinalRound: number): number {
+  if (state.crusade) return state.crusade.endRound;
   return state.christianisation ? state.christianisation.finalRound : normalFinalRound;
 }
 
 /** True while a clan must choose its religion before doing anything else this turn. */
 export function mustChooseReligion(state: GameState, playerId: PlayerId): boolean {
   const player = state.players.find((p) => p.id === playerId);
-  return Boolean(state.christianisation && state.round >= state.christianisation.finalRound && player && !player.religionChosen);
+  return Boolean(state.christianisation && state.round >= state.christianisation.finalRound && player && !player.religionChosen && !player.eliminated);
 }
 
 /** D-060: Christian clans gain +1 Silver per Trading Post or Town at production. */

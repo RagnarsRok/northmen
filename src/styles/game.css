@@ -183,3 +183,14 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .envoys select{background:#0b1926;color:#eee8d9;border:1px solid #3c5164;border-radius:4px;font:inherit;font-size:12px;padding:4px}
 .christian-ring{fill:none;stroke:#d8c38a;stroke-width:1;stroke-dasharray:2 2;opacity:.7;pointer-events:none}
 .lg.christian{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px dashed #d8c38a;vertical-align:middle}
+.crusade-panel{border:1px solid #8a4a43;background:#221818;border-radius:8px;padding:10px;margin:10px 0;display:flex;flex-direction:column;gap:8px;font-size:12px}
+.crusade-panel h3{margin:0;color:#e0a39b}
+.crusade-panel p{margin:0}
+.crusade-panel .row{display:flex;gap:6px;flex-wrap:wrap}
+.crusade-panel button{background:#14263a;color:#eee8d9;border:1px solid #3c5164;border-radius:6px;padding:6px 9px;cursor:pointer;font:inherit;font-size:12px}
+.crusade-panel button.primary{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+.crusade-panel button:disabled{opacity:.5;cursor:default}
+.side-choice{border:1px dashed #e0a39b;border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.crusade-table{width:100%;border-collapse:collapse}
+.crusade-table td{padding:2px 4px;border-bottom:1px solid #2c3b49}
+.crusade-table tr.eliminated td{opacity:.4;text-decoration:line-through}

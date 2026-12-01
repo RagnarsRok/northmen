@@ -287,6 +287,11 @@ Ragnarök can occur during Christianisation's final round or Crusade's additiona
   - The triggering clan must have contributed 3 itself, own a Trading Post or Town, have contact and own an established Christian settlement.
   - Bonus: 3 VP.
   - A Crusade can only start in the final round.
+- **Crusade (D-062):**
+  - Needs a Christian clan with at least 6 warriors and one supporting clan.
+  - Clans then join, oppose or stay neutral.
+  - Points for captures from the other side: territory 1; settlement 1–4 by level.
+  - Committed winners score 3 VP plus their points; a draw gives nothing.
 - Full design: `docs/ENDGAME_DRAFT.md`.
 
 ## 11. Victory points
@@ -408,7 +413,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
 ### 1 December 2026 additions
-- §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060); Christianisation threshold, prerequisites and VP (D-061). Crusade details remain open (`docs/ENDGAME_DRAFT.md`).
+- §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060); Christianisation threshold, prerequisites and VP (D-061); Crusade (D-062).
 
 **End of Master Game Specification — Version 1.2**
 

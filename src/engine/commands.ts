@@ -7,7 +7,7 @@
  * land march, land battles (one attacking army), end turn. Maritime,
  * gathering, transport, diplomacy and cards come later.
  */
-import type { ArmyId, BattleRoundLog, GameState, HistoryEntry, PendingBattle, PlayerId, RegionId, ResourceInventory, SettlementId, TerritoryId } from "./types";
+import type { ArmyId, BattleRoundLog, CrusadeSide, GameState, HistoryEntry, PendingBattle, PlayerId, RegionId, ResourceInventory, SettlementId, TerritoryId } from "./types";
 import { MAX_DEFENDER_WARRIOR_DICE, resolveCombatRound } from "../systems/combat/combat";
 import {
   discardResolvedSettlementEvent,
@@ -27,6 +27,7 @@ import {
   mustChooseReligion,
   paganRecruitCost,
 } from "../systems/endgame/christianisation";
+import { applyCrusadeRewards, chooseCrusadeSide, declareCrusade, scoreCrusadeCaptures } from "../systems/endgame/crusade";
 import { recruitWarriors, getRemainingRecruitmentCapacity, RECRUITMENT_COST } from "../systems/settlements/recruitment";
 import { canConstructOutpost, constructOutpost, upgradeSettlement } from "../systems/settlements/settlements";
 import { canConstructPort, constructPort } from "../systems/ports/port";
@@ -96,6 +97,10 @@ type CommandBase =
   | { type: "endTurn"; playerId: PlayerId }
   /** Diplomacy action (D-058): 3 Silver from a region with your settlement for +1 Christian influence. */
   | { type: "sendEnvoys"; playerId: PlayerId; regionId: RegionId }
+  /** Crusade (D-062): an action in the Christianisation final round, with another clan's support. */
+  | { type: "declareCrusade"; playerId: PlayerId; supporterId: PlayerId }
+  /** Crusade side: the choice after the declaration, joining in the first extra round, or withdrawing. Not an action. */
+  | { type: "crusadeSide"; playerId: PlayerId; side: CrusadeSide }
   /** Christianisation final round (§10): the permanent choice, made before anything else that turn. Not an action. */
   | { type: "chooseReligion"; playerId: PlayerId; religion: "christian" | "pagan" }
   /** Fight one round of the pending battle (dice rolled by the engine). */
@@ -202,6 +207,11 @@ export function applyCommand(
   // D-049: the game ends at once when only one clan remains; that clan wins.
   let next = outcome.state;
 
+  // D-062: Crusade contribution points for captures from the other side.
+  const crusadePoints = scoreCrusadeCaptures(state, next);
+  next = crusadePoints.state;
+  notes.push(...crusadePoints.notes);
+
   // Ragnarök track (D-059): captures and eliminations push it on; a round without captures eases it.
   const settlementsTaken = state.settlements.filter((before) => {
     const after = next.settlements.find((s) => s.id === before.id);
@@ -268,6 +278,23 @@ function applyCommandCore(
 ): CommandResult {
   // The defender's Bonus Card is the only command another clan can give (§9: explicitly permitted).
   if (command.type === "defend") return defendCommand(state, command);
+
+  // Crusade sides are chosen by each clan in turn right after the declaration (§10).
+  if (command.type === "crusadeSide") {
+    try {
+      const next = chooseCrusadeSide(state, command.playerId, command.side);
+      const label = { crusader: "joins the Crusade", opposer: "opposes the Crusade", neutral: "stays neutral" }[command.side];
+      const withdrew = next.crusade?.withdrawn.includes(command.playerId) && !state.crusade?.withdrawn.includes(command.playerId);
+      const summary = withdrew ? "Withdraws from the Crusade and becomes neutral." : `${label[0].toUpperCase()}${label.slice(1)}.`;
+      return { ok: true, state: withHistory(next, command, summary), summary };
+    } catch (error) {
+      return reject(state, (error as Error).message);
+    }
+  }
+  if (state.crusade?.pendingSideChoices.length) {
+    const waiting = state.crusade.pendingSideChoices.map((id) => state.players.find((p) => p.id === id)?.name ?? id).join(", ");
+    return reject(state, `Waiting for ${waiting} to choose a side in the Crusade.`);
+  }
 
   const active = state.players[state.activePlayerIndex];
 
@@ -338,6 +365,26 @@ function applyCommandCore(
       const paid = addResource(state, command.playerId, command.regionId, "silver", -ENVOYS_SILVER_COST);
       const influenced = addInfluence(paid, command.playerId, 1);
       return accept(influenced.state, command, ["Sent envoys to the Christian courts: +1 Christian influence.", ...influenced.notes].join(" "));
+    }
+
+    case "declareCrusade": {
+      try {
+        const before = ragnarokStage(state);
+        const next = declareCrusade(state, command.playerId, command.supporterId);
+        const supporter = state.players.find((p) => p.id === command.supporterId)?.name;
+        const notes = [
+          `Declared a Crusade with the support of ${supporter}. Two more rounds will be played (until Round ${next.crusade!.endRound}). Every other clan now chooses to join, oppose or stay neutral.`,
+          `Ragnarök track +7: now ${next.ragnarok}/18.`,
+        ];
+        if (ragnarokStage(next) !== before) notes.push(`The world darkens: ${RAGNAROK_STAGE_NAMES[ragnarokStage(next)]}.`);
+        if (ragnarokStage(next) === 3) {
+          const { winnerIds } = rankScores(calculateScores(next));
+          return accept({ ...next, gameOver: { reason: "ragnarok", winnerIds, round: next.round } }, command, [...notes, "Ragnarök has come. The world ends."].join(" "));
+        }
+        return accept(next, command, notes.join(" "));
+      } catch (error) {
+        return reject(state, (error as Error).message);
+      }
     }
 
     case "recruit": {
@@ -901,11 +948,15 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
   // Christianisation final round takes its place once triggered (§1.1, §10).
   const endRound = lastRound(next, FINAL_ROUND);
   if (next.round > endRound) {
-    const finished: GameState = { ...next, round: endRound };
+    // D-062: Crusade rewards are scored as endgame VP before final scoring.
+    const rewarded = applyCrusadeRewards({ ...next, round: endRound });
+    roundNotes.push(...rewarded.notes);
+    const finished: GameState = rewarded.state;
     const { winnerIds } = rankScores(calculateScores(finished));
     const names = winnerIds.map((id) => finished.players.find((p) => p.id === id)?.name ?? id).join(" and ");
-    const reason = next.christianisation ? "christianisation" : "round-limit";
-    const summary = `${reason === "christianisation" ? "The final round after Christianisation is over" : `Round ${endRound} is over`}. Final scoring: ${names} ${winnerIds.length > 1 ? "share the victory" : "wins"}.`;
+    const reason = next.crusade ? "crusade" : next.christianisation ? "christianisation" : "round-limit";
+    const opening = reason === "crusade" ? "The Crusade is over" : reason === "christianisation" ? "The final round after Christianisation is over" : `Round ${endRound} is over`;
+    const summary = [`${opening}.`, ...roundNotes, `Final scoring: ${names} ${winnerIds.length > 1 ? "share the victory" : "wins"}.`].join(" ");
     return {
       ok: true,
       state: withHistory({ ...finished, gameOver: { reason, winnerIds, round: endRound } }, command, summary, state.round),
