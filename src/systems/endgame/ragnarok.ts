@@ -67,6 +67,12 @@ export function expeditionProvisionsPerWarrior(state: GameState): number {
   return ragnarokStage(state) >= 2 ? 2 : 1;
 }
 
+/** Provisions to begin an expedition with this many warriors (per warrior; per army in the OPEN-039 experiment). */
+export function expeditionCost(state: GameState, warriors: number): number {
+  if (warriors <= 0) return 0;
+  return state.balanceVariant?.expeditionCostPerArmy ? expeditionProvisionsPerWarrior(state) : warriors * expeditionProvisionsPerWarrior(state);
+}
+
 /** Extra Provisions per recruited warrior while the Omens or Fimbulwinter last. */
 export function recruitmentProvisionsSurcharge(state: GameState): number {
   return ragnarokStage(state) >= 1 ? 1 : 0;

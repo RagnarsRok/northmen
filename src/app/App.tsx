@@ -19,7 +19,7 @@ import {
   mustChooseReligion,
 } from "../systems/endgame/christianisation";
 import { crusadeBlockers, crusadeTotals, sideOf } from "../systems/endgame/crusade";
-import { RAGNAROK_MAX, RAGNAROK_STAGE_NAMES, RAGNAROK_STAGE_THRESHOLDS, expeditionProvisionsPerWarrior, ragnarokLevel, ragnarokStage } from "../systems/endgame/ragnarok";
+import { RAGNAROK_MAX, RAGNAROK_STAGE_NAMES, RAGNAROK_STAGE_THRESHOLDS, expeditionCost, ragnarokLevel, ragnarokStage } from "../systems/endgame/ragnarok";
 
 /** The shared Christian Influence Track (D-058) and, once triggered, the final round (§10). */
 function InfluenceTrack({ state, playerId }: { state: GameState; playerId: string }) {
@@ -900,7 +900,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
             <div className="actions">
               {myArmy && (
                 <button onClick={() => setMarchArmyId(marchArmyId ? null : myArmy.id)}>
-                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${myArmy.warriorCount * expeditionProvisionsPerWarrior(state)} Provisions)`}
+                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${expeditionCost(state, myArmy.warriorCount)} Provisions)`}
                 </button>
               )}
               {settlement?.ownerId === me.id && capacity > 0 && (
@@ -925,12 +925,12 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
               )}
               {myBoat && !crew && myArmy && myArmy.warriorCount <= 5 && (
                 <button onClick={() => setSail({ boatId: myBoat.id, embarkArmyId: myArmy.id, land: true })}>
-                  Sail with {myArmy.warriorCount} warriors ({myArmy.warriorCount * expeditionProvisionsPerWarrior(state)} Provisions)
+                  Sail with {myArmy.warriorCount} warriors ({expeditionCost(state, myArmy.warriorCount)} Provisions)
                 </button>
               )}
               {myBoat && crew && (
                 <button onClick={() => setSail({ boatId: myBoat.id, land: true })}>
-                  Sail with the {crew.warriorCount} aboard ({crew.warriorCount * expeditionProvisionsPerWarrior(state)} Provisions)
+                  Sail with the {crew.warriorCount} aboard ({expeditionCost(state, crew.warriorCount)} Provisions)
                 </button>
               )}
               {myBoat && crew && (

@@ -24,6 +24,11 @@ const out: any[] = [];
 for (let g = 0; g < games; g += 1) {
   const random = rng(seed0 * 1000 + g);
   let state: GameState = createNewGame(names, random, { developerTestMode: process.argv[5] === "rich" });
+  // OPEN-039 experiments, e.g. "A1", "B", "C", "A1+B": A<n> main settlement +n Provisions/round,
+  // B expedition cost per army, C Fish counts as Provisions.
+  const spec = process.argv[6] ?? "";
+  const a = /A(\d+)/.exec(spec);
+  if (spec) state = { ...state, balanceVariant: { mainSettlementProvisions: a ? Number(a[1]) : 0, expeditionCostPerArmy: spec.includes("B"), fishAsProvisions: spec.includes("C") } };
   const counts: Record<string, number> = {};
   let steps = 0;
   let stalled = "";

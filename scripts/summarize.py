@@ -15,4 +15,6 @@ lv=collections.Counter(ch for g in d for s in g['settlements'] for ch in s); pri
 cmds=collections.Counter()
 for g in d: cmds.update(g['counts'])
 print("commands per game",{k:round(v/n,1) for k,v in cmds.most_common()})
+tot=sum(sum(v for k,v in g["counts"].items() if k not in ("endTurn","discardCards","defend","battleRound","withdraw","resolveSettlementEvent","rejected")) for g in d)
+print("gather share of actions",round(cmds["gather"]/max(1,tot)*100),"%")
 print("ms per game",avg([g['ms'] for g in d]))

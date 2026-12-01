@@ -258,10 +258,24 @@ export interface GameState {
   influenceContributed?: Record<PlayerId, number>;
   /** Set once Christianisation has triggered (§10). */
   christianisation?: ChristianisationState | null;
+  /**
+   * Balance experiments for simulations only (OPEN-039). Absent in normal games,
+   * which therefore follow the current rules exactly.
+   */
+  balanceVariant?: BalanceVariant;
   /** The Crusade, once declared (§10, D-062). */
   crusade?: CrusadeState | null;
   /** Who owned each settlement when the current round began ("established" settlements, D-057). */
   settlementOwnersAtRoundStart?: Record<string, PlayerId>;
+}
+
+export interface BalanceVariant {
+  /** Extra Provisions each main settlement produces at the start of every round. */
+  mainSettlementProvisions?: number;
+  /** An expedition costs its per-warrior rate once per army, not per warrior. */
+  expeditionCostPerArmy?: boolean;
+  /** Fish is produced and stored as Provisions. */
+  fishAsProvisions?: boolean;
 }
 
 export type CrusadeSide = "crusader" | "opposer" | "neutral";

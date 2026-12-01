@@ -69,3 +69,30 @@ Founding an Outpost charged the **Village** cost (3 Timber, 1 Iron, 2 Provisions
 - The cause: the code used "the cost of upgrading *from* an Outpost".
 - It now matches the documented placeholder values (`IMPLEMENTATION_STATUS.md`, OPEN-011).
 - One old test had locked in the wrong cost and was corrected.
+
+## 5. Provisions experiments (OPEN-039), 1 December 2026
+
+All runs: 30 games each, 4 clans, the same seeds, the same computer player. The options are simulation-only switches (`GameState.balanceVariant`); normal games are unchanged.
+- **A1 / A2:** each main settlement produces +1 / +2 Provisions per round.
+- **B:** an expedition costs 1 Provision per army instead of per warrior.
+- **C:** Fish counts as Provisions (simulated as Fish being produced as Provisions).
+
+| Variant | Clans reaching 4 actions | Territories per clan | Outposts in play | Gathering share of actions | Winner / last (avg VP) | Ragnarök max |
+|---|---|---|---|---|---|---|
+| Current rules | 0% | 5.8 | 11 | 68% | 14.6 / 6.1 | 1 |
+| A1 | 6% | 6.4 | 40 | 61% | 13.9 / 6.5 | 1 |
+| A2 | 12% | 6.7 | 34 | 61% | 13.8 / 6.5 | 1 |
+| B | 1% | 5.8 | 43 | 68% | 14.4 / 5.9 | 1 |
+| **C** | **39%** | **7.3** | **70** | **54%** | 18.9 / 6.2 | 5 |
+| A1 + C | 41% | 7.7 | 81 | 56% | 18.0 / 6.8 | 4 |
+| B + C | 50% | 7.6 | 76 | 54% | 20.3 / 5.9 | 5 |
+| A1 + B + C | 52% | 7.6 | 82 | 56% | 20.4 / 6.0 | 6 |
+
+**Reading:**
+- **C does most.** Fish is plentiful (35 of the 132 resource slots on the map) but has almost no use (OPEN-034). Counting it as Provisions turns it into the fuel for marching, recruiting and Outposts. It is also the simplest change for the physical game.
+- **B adds a little on top of C** (39% → 50% reaching 4 actions) but does nothing alone.
+- **A has little effect.**
+- **Still unchanged under every variant:** no Christianisation, no Crusade, almost no eliminations. The computer player's lack of long-term goals plays a part (§3, C2). A human playtest is needed before judging the endgame thresholds.
+
+**Recommendation:** adopt C as the rule "Fish may be spent in place of Provisions" (1 for 1), and consider B as a second step.
+- C as a spending rule differs slightly from the simulation: Fish stays Fish, so Market Day can still exchange it.

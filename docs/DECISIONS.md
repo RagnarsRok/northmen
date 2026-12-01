@@ -81,7 +81,7 @@
 | OPEN-036 | ~~Regional control almost automatic at home~~ | Resolved 1 Dec 2026 by D-052 |
 | OPEN-037 | ~~Siege Engineers too strong against developed settlements~~ | Resolved 1 Dec 2026 by D-056 |
 | OPEN-038 | Base settlement defence: with no cards, 3v2 against a Village captures 33% and 4v2 47%, so attacks need about 2 : 1. Confirm in real playtests whether wars stall (links to D-029) | Open (playtest) |
-| OPEN-039 | Provisions scarcity: computer-player simulations show most clans with 0–1 Provisions by Round 5, unable to march, recruit or build; games stay small (about 5–6 territories per clan after 15 rounds). See `docs/BALANCE_REPORT_SIMULATION_2026-12-01.md` | Open (balance) |
+| OPEN-039 | Provisions scarcity: computer-player simulations show most clans with 0–1 Provisions by Round 5, unable to march, recruit or build; games stay small (about 5–6 territories per clan after 15 rounds). See `docs/BALANCE_REPORT_SIMULATION_2026-12-01.md` | Open (balance): experiments run 1 Dec 2026, see report §5; recommendation C "Fish may be spent as Provisions" awaiting decision |
 | OPEN-040 | The 4-action unlock (D-003) is reached by only about 3% of clans in simulations (61% with plentiful resources), because the Outpost cost grows with total development and must be paid in the Outpost's region | Open (balance) |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |

@@ -55,7 +55,7 @@ import { getVoyageEventAdjustment } from "../systems/maritime/voyageCosts";
 import {
   RAGNAROK_STAGE_NAMES,
   RAGNAROK_TRIGGERS,
-  expeditionProvisionsPerWarrior,
+  expeditionCost,
   moveRagnarok,
   oceanClosed,
   portsProduceFish,
@@ -648,7 +648,7 @@ function prepareVoyage(
     if (next === state) return { reason: "The longboat already carries an army." };
   }
   const crew = next.armies.find((a) => a.longboatId === boat.id);
-  return { state: next, boatId: boat.id, cost: (crew?.warriorCount ?? 0) * expeditionProvisionsPerWarrior(state) };
+  return { state: next, boatId: boat.id, cost: expeditionCost(state, (crew?.warriorCount ?? 0)) };
 }
 
 /** Lands the army aboard a longboat. A hostile army or settlement there starts a battle (sea-origin, D-034). */
@@ -973,6 +973,8 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
       ...(portsProduceFish(next) ? calculatePortProduction(next) : []),
       // D-060: Christian clans' Trading Posts and Towns yield +1 Silver.
       ...christianSilverProduction(next),
+      // OPEN-039 experiment: extra Provisions from each main settlement.
+      ...mainSettlementProvisions(next),
     ]);
   }
 
@@ -1019,4 +1021,16 @@ export function getMarchDestinations(state: GameState, armyId: ArmyId, limit: nu
   }
 
   return routes;
+}
+
+/** OPEN-039 experiment (simulations only): extra Provisions from each main settlement each round. */
+function mainSettlementProvisions(state: GameState) {
+  const amount = state.balanceVariant?.mainSettlementProvisions ?? 0;
+  if (!amount) return [];
+  return state.settlements
+    .filter((s) => s.isMainSettlement && !state.players.find((p) => p.id === s.ownerId)?.eliminated)
+    .flatMap((s) => {
+      const regionId = state.territories.find((t) => t.id === s.territoryId)?.regionId;
+      return regionId ? [{ playerId: s.ownerId, regionId, resource: "provisions" as const, amount, source: "primary" as const }] : [];
+    });
 }
