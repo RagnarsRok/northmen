@@ -56,7 +56,12 @@ export interface Player {
   color: string;
 
   religion: ReligionStatus;
+  /** Set when the clan has made its permanent choice in the Christianisation final round. */
+  religionChosen?: boolean;
+  /** Military VP from settlement captures (D-051), kept for the rest of the game. */
   victoryPoints: number;
+  /** Endgame VP kept for final scoring: the Christianisation bonus, later Crusade rewards. */
+  endgameVictoryPoints?: number;
 
   actionCardIds: ActionCardId[];
   objectiveCardIds: ObjectiveCardId[];
@@ -245,11 +250,26 @@ export interface GameState {
   ragnarok?: number;
   /** Whether any settlement changed hands this round (a peaceful round eases Ragnarök). */
   settlementCapturedThisRound?: boolean;
+  /** Shared Christian Influence Track (D-058). Missing in older saves means 0. */
+  christianInfluence?: number;
+  /** Influence each clan has added itself (for the triggering prerequisite). */
+  influenceContributed?: Record<PlayerId, number>;
+  /** Set once Christianisation has triggered (§10). */
+  christianisation?: ChristianisationState | null;
+  /** Who owned each settlement when the current round began ("established" settlements, D-057). */
+  settlementOwnersAtRoundStart?: Record<string, PlayerId>;
+}
+
+export interface ChristianisationState {
+  triggeredBy: PlayerId;
+  triggerRound: number;
+  /** The final round: all clans have 4 actions and choose their religion. */
+  finalRound: number;
 }
 
 export interface GameOver {
   /** "last-clan-standing" (D-049), the end of Round 15 (D-002) or Ragnarök Stage 3 (D-059). */
-  reason: "last-clan-standing" | "round-limit" | "ragnarok";
+  reason: "last-clan-standing" | "round-limit" | "ragnarok" | "christianisation";
   /** More than one when the victory is shared (§11 tie-breakers exhausted). */
   winnerIds: PlayerId[];
   round: number;

@@ -37,6 +37,9 @@ export function getActionAllowance(state: GameState, playerId: PlayerId): number
     throw new Error("Player does not exist.");
   }
 
+  // §10: every clan has 4 actions in the Christianisation final round.
+  if (state.christianisation && state.round >= state.christianisation.finalRound) return UNLOCKED_ACTIONS_PER_TURN;
+
   return player.fourActionsUnlocked || qualifiesForUnlock(state, playerId)
     ? UNLOCKED_ACTIONS_PER_TURN
     : BASE_ACTIONS_PER_TURN;

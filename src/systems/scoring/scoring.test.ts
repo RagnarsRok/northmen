@@ -88,7 +88,7 @@ describe("Final scores (§11, D-051)", () => {
 
   it("breaks a tie on territories first, then settlement development, then Silver", () => {
     const base: FinalScore = {
-      playerId: "x", eliminated: false, territories: 0, settlements: 0, ports: 0, regions: 0, silver: 0, military: 0, objectives: 0, total: 10,
+      playerId: "x", eliminated: false, territories: 0, settlements: 0, ports: 0, regions: 0, silver: 0, military: 0, endgame: 0, objectives: 0, total: 10,
       tiebreak: { territories: 5, completedObjectives: 0, settlementDevelopment: 3, silver: 4 },
     };
     const more = { ...base, playerId: "more", tiebreak: { ...base.tiebreak, territories: 6 } };
@@ -100,7 +100,7 @@ describe("Final scores (§11, D-051)", () => {
 
   it("shares the victory when every tie-breaker is equal", () => {
     const one: FinalScore = {
-      playerId: "one", eliminated: false, territories: 0, settlements: 0, ports: 0, regions: 0, silver: 0, military: 0, objectives: 0, total: 8,
+      playerId: "one", eliminated: false, territories: 0, settlements: 0, ports: 0, regions: 0, silver: 0, military: 0, endgame: 0, objectives: 0, total: 8,
       tiebreak: { territories: 3, completedObjectives: 0, settlementDevelopment: 2, silver: 1 },
     };
     expect(rankScores([one, { ...one, playerId: "two" }]).winnerIds).toEqual(["one", "two"]);
@@ -108,7 +108,7 @@ describe("Final scores (§11, D-051)", () => {
 
   it("never lets an eliminated clan win", () => {
     const alive: FinalScore = {
-      playerId: "alive", eliminated: false, territories: 0, settlements: 0, ports: 0, regions: 0, silver: 0, military: 0, objectives: 0, total: 1,
+      playerId: "alive", eliminated: false, territories: 0, settlements: 0, ports: 0, regions: 0, silver: 0, military: 0, endgame: 0, objectives: 0, total: 1,
       tiebreak: { territories: 1, completedObjectives: 0, settlementDevelopment: 1, silver: 0 },
     };
     const gone = { ...alive, playerId: "gone", eliminated: true, total: 5 };

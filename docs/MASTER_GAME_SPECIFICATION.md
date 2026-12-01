@@ -282,6 +282,11 @@ Ragnarök can occur during Christianisation's final round or Crusade's additiona
 - **Christian lands (D-057):** Ireland, England & Wales, Scotland and Continental Gateway.
 - **Christian influence (D-058):** comes from Send Envoys, settlements in Christian lands, and −1 for captures there.
 - **Religion advantages (D-060):** Christian clans gain Silver from Trading Posts and Towns; pagan clans recruit warriors without Silver.
+- **Christianisation trigger (D-061):**
+  - Threshold: 4 × the number of clans.
+  - The triggering clan must have contributed 3 itself, own a Trading Post or Town, have contact and own an established Christian settlement.
+  - Bonus: 3 VP.
+  - A Crusade can only start in the final round.
 - Full design: `docs/ENDGAME_DRAFT.md`.
 
 ## 11. Victory points
@@ -403,7 +408,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
 ### 1 December 2026 additions
-- §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060). Christianisation thresholds and Crusade details remain open (`docs/ENDGAME_DRAFT.md`).
+- §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060); Christianisation threshold, prerequisites and VP (D-061). Crusade details remain open (`docs/ENDGAME_DRAFT.md`).
 
 **End of Master Game Specification — Version 1.2**
 

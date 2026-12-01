@@ -43,6 +43,8 @@ export interface FinalScore {
   silver: number;
   /** Military VP earned during play (settlement captures), kept on the player. */
   military: number;
+  /** Christianisation bonus and (later) Crusade rewards. */
+  endgame: number;
   /** Objective Cards are not implemented yet. */
   objectives: number;
   total: number;
@@ -99,6 +101,7 @@ export function calculateScores(state: GameState): FinalScore[] {
       regions: regions * VP.perControlledRegion,
       silver,
       military,
+      endgame: player.endgameVictoryPoints ?? 0,
       objectives: 0,
     };
 

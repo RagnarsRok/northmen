@@ -8,7 +8,64 @@ import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
 import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardType, type CardContext } from "../data/cards/bonusCards";
+import {
+  ENVOYS_SILVER_COST,
+  christianInfluence,
+  hasChristianContact,
+  influenceThreshold,
+  lastRound,
+  missingPrerequisites,
+  mustChooseReligion,
+} from "../systems/endgame/christianisation";
 import { RAGNAROK_MAX, RAGNAROK_STAGE_NAMES, RAGNAROK_STAGE_THRESHOLDS, expeditionProvisionsPerWarrior, ragnarokLevel, ragnarokStage } from "../systems/endgame/ragnarok";
+
+/** The shared Christian Influence Track (D-058) and, once triggered, the final round (§10). */
+function InfluenceTrack({ state, playerId }: { state: GameState; playerId: string }) {
+  const level = christianInfluence(state);
+  const threshold = influenceThreshold(state);
+  if (state.christianisation) {
+    const by = state.players.find((p) => p.id === state.christianisation!.triggeredBy)?.name;
+    const final = state.round >= state.christianisation.finalRound;
+    return (
+      <span className="influence triggered" title={`Christianisation triggered by ${by} in Round ${state.christianisation.triggerRound}.`}>
+        ✝ {final ? "Final round" : `Final round is Round ${state.christianisation.finalRound}`}
+      </span>
+    );
+  }
+  const missing = missingPrerequisites(state, playerId);
+  const contributions = state.players
+    .map((p) => `${p.name} ${state.influenceContributed?.[p.id] ?? 0}`)
+    .join(", ");
+  const tip = [
+    `Christian Influence ${level}/${threshold}. When a clan's contribution reaches ${threshold}, Christianisation triggers if that clan qualifies.`,
+    `Contributed: ${contributions}.`,
+    missing.length ? `You still need to: ${missing.join("; ")}.` : "You meet every prerequisite.",
+  ].join("\n");
+  return (
+    <span className="influence" title={tip}>
+      ✝ Influence <b>{level}</b>/{threshold}
+    </span>
+  );
+}
+
+/** Christianisation final round: the permanent choice, made first (§10, D-060). */
+function ReligionChoice({ state, playerId, send }: { state: GameState; playerId: string; send: (command: Command) => void }) {
+  if (!mustChooseReligion(state, playerId)) return null;
+  return (
+    <div className="religion-choice">
+      <h3>The final round: choose your faith</h3>
+      <p>This choice is permanent. Christian and pagan clans may still fight, trade and ally freely.</p>
+      <button onClick={() => send({ type: "chooseReligion", playerId, religion: "christian" })}>
+        <b>✝ Convert to Christianity</b>
+        <span>Trading Posts and Towns yield +1 Silver each round; may declare or join a Crusade.</span>
+      </button>
+      <button onClick={() => send({ type: "chooseReligion", playerId, religion: "pagan" })}>
+        <b>ᛟ Remain true to the old gods</b>
+        <span>Recruit warriors for 1 Provision each, no Silver.</span>
+      </button>
+    </div>
+  );
+}
 
 /** The public Ragnarök track (D-059): 18 steps, stage marks at 6, 12 and 18. */
 function RagnarokTrack({ state }: { state: GameState }) {
@@ -153,6 +210,8 @@ function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: s
         Gather{gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : ragnarokStage(state) > 0 ? ` (${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: nothing to gather)` : " (nothing eligible)"}
       </button>
 
+      <EnvoysButton state={state} playerId={playerId} send={send} regions={settlementRegions} />
+
       {settlementRegions.length >= 2 && (
         <div className="transport">
           <div className="transport-row">
@@ -193,6 +252,36 @@ function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: s
   );
 }
 
+function EnvoysButton({ state, playerId, send, regions }: { state: GameState; playerId: string; send: (command: Command) => void; regions: GameState["regions"] }) {
+  const payable = regions.filter((r) => (r.storage[playerId]?.silver ?? 0) >= ENVOYS_SILVER_COST);
+  const [regionId, setRegionId] = useState("");
+  const chosen = payable.find((r) => r.id === regionId)?.id ?? payable[0]?.id ?? "";
+  const contact = hasChristianContact(state, playerId);
+  if (state.christianisation) return null;
+  const why = !contact
+    ? "Needs a settlement or port in Christian lands"
+    : !payable.length
+      ? `Needs ${ENVOYS_SILVER_COST} Silver in a region with your settlement`
+      : "";
+  return (
+    <div className="envoys">
+      <button
+        className="econ-btn"
+        disabled={Boolean(why)}
+        title={why || "Diplomacy action: +1 Christian influence"}
+        onClick={() => send({ type: "sendEnvoys", playerId, regionId: chosen })}
+      >
+        Send Envoys: {ENVOYS_SILVER_COST} Silver → +1 influence{why ? ` (${why.toLowerCase()})` : ""}
+      </button>
+      {!why && payable.length > 1 && (
+        <select value={chosen} onChange={(e) => setRegionId(e.target.value)}>
+          {payable.map((r) => <option key={r.id} value={r.id}>Pay from {r.name}</option>)}
+        </select>
+      )}
+    </div>
+  );
+}
+
 function ScoreTable({ state }: { state: GameState }) {
   const { ranked } = rankScores(calculateScores(state));
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? id;
@@ -200,13 +289,13 @@ function ScoreTable({ state }: { state: GameState }) {
   return (
     <table className="scores">
       <thead>
-        <tr><th>Clan</th><th>Terr.</th><th>Settl.</th><th>Ports</th><th>Regions</th><th>Silver</th><th>Captures</th><th>Total</th></tr>
+        <tr><th>Clan</th><th>Terr.</th><th>Settl.</th><th>Ports</th><th>Regions</th><th>Silver</th><th>Captures</th><th>Endgame</th><th>Total</th></tr>
       </thead>
       <tbody>
         {ranked.map((s) => (
           <tr key={s.playerId} className={s.eliminated ? "eliminated" : ""}>
             <td><i style={{ background: colorOf(s.playerId) }} /> {nameOf(s.playerId)}{s.eliminated ? " (eliminated)" : ""}</td>
-            <td>{s.territories}</td><td>{s.settlements}</td><td>{s.ports}</td><td>{s.regions}</td><td>{s.silver}</td><td>{s.military}</td>
+            <td>{s.territories}</td><td>{s.settlements}</td><td>{s.ports}</td><td>{s.regions}</td><td>{s.silver}</td><td>{s.military}</td><td>{s.endgame}</td>
             <td><b>{s.total}</b></td>
           </tr>
         ))}
@@ -456,12 +545,13 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
       <header className="topbar">
         <div className="brand">NORTHMEN</div>
         <div className="turn">
-          <span className="round">Round {state.round} / {FINAL_ROUND}</span>
+          <span className="round">Round {state.round} / {lastRound(state, FINAL_ROUND)}</span>
           <span className="clan" style={{ borderColor: me.color }}>
             <i style={{ background: me.color }} /> {me.name}
           </span>
           <span>Actions <b>{state.remainingActions}</b> / {state.turnActionAllowance ?? 2}</span>
           <span>Bonus Cards <b>{me.actionCardIds.length}</b></span>
+          <InfluenceTrack state={state} playerId={me.id} />
           <RagnarokTrack state={state} />
         </div>
         <div className="top-actions">
@@ -500,12 +590,17 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
           return (
             <div key={p.id} className={`clan-row${p.id === me.id ? " active" : ""}${p.eliminated ? " eliminated" : ""}`}>
               <i style={{ background: p.color }} />
-              <span className="clan-name">{p.name}</span>
+              <span className="clan-name">
+                {p.name}
+                {p.religionChosen && <span className="faith" title={p.religion === "christian" ? "Christian" : "Pagan"}>{p.religion === "christian" ? " ✝" : " ᛟ"}</span>}
+              </span>
               <span className="stats">{p.eliminated ? "Eliminated" : `${owned} terr · ${settlements} sett · ${warriors} warr${p.fourActionsUnlocked ? " · 4 act" : ""}`}</span>
               <span className="vp" title="Victory points if the game ended now">{liveScores.get(p.id) ?? 0} VP</span>
             </div>
           );
         })}
+
+        <ReligionChoice state={state} playerId={me.id} send={send} />
 
         <h3>{me.name}'s stores</h3>
         {myRegions.length === 0 && <p className="muted">No resources.</p>}
@@ -595,6 +690,8 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
                 ? "The last clan standing. Every rival has been eliminated."
                 : state.gameOver.reason === "ragnarok"
                   ? "Ragnarök has come and the world ends. Final scoring as it stands."
+                  : state.gameOver.reason === "christianisation"
+                    ? "The faith has come to the north. Final scoring after the last round."
                   : `Final scoring after Round ${FINAL_ROUND}.`}
             </p>
             <ScoreTable state={state} />
@@ -614,6 +711,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
           <span><i className="lg coastal" /> coastal</span>
           <span><i className="lg ocean" /> open ocean</span>
           <span>■ port site</span>
+          <span><i className="lg christian" /> Christian land</span>
           {sail && <span className="hint">Choose a coast (up to 5 links; dashed = ocean crossing; red = landing attack) · <label><input type="checkbox" checked={sail.land} onChange={(e) => setSail({ ...sail, land: e.target.checked })} /> land on arrival</label> · <a onClick={() => setSail(null)}>cancel</a></span>}
           {marchArmyId && <span className="hint">Choose a highlighted territory (up to 3 away; red = attack) · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
         </div>

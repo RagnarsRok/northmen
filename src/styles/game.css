@@ -169,3 +169,17 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .ragnarok.stage-2 .ragnarok-label{color:#9fc3e6}
 .ragnarok.stage-2 .ragnarok-steps i.on{background:#7aa7d4}
 .ragnarok.stage-3 .ragnarok-label{color:#e0645a}
+.influence{font-size:12px;color:var(--muted);cursor:help;white-space:nowrap}
+.influence b{color:#eee8d9}
+.influence.triggered{color:var(--gold);font-weight:600}
+.religion-choice{border:1px solid var(--gold);background:#2a2414;border-radius:8px;padding:10px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.religion-choice h3{margin:0;color:var(--gold)}
+.religion-choice p{margin:0;font-size:12px;color:var(--muted)}
+.religion-choice button{display:flex;flex-direction:column;gap:2px;text-align:left;background:#14263a;color:#eee8d9;border:1px solid #3c5164;border-radius:6px;padding:8px;cursor:pointer;font:inherit;font-size:12px}
+.religion-choice button:hover{border-color:var(--gold)}
+.religion-choice button span{color:var(--muted);font-size:11px}
+.faith{color:var(--gold)}
+.envoys{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.envoys select{background:#0b1926;color:#eee8d9;border:1px solid #3c5164;border-radius:4px;font:inherit;font-size:12px;padding:4px}
+.christian-ring{fill:none;stroke:#d8c38a;stroke-width:1;stroke-dasharray:2 2;opacity:.7;pointer-events:none}
+.lg.christian{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px dashed #d8c38a;vertical-align:middle}

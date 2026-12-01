@@ -1,5 +1,6 @@
 import type { GameState, TerritoryId } from "../engine/types";
 import { LAYOUT_05_POSITIONS } from "../data/map/layout05Positions";
+import { CHRISTIAN_REGION_IDS } from "../systems/endgame/christianisation";
 
 /**
  * Prototype map view: territories as labelled nodes at approximate
@@ -83,8 +84,9 @@ export function MapView({ state, selectedId, destinations, attackTargets, oceanT
             transform={`translate(${x} ${y})`}
             onClick={() => onSelect(t.id)}
           >
-            <title>{t.name}</title>
+            <title>{CHRISTIAN_REGION_IDS.has(t.regionId) ? `${t.name} · Christian land` : t.name}</title>
             <circle r={11} className="hit" />
+            {CHRISTIAN_REGION_IDS.has(t.regionId) && <circle r={10.5} className="christian-ring" />}
             {destinations.has(t.id) && <circle r={14} className={attackTargets?.has(t.id) ? "dest-ring attack" : oceanTargets?.has(t.id) ? "dest-ring ocean" : "dest-ring"} />}
             {state.pendingBattle?.territoryId === t.id && <circle r={16} className="battle-ring" />}
             {occupier && <circle r={12} className="occupation-ring" style={{ stroke: colorOf.get(occupier) }} />}

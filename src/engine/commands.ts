@@ -15,7 +15,18 @@ import {
   resolveMilitaryCombat,
   type MilitaryExpedition,
 } from "../systems/armies/militaryExpeditions";
-import { completeAction, discardPlayerActionCards, endPlayerTurn } from "../systems/turns/turns";
+import { completeAction, discardPlayerActionCards, endPlayerTurn, startPlayerTurn } from "../systems/turns/turns";
+import {
+  ENVOYS_SILVER_COST,
+  addInfluence,
+  christianSilverProduction,
+  endOfRoundInfluence,
+  hasChristianContact,
+  isChristianTerritory,
+  lastRound,
+  mustChooseReligion,
+  paganRecruitCost,
+} from "../systems/endgame/christianisation";
 import { recruitWarriors, getRemainingRecruitmentCapacity, RECRUITMENT_COST } from "../systems/settlements/recruitment";
 import { canConstructOutpost, constructOutpost, upgradeSettlement } from "../systems/settlements/settlements";
 import { canConstructPort, constructPort } from "../systems/ports/port";
@@ -83,6 +94,10 @@ type CommandBase =
   /** Land the army aboard an anchored or docked longboat (may start a battle). */
   | { type: "land"; playerId: PlayerId; longboatId: string }
   | { type: "endTurn"; playerId: PlayerId }
+  /** Diplomacy action (D-058): 3 Silver from a region with your settlement for +1 Christian influence. */
+  | { type: "sendEnvoys"; playerId: PlayerId; regionId: RegionId }
+  /** Christianisation final round (§10): the permanent choice, made before anything else that turn. Not an action. */
+  | { type: "chooseReligion"; playerId: PlayerId; religion: "christian" | "pagan" }
   /** Fight one round of the pending battle (dice rolled by the engine). */
   | { type: "battleRound"; playerId: PlayerId }
   /** Attacker withdraws between rounds (D-033 exception, D-034). */
@@ -194,6 +209,15 @@ export function applyCommand(
   }).length;
   let ragnarokMove = settlementsTaken * RAGNAROK_TRIGGERS.settlementCaptured + outcome.eliminated.length * RAGNAROK_TRIGGERS.clanEliminated;
   if (settlementsTaken) next = { ...next, settlementCapturedThisRound: true };
+  // D-058: sacking a settlement in Christian lands sets the faith back.
+  const sackedInChristianLands = state.settlements.filter((before) => {
+    const after = next.settlements.find((s) => s.id === before.id);
+    return after && after.ownerId === command.playerId && before.ownerId !== command.playerId && isChristianTerritory(state, before.territoryId);
+  }).length;
+  if (sackedInChristianLands) {
+    next = addInfluence(next, command.playerId, -sackedInChristianLands).state;
+    notes.push(`Christian influence −${sackedInChristianLands}: a settlement in Christian lands was sacked.`);
+  }
   if (next.round > state.round && !next.gameOver) {
     if (!state.settlementCapturedThisRound) ragnarokMove += RAGNAROK_TRIGGERS.peacefulRound;
     next = { ...next, settlementCapturedThisRound: false };
@@ -276,6 +300,20 @@ function applyCommandCore(
     return reject(state, "Discard down to 7 Bonus Cards first.");
   }
 
+  if (command.type === "chooseReligion") {
+    if (!mustChooseReligion(state, command.playerId)) return reject(state, "There is no religious choice to make now.");
+    const next: GameState = {
+      ...state,
+      players: state.players.map((p) => (p.id === command.playerId ? { ...p, religion: command.religion, religionChosen: true } : p)),
+    };
+    const summary = command.religion === "christian" ? "Converted to Christianity." : "Remains true to the old gods.";
+    return { ok: true, state: withHistory(next, command, summary), summary };
+  }
+
+  if (mustChooseReligion(state, command.playerId)) {
+    return reject(state, "Choose to convert or remain pagan before doing anything else this turn.");
+  }
+
   if (command.type === "endTurn") {
     return endTurn(state, command, random);
   }
@@ -285,6 +323,23 @@ function applyCommandCore(
   }
 
   switch (command.type) {
+    case "sendEnvoys": {
+      if (!hasChristianContact(state, command.playerId)) {
+        return reject(state, "Envoys need contact with a Christian power: a settlement or port in Ireland, England & Wales, Scotland or the Continental Gateway.");
+      }
+      const region = state.regions.find((r) => r.id === command.regionId);
+      const hasSettlement = state.settlements.some(
+        (s) => s.ownerId === command.playerId && state.territories.find((t) => t.id === s.territoryId)?.regionId === command.regionId,
+      );
+      if (!region || !hasSettlement) return reject(state, "Pay for envoys from a region where you have a settlement.");
+      if ((region.storage[command.playerId]?.silver ?? 0) < ENVOYS_SILVER_COST) {
+        return reject(state, `Envoys cost ${ENVOYS_SILVER_COST} Silver from that region.`);
+      }
+      const paid = addResource(state, command.playerId, command.regionId, "silver", -ENVOYS_SILVER_COST);
+      const influenced = addInfluence(paid, command.playerId, 1);
+      return accept(influenced.state, command, ["Sent envoys to the Christian courts: +1 Christian influence.", ...influenced.notes].join(" "));
+    }
+
     case "recruit": {
       const settlement = state.settlements.find((s) => s.id === command.settlementId);
       if (!settlement || settlement.ownerId !== command.playerId) return reject(state, "You can only recruit at your own settlement.");
@@ -293,10 +348,11 @@ function applyCommandCore(
       if (command.count > capacity) return reject(state, `This settlement can recruit at most ${capacity} more warrior(s) this turn.`);
       const after = recruitWarriors(state, command.playerId, settlement.id, command.count, nextId(state, "army"), {
         extraCapacity,
-        costPerWarrior: kind === "mercenaries" ? { provisions: 0, silver: 2 } : undefined,
+        // Mercenaries (a card) overrides the pagan recruiting advantage (D-060).
+        costPerWarrior: kind === "mercenaries" ? { provisions: 0, silver: 2 } : paganRecruitCost(state, command.playerId),
       });
       if (after === state) {
-        const base = kind === "mercenaries" ? { provisions: 0, silver: 2 } : RECRUITMENT_COST;
+        const base = kind === "mercenaries" ? { provisions: 0, silver: 2 } : paganRecruitCost(state, command.playerId) ?? RECRUITMENT_COST;
         const provisions = base.provisions + recruitmentProvisionsSurcharge(state);
         return reject(state, `Not enough resources: each warrior costs ${provisions} Provisions and ${base.silver} Silver here (placeholder${recruitmentProvisionsSurcharge(state) ? ", including the Ragnarök surcharge" : ""}).`);
       }
@@ -831,15 +887,28 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
     return { ok: true, state: next, summary: "Discard down to 7 Bonus Cards to finish the turn." };
   }
 
-  // D-002: after Round 15 the game ends with final scoring (§11).
-  if (next.round > FINAL_ROUND) {
-    const finished: GameState = { ...next, round: FINAL_ROUND };
+  // D-058: influence from settlements in Christian lands for the round just ended,
+  // which can trigger Christianisation (the new round is then the final round).
+  const roundNotes: string[] = [];
+  if (next.round > state.round) {
+    const influence = endOfRoundInfluence(next, state.round);
+    next = influence.state;
+    roundNotes.push(...influence.notes);
+    if (next.christianisation && next.round >= next.christianisation.finalRound) next = startPlayerTurn(next);
+  }
+
+  // D-002: after Round 15 the game ends with final scoring (§11); the
+  // Christianisation final round takes its place once triggered (§1.1, §10).
+  const endRound = lastRound(next, FINAL_ROUND);
+  if (next.round > endRound) {
+    const finished: GameState = { ...next, round: endRound };
     const { winnerIds } = rankScores(calculateScores(finished));
     const names = winnerIds.map((id) => finished.players.find((p) => p.id === id)?.name ?? id).join(" and ");
-    const summary = `Round ${FINAL_ROUND} is over. Final scoring: ${names} ${winnerIds.length > 1 ? "share the victory" : "wins"}.`;
+    const reason = next.christianisation ? "christianisation" : "round-limit";
+    const summary = `${reason === "christianisation" ? "The final round after Christianisation is over" : `Round ${endRound} is over`}. Final scoring: ${names} ${winnerIds.length > 1 ? "share the victory" : "wins"}.`;
     return {
       ok: true,
-      state: withHistory({ ...finished, gameOver: { reason: "round-limit", winnerIds, round: FINAL_ROUND } }, command, summary, state.round),
+      state: withHistory({ ...finished, gameOver: { reason, winnerIds, round: endRound } }, command, summary, state.round),
       summary,
     };
   }
@@ -848,13 +917,22 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
   // the start of each new round, before the first clan acts.
   if (next.round > state.round) {
     // Fimbulwinter (Ragnarök Stage 2): ports produce no Fish.
-    next = applyProduction(next, [...calculatePrimaryProduction(next), ...(portsProduceFish(next) ? calculatePortProduction(next) : [])]);
+    next = applyProduction(next, [
+      ...calculatePrimaryProduction(next),
+      ...(portsProduceFish(next) ? calculatePortProduction(next) : []),
+      // D-060: Christian clans' Trading Posts and Towns yield +1 Silver.
+      ...christianSilverProduction(next),
+    ]);
   }
 
   const incoming = next.players[next.activePlayerIndex];
   next = resolveOccupations(next, incoming.id);
 
-  return { ok: true, state: withHistory(next, command, "Ended turn.", state.round), summary: "Ended turn." };
+  let ended = withHistory(next, command, "Ended turn.", state.round);
+  for (const note of roundNotes) {
+    ended = { ...ended, history: [...(ended.history ?? []), { round: next.round, playerId: command.playerId, commandType: "consequence", summary: note }] };
+  }
+  return { ok: true, state: ended, summary: ["Ended turn.", ...roundNotes].join(" ") };
 }
 
 /**

@@ -2,7 +2,8 @@
 
 **Status:** Partly approved 1 December 2026. All numbers are provisional.
 - **Approved for playtesting:** §1 Christian lands (D-057); §2 influence sources (D-058); §2 religion advantages (D-060); §4 Ragnarök (D-059, now built).
-- **Still a recommendation:** §0 sequence; §2 threshold, prerequisites and the 3 VP bonus; §3 Crusade details.
+- **Also approved and built:** §0 sequence; §2 threshold, prerequisites and the 3 VP bonus (D-061).
+- **Still a recommendation:** §3 Crusade details.
 **Source of confirmed rules:** Master Game Specification v1.2, §1.1, §10, §11 and §12; D-005.
 
 The specification fixes the *shape* of the three endgames but not the mechanics a game engine or a rulebook needs. The specification leaves these gaps:
