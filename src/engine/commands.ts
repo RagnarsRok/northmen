@@ -627,7 +627,7 @@ function battleCommand(state: GameState, command: Command, random: () => number,
     attackerBonus: kind === "battle-fury" ? 1 : 0,
     attackerDiceDelta: (kind === "berserkers" ? 1 : 0) - (battle.ambush && battle.rounds.length === 0 ? 1 : 0),
     defenderBonus: battle.defenderShieldWall ? 1 : 0,
-    settlementBonusOverride: battle.siegeEngineers ? 0 : undefined,
+    settlementBonusReduction: battle.siegeEngineers ? 1 : undefined,
   };
 
   const attackerRolls = rollDice(attackerDiceCount(attacker.warriorCount, modifiers), random);

@@ -234,12 +234,31 @@ describe("Battle cards", () => {
     expect(result.state.pendingBattle!.rounds[0].attackerRolls).toHaveLength(4);
   });
 
-  it("B07 Siege Engineers: the settlement rolls without its defence bonus", () => {
+  it("B07 Siege Engineers: an Outpost's +1 defence bonus drops to 0 (D-056)", () => {
     const { state, me } = battle();
     const result = run(give(state, me, "B07-1"), { type: "battleRound", playerId: me, cardId: "B07-1" }, dice(LOW));
     const round = result.state.pendingBattle!.rounds[0];
     expect(round.settlementTotal).toBe(round.settlementRoll);
     expect(result.state.pendingBattle!.siegeEngineers).toBe(true);
+  });
+
+  it("B07 Siege Engineers: a Town defends at +2 instead of +3, for the whole battle (D-056)", () => {
+    const { state, me } = battle();
+    const town = {
+      ...state,
+      settlements: state.settlements.map((s) => (s.id === "enemy" ? { ...s, level: "town" as const } : s)),
+      // A large army so the battle lasts two rounds even with low rolls.
+      armies: state.armies.map((a) => (a.ownerId === me && a.territoryId === "sogn" ? { ...a, warriorCount: 12 } : a)),
+    };
+    const plain = run(town, { type: "battleRound", playerId: me }, dice(LOW));
+    const plainRound = plain.state.pendingBattle!.rounds[0];
+    expect(plainRound.settlementTotal).toBe(plainRound.settlementRoll! + 3);
+    const first = run(give(town, me, "B07-1"), { type: "battleRound", playerId: me, cardId: "B07-1" }, dice(LOW));
+    const r1 = first.state.pendingBattle!.rounds[0];
+    expect(r1.settlementTotal).toBe(r1.settlementRoll! + 2);
+    const second = run(first.state, { type: "battleRound", playerId: me }, dice(LOW));
+    const r2 = second.state.pendingBattle!.rounds[1];
+    expect(r2.settlementTotal).toBe(r2.settlementRoll! + 2);
   });
 
   it("B08 Plunder: capturing the Outpost takes up to 3 Silver from the defender", () => {

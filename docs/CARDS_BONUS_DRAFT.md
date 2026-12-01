@@ -20,7 +20,7 @@
 | **Battle** (attacker, own turn) |||||
 | B05 | Battle Fury | Battle round | **+1** to your highest die this round. | 3 |
 | B06 | Berserkers | Battle round | Roll **one extra die** this round, up to 4 (exception to D-014). | 2 |
-| B07 | Siege Engineers | Battle against a settlement | The settlement's defence bonus is **0** for this whole battle. | 2 |
+| B07 | Siege Engineers | Battle against a settlement | The settlement's defence bonus is **1 lower** (minimum 0) for this whole battle (D-056; was "0"). | 2 |
 | B08 | Plunder | Capturing a settlement | Take up to **3 Silver** from the defender's stores in that region. | 2 |
 | **Building** |||||
 | B09 | Master Builders | Build Outpost or Upgrade | Costs **1 less of each resource** (minimum 0). | 3 |

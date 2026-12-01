@@ -24,8 +24,8 @@ export interface CombatModifiers {
   defenderBonus?: number;
   /** Change to the attacker's dice count this round: +1 Berserkers (up to 4), -1 Ambush (at least 1). */
   attackerDiceDelta?: number;
-  /** Replaces the settlement's defence bonus (Siege Engineers: 0). */
-  settlementBonusOverride?: number;
+  /** Lowers the settlement's defence bonus, never below 0 (Siege Engineers: 1, OPEN-037 resolved by D-056). */
+  settlementBonusReduction?: number;
 }
 
 /** Number of attacker dice for a round, including card modifiers. */
@@ -127,7 +127,7 @@ export function resolveCombatRound(input: CombatRoundInput): CombatRoundResult {
     // The settlement is an additional defender. It compares against the
     // highest attacker die and can cause at most one extra casualty.
     const highestAttackerRoll = attackers[0];
-    const settlementBonus = mods.settlementBonusOverride ?? SETTLEMENT_DEFENCE[input.settlementLevel];
+    const settlementBonus = Math.max(0, SETTLEMENT_DEFENCE[input.settlementLevel] - (mods.settlementBonusReduction ?? 0));
     const modifiedSettlementRoll =
       input.settlementRoll + settlementBonus + (defenderBonusOnSettlement ? mods.defenderBonus ?? 0 : 0);
     settlementComparison = compare(highestAttackerRoll, modifiedSettlementRoll);

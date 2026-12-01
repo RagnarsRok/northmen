@@ -79,6 +79,8 @@
 | OPEN-032 | Sea interactions not yet playable: attacking a longboat anchored on a hostile coast (M-007), boarding empty or neutral boats (M-008), capturing a docked boat by occupying the port (M-010), coastal raids, and Voyage Events with choices | Open (implementation) |
 | OPEN-035 | ~~Final scoring: eliminated clans and victory~~ | Resolved 1 Dec 2026 by D-053 |
 | OPEN-036 | ~~Regional control almost automatic at home~~ | Resolved 1 Dec 2026 by D-052 |
+| OPEN-037 | ~~Siege Engineers too strong against developed settlements~~ | Resolved 1 Dec 2026 by D-056 |
+| OPEN-038 | Base settlement defence: with no cards, 3v2 against a Village captures 33% and 4v2 47%, so attacks need about 2 : 1. Confirm in real playtests whether wars stall (links to D-029) | Open (playtest) |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition. Provisional: 2 VP per region controlled at final scoring (D-051) | Provisional |
@@ -177,6 +179,7 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 | D-053 | Eliminated clans are shown in final scoring but cannot win | Confirmed (1 Dec 2026) |
 | D-054 | Bonus Cards (1 Dec 2026): actions are always chosen freely from the action list; Bonus Cards are optional enhancements played with a matching action (§9). Each clan draws exactly 1 Bonus Card at the end of its turn. Building the 2nd Outpost gives 2 extra actions only, no cards. "Action Cards" in older documents and in the code mean these Bonus Cards | Confirmed (1 Dec 2026) |
 | D-055 | Bonus Card catalogue (`docs/CARDS_BONUS_DRAFT.md`): 19 card types, 47 cards, approved for playtesting. Timing: a card is chosen when the matching action is taken; battle cards are chosen before each roll; the defender may play Shield Wall (before any roll) and Ambush (before the first roll). Effect values remain provisional pending playtests | Provisional (approved for playtesting 1 Dec 2026) |
+| D-056 | Siege Engineers (B07): the settlement's defence bonus is 1 lower (minimum 0) for the rest of the battle, replacing "bonus 0". A Town defends as a Trading Post and a Trading Post as a Village; an Outpost or Village drops from +1 to 0. Resolves OPEN-037 | Provisional (approved for playtesting 1 Dec 2026) |
 | D-041 | ~~At the end of every turn, a clan draws as many cards as its action allowance (2 or 4)~~. Unused actions expire (still in force) | Card draw superseded 1 Dec 2026 by D-054 |
 | D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
 | D-045 | ~~On the turn the 2nd Outpost is built, the clan draws 2 cards immediately and 4 at the end of that turn~~ | Superseded 1 Dec 2026 by D-054 |
