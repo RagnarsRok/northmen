@@ -58,6 +58,9 @@ function InfluenceTrack({ state, playerId }: { state: GameState; playerId: strin
   );
 }
 
+/** D-063: Fish may pay for Provisions, so costs say so. */
+const provisionLabel = (n: number) => `${n} Provision${n === 1 ? "" : "s"} or Fish`;
+
 const SIDE_LABEL = { crusader: "Crusader", opposer: "Opposes", neutral: "Neutral" } as const;
 
 /** Crusade (D-062): declaring with a supporter, choosing sides, joining, withdrawing and the running score. */
@@ -900,7 +903,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
             <div className="actions">
               {myArmy && (
                 <button onClick={() => setMarchArmyId(marchArmyId ? null : myArmy.id)}>
-                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${expeditionCost(state, myArmy.warriorCount)} Provisions)`}
+                  {marchArmyId ? "Cancel march" : `March ${myArmy.warriorCount} warriors (${provisionLabel(expeditionCost(state, myArmy.warriorCount))})`}
                 </button>
               )}
               {settlement?.ownerId === me.id && capacity > 0 && (
@@ -925,12 +928,12 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
               )}
               {myBoat && !crew && myArmy && myArmy.warriorCount <= 5 && (
                 <button onClick={() => setSail({ boatId: myBoat.id, embarkArmyId: myArmy.id, land: true })}>
-                  Sail with {myArmy.warriorCount} warriors ({expeditionCost(state, myArmy.warriorCount)} Provisions)
+                  Sail with {myArmy.warriorCount} warriors ({provisionLabel(expeditionCost(state, myArmy.warriorCount))})
                 </button>
               )}
               {myBoat && crew && (
                 <button onClick={() => setSail({ boatId: myBoat.id, land: true })}>
-                  Sail with the {crew.warriorCount} aboard ({expeditionCost(state, crew.warriorCount)} Provisions)
+                  Sail with the {crew.warriorCount} aboard ({provisionLabel(expeditionCost(state, crew.warriorCount))})
                 </button>
               )}
               {myBoat && crew && (

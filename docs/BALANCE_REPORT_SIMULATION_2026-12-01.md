@@ -96,3 +96,20 @@ All runs: 30 games each, 4 clans, the same seeds, the same computer player. The 
 
 **Recommendation:** adopt C as the rule "Fish may be spent in place of Provisions" (1 for 1), and consider B as a second step.
 - C as a spending rule differs slightly from the simulation: Fish stays Fish, so Market Day can still exchange it.
+
+**Decision (1 December 2026):** you approved C and B.
+- They are now rules D-063 (Fish may pay for Provisions) and D-064 (1 Provision per army per expedition).
+- Option A remains only as a simulation switch.
+
+| New rules, 30 games (25 for 5 clans) | 3 clans | 4 clans | 5 clans |
+|---|---|---|---|
+| Clans reaching 4 actions | 44% | 40% | 36% |
+| Territories per clan | 8.6 | 7.6 | 6.0 |
+| Gathering share of actions | 59% | 54% | 54% |
+| Winner / last (avg VP) | 19.2 / 7.6 | 19.4 / 5.9 | 20.3 / 2.4 |
+| Eliminations per game | 0 | 0 | 0.5 |
+| Ragnarök max | 2 | 5 | 7 |
+
+**New watch items:**
+- With 5 clans the map gets crowded: the first eliminations appear, and the last-placed clan averages only 2.4 VP.
+- **Supply Train (Bonus Card)** now saves only 1 Provision per expedition, since the cost is per army. It is much weaker and may need a new effect.

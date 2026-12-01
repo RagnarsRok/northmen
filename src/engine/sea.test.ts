@@ -64,7 +64,7 @@ describe("Longboats and sea movement", () => {
     expect(applyCommand(state, { type: "buildLongboat", playerId: me, portId: "rogaland-port" }).ok).toBe(false);
   });
 
-  it("embarks an army and sails along the coast, paying 1 Provision per warrior once", () => {
+  it("embarks an army and sails along the coast, paying 1 Provision for the army (D-064)", () => {
     const { state, me, boatId } = withBoat();
     const before = provisions(state, me);
     const result = applyCommand(state, { type: "sail", playerId: me, longboatId: boatId, destinationId: "more", embarkArmyId: "crew" });
@@ -72,7 +72,7 @@ describe("Longboats and sea movement", () => {
     expect(result.ok).toBe(true);
     expect(result.state.longboats[0]).toMatchObject({ territoryId: "more", location: "anchored" });
     expect(result.state.armies[0]).toMatchObject({ territoryId: "more", longboatId: boatId });
-    expect(provisions(result.state, me)).toBe(before - 3);
+    expect(provisions(result.state, me)).toBe(before - 1);
   });
 
   it("can end the turn anchored at a coast whose terrain is not Coastal (Møre is Mountains)", () => {
@@ -119,8 +119,8 @@ describe("Longboats and sea movement", () => {
     expect(result.ok, result.ok ? "" : result.reason).toBe(true);
     expect(result.state.longboats[0].territoryId).toBe("mercia");
     expect(result.state.armies[0].territoryId).toBe("mercia");
-    // Crew 3 + placeholder base surcharge 2 (placeholder events adjust by 0).
-    expect(provisions(result.state, me)).toBe(before - 5);
+    // Crew army 1 (D-064) + placeholder base surcharge 2 (placeholder events adjust by 0).
+    expect(provisions(result.state, me)).toBe(before - 3);
     expect(result.state.voyageEventDiscard).toHaveLength(1);
   });
 
@@ -135,9 +135,9 @@ describe("Longboats and sea movement", () => {
     const { state, me, boatId } = withBoat();
     const poor: GameState = {
       ...state,
-      regions: state.regions.map((r) => (r.id === "western-southern-norway" ? { ...r, storage: { ...r.storage, [me]: { ...r.storage[me], provisions: 9 } } } : r)),
+      regions: state.regions.map((r) => (r.id === "western-southern-norway" ? { ...r, storage: { ...r.storage, [me]: { ...r.storage[me], provisions: 7, fish: 0 } } } : r)),
     };
-    // Needs crew 3 + base 2 + maximum event +5 = 10.
+    // Needs crew army 1 (D-064) + base 2 + maximum event +5 = 8; Fish would count too (D-063).
     const result = applyCommand(poor, { type: "oceanVoyage", playerId: me, longboatId: boatId, destinationId: "mercia", embarkArmyId: "crew" });
 
     expect(result.ok).toBe(false);

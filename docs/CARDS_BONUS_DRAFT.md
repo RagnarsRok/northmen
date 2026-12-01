@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | **Movement** |||||
 | B01 | Forced March | March | The army may move up to **4** territories instead of 3 (exception to D-048). | 3 |
-| B02 | Supply Train | March or Sail | This expedition costs **no Provisions**. | 3 |
+| B02 | Supply Train | March or Sail | This expedition costs **no Provisions**. ⚠ Saves only 1 Provision since D-064 (1 per army); effect to review. | 3 |
 | B03 | Fair Winds | Sail | The longboat may follow up to **7** coastal links instead of 5 (exception to D-048). | 3 |
 | B04 | Skilled Navigator | Ocean crossing | Draw **2** Voyage Events, choose which one applies, discard the other. | 2 |
 | **Battle** (attacker, own turn) |||||

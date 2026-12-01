@@ -272,10 +272,6 @@ export interface GameState {
 export interface BalanceVariant {
   /** Extra Provisions each main settlement produces at the start of every round. */
   mainSettlementProvisions?: number;
-  /** An expedition costs its per-warrior rate once per army, not per warrior. */
-  expeditionCostPerArmy?: boolean;
-  /** Fish is produced and stored as Provisions. */
-  fishAsProvisions?: boolean;
 }
 
 export type CrusadeSide = "crusader" | "opposer" | "neutral";

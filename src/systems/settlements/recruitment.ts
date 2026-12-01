@@ -5,6 +5,7 @@ import type {
   SettlementLevel,
 } from "../../engine/types";
 import { recruitmentProvisionsSurcharge } from "../endgame/ragnarok";
+import { availableProvisions, spendProvisions } from "../resources/provisions";
 
 // Provisional recruitment capacities.
 // These values can be adjusted during balancing.
@@ -122,7 +123,7 @@ export function recruitWarriors(
     perWarrior.silver * warriorCount;
 
   if (
-    inventory.provisions < totalProvisions ||
+    availableProvisions(inventory) < totalProvisions ||
     inventory.silver < totalSilver
   ) {
     return state;
@@ -162,9 +163,7 @@ export function recruitWarriors(
             storage: {
               ...item.storage,
               [playerId]: {
-                ...inventory,
-                provisions:
-                  inventory.provisions - totalProvisions,
+                ...(spendProvisions(inventory, totalProvisions) ?? inventory),
                 silver: inventory.silver - totalSilver,
               },
             },

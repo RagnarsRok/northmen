@@ -1,5 +1,6 @@
 import type { ArmyId, GameState, PlayerId, TerritoryId } from "../../engine/types";
 import { expeditionCost } from "../endgame/ragnarok";
+import { availableProvisions, spendProvisions } from "../resources/provisions";
 
 
 /** D-037: 1 Provision per warrior per Military Expedition, paid at departure (provisional value). */
@@ -39,10 +40,12 @@ export function startLandExpedition(state: GameState, playerId: PlayerId, armyId
   const warriors = selected.reduce((n, a) => n + a.warriorCount, 0);
   // Supply Train (Bonus Card) makes the expedition free.
   // Fimbulwinter (Ragnarök Stage 2) doubles the cost per warrior.
-  const cost = options.free ? 0 : expeditionCost(state, warriors);
+  // D-064: 1 Provision per army taking part (2 in Fimbulwinter).
+  const cost = options.free ? 0 : selected.reduce((n, a) => n + expeditionCost(state, a.warriorCount), 0);
   const { region, pool } = getRegionalPool(state, playerId, selected[0].territoryId);
-  if (pool.provisions < cost) throw new Error(`Not enough Provisions to begin this expedition (needs ${cost}).`);
-  const nextPool = { ...pool, provisions: pool.provisions - cost };
+  // D-063: Fish may be spent in place of Provisions.
+  if (availableProvisions(pool) < cost) throw new Error(`Not enough Provisions (or Fish) to begin this expedition (needs ${cost}).`);
+  const nextPool = spendProvisions(pool, cost) ?? pool;
   const nextRegion = { ...region, storage: { ...region.storage, [playerId]: nextPool } };
   const nextState = { ...state, regions: state.regions.map(r => r.id === region.id ? nextRegion : r) };
   return { state: nextState, expedition: { id: expeditionId, playerId, paidWarriors: warriors, provisionsPaid: cost, groups: selected.map(a => ({ armyId: a.id, territoryId: a.territoryId, active: true, stepsTaken: 0 })) } };

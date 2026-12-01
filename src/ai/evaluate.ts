@@ -80,8 +80,8 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
     const tiered = (amount: number, high: number, cap: number) => Math.min(amount, cap) * high + Math.max(0, amount - cap) * WEIGHTS.resource;
     value += tiered(inv.timber, saving ? WEIGHTS.buildingResource : WEIGHTS.resource * 1.5, 6) * f;
     value += tiered(inv.iron, WEIGHTS.resource * 1.5, 4) * f;
-    value += tiered(inv.provisions, WEIGHTS.provisions, 8) * f;
-    value += inv.fish * WEIGHTS.resource * 0.5 * f;
+    // D-063: Fish pays for Provisions, so both count together.
+    value += tiered(inv.provisions + inv.fish, WEIGHTS.provisions, 8) * f;
     value += inv.silver * WEIGHTS.silverExtra * f;
   }
 

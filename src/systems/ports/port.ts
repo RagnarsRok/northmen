@@ -7,6 +7,7 @@ import type {
   ResourceType,
 } from "../../engine/types";
 import { captureDockedLongboatByPortOccupation } from "../longboats/longboats";
+import { canPay, payCost } from "../resources/provisions";
 
 const RESOURCE_TYPES: ResourceType[] = ["timber", "iron", "provisions", "fish", "silver"];
 
@@ -156,7 +157,8 @@ export function canConstructPort(
 
   const cost = getPortConstructionCost(state, playerId, territoryId, options);
 
-  return RESOURCE_TYPES.every((resource) => inventory[resource] >= cost[resource]);
+  // D-063: Fish may be spent in place of Provisions.
+  return canPay(inventory, cost);
 }
 
 /**
@@ -203,11 +205,7 @@ export function constructPort(
   }
 
   const cost = getPortConstructionCost(state, playerId, territoryId, options);
-  const remaining = { ...inventory };
-
-  for (const resource of RESOURCE_TYPES) {
-    remaining[resource] -= cost[resource];
-  }
+  const remaining = payCost(inventory, cost) ?? inventory;
 
   return {
     ...state,

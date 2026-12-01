@@ -7,6 +7,7 @@ import { unloadArmyFromLongboat } from "../longboats/longboats";
 import { beginOceanVoyage, moveLongboatAlongCoast } from "../maritime/maritimeMovement";
 import { LAND_MOVEMENT_LIMIT, type LandExpedition } from "./landMovement";
 import { expeditionCost } from "../endgame/ragnarok";
+import { availableProvisions, spendProvisions } from "../resources/provisions";
 
 
 export interface MilitaryGroup {
@@ -50,12 +51,12 @@ export function startMilitaryExpedition(state: GameState, playerId: PlayerId, ar
   }
   for (const [regionId, cost] of costs) {
     const region = state.regions.find((item) => item.id === regionId)!;
-    if (!region.storage[playerId] || region.storage[playerId].provisions < cost) throw new Error(`Not enough Provisions in region ${region.name} to begin this expedition.`);
+    if (!region.storage[playerId] || availableProvisions(region.storage[playerId]) < cost) throw new Error(`Not enough Provisions in region ${region.name} to begin this expedition.`);
   }
   const nextRegions = state.regions.map((region) => {
     const cost = costs.get(region.id) ?? 0;
     if (!cost) return region;
-    return { ...region, storage: { ...region.storage, [playerId]: { ...region.storage[playerId], provisions: region.storage[playerId].provisions - cost } } };
+    return { ...region, storage: { ...region.storage, [playerId]: spendProvisions(region.storage[playerId], cost) ?? region.storage[playerId] } };
   });
   const provisionsPaid = [...costs.values()].reduce((sum, cost) => sum + cost, 0);
   return { state: { ...state, regions: nextRegions }, expedition: { id: expeditionId, playerId, provisionsPaid, groups: selected.map((army) => ({ armyId: army.id, entryTerritoryId: army.territoryId, active: true })) } };
@@ -124,8 +125,8 @@ export function disembarkIntoMilitaryExpedition(state: GameState, playerId: Play
   const region = regionForTerritory(state, boat.territoryId);
   const cost = expeditionCost(state, army.warriorCount);
   const inventory = region.storage[playerId];
-  if (!inventory || inventory.provisions < cost) throw new Error("Not enough Provisions to disembark and begin this expedition.");
-  const paidState = { ...state, regions: state.regions.map((item) => item.id === region.id ? { ...item, storage: { ...item.storage, [playerId]: { ...inventory, provisions: inventory.provisions - cost } } } : item) };
+  if (!inventory || availableProvisions(inventory) < cost) throw new Error("Not enough Provisions to disembark and begin this expedition.");
+  const paidState = { ...state, regions: state.regions.map((item) => item.id === region.id ? { ...item, storage: { ...item.storage, [playerId]: spendProvisions(inventory, cost) ?? inventory } } : item) };
   const unloadedState = unloadArmyFromLongboat(paidState, playerId, longboatId);
   return { state: unloadedState, expedition: { id: expeditionId, playerId, provisionsPaid: cost, groups: [{ armyId: army.id, entryTerritoryId: boat.territoryId, active: true, seaEntryLongboatId: longboatId }] } };
 }

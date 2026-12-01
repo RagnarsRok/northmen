@@ -2,6 +2,7 @@ import type { GameState, LongboatId, PlayerId, TerritoryId, VoyageEventCard, Voy
 import { calculateActualVoyageProvisions, calculateMaximumVoyageProvisions } from "./voyageCosts";
 import { discardVoyageEventCards, resolveVoyageEventChoice } from "./voyageEvents";
 import { destroyLongboat } from "../longboats/longboats";
+import { availableProvisions, spendProvisions } from "../resources/provisions";
 
 /** D-048: a longboat may follow at most 5 coastal links in one move. Open-ocean crossings are one connection per action. */
 export const COASTAL_MOVEMENT_LIMIT = 5;
@@ -77,14 +78,14 @@ export function moveLongboatAlongCoast(
   if (!army && normalArmyProvisionsCost !== 0) return state;
 
   const { region, inventory } = getPlayerInventory(state, playerId, boat.territoryId);
-  if (!region || !inventory || inventory.provisions < normalArmyProvisionsCost) return state;
+  if (!region || !inventory || availableProvisions(inventory) < normalArmyProvisionsCost) return state;
   const destinationPort = state.ports.find((port) => port.territoryId === destinationTerritoryId && port.ownerId === playerId);
 
   return {
     ...state,
     regions: state.regions.map((item) => item.id === region.id ? {
       ...item,
-      storage: { ...item.storage, [playerId]: { ...inventory, provisions: inventory.provisions - normalArmyProvisionsCost } },
+      storage: { ...item.storage, [playerId]: spendProvisions(inventory, normalArmyProvisionsCost) ?? inventory },
     } : item),
     longboats: state.longboats.map((item) => item.id === longboatId ? {
       ...item,
@@ -114,7 +115,7 @@ export function canCommitOceanVoyage(
   try {
     const maximumRequired = calculateMaximumVoyageProvisions(normalArmyProvisionsCost, baseSurcharges);
     const { inventory } = getPlayerInventory(state, playerId, boat.territoryId);
-    return Boolean(inventory && inventory.provisions >= maximumRequired);
+    return Boolean(inventory && availableProvisions(inventory) >= maximumRequired);
   } catch {
     return false;
   }
@@ -150,7 +151,7 @@ export function beginOceanVoyage(
     ...state,
     regions: state.regions.map((item) => item.id === region.id ? {
       ...item,
-      storage: { ...item.storage, [playerId]: { ...inventory, provisions: inventory.provisions - normalArmyProvisionsCost } },
+      storage: { ...item.storage, [playerId]: spendProvisions(inventory, normalArmyProvisionsCost) ?? inventory },
     } : item),
     pendingOceanVoyage: {
       playerId,
@@ -189,13 +190,13 @@ export function resolvePendingOceanVoyage(
   });
   const surchargePaid = calculateActualVoyageProvisions(0, pending.baseSurcharges, surchargeCards);
   const { region, inventory } = getPlayerInventory(state, pending.playerId, pending.originTerritoryId);
-  if (!region || !inventory || inventory.provisions < surchargePaid) return null;
+  if (!region || !inventory || availableProvisions(inventory) < surchargePaid) return null;
 
   const cardsDiscardedState = discardVoyageEventCards(state, eventCards);
   const shipwreck = effects.some((effect) => effect.type === "shipwreck");
   const paidRegions = cardsDiscardedState.regions.map((item) => item.id === region.id ? {
     ...item,
-    storage: { ...item.storage, [pending.playerId]: { ...inventory, provisions: inventory.provisions - surchargePaid } },
+    storage: { ...item.storage, [pending.playerId]: spendProvisions(inventory, surchargePaid) ?? inventory },
   } : item);
   if (shipwreck) {
     const wreckState: GameState = { ...cardsDiscardedState, regions: paidRegions, pendingOceanVoyage: null };

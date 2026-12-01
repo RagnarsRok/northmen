@@ -21,12 +21,7 @@ export function applyProduction(
     storage: { ...region.storage },
   }));
 
-  // OPEN-039 experiment: Fish is produced as Provisions.
-  const results = state.balanceVariant?.fishAsProvisions
-    ? productionResults.map((r) => (r.resource === "fish" ? { ...r, resource: "provisions" as const } : r))
-    : productionResults;
-
-  for (const result of results) {
+  for (const result of productionResults) {
     const region = updatedRegions.find(
       (item) => item.id === result.regionId
     );

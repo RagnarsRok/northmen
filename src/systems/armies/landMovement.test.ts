@@ -16,10 +16,10 @@ function fixture() {
 }
 
 describe("land expeditions", () => {
-  it("charges one Provision per warrior once at departure", () => {
+  it("charges one Provision per army once at departure (D-064)", () => {
     const result = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");
-    expect(result.expedition.provisionsPaid).toBe(4);
-    expect(result.state.regions[0].storage["player-1"].provisions).toBe(6);
+    expect(result.expedition.provisionsPaid).toBe(1);
+    expect(result.state.regions[0].storage["player-1"].provisions).toBe(9);
   });
   it("moves along connected land links and can travel multiple territories", () => {
     const started = startLandExpedition(fixture(), "player-1", ["a1"], "exp1");

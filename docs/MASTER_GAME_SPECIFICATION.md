@@ -128,7 +128,7 @@ One Resource Transportation action transfers any quantity between one origin and
 ## 6. Movement, logistics and maritime system
 
 ### Land movement
-One Military Expedition action lets an army move **at most 3 territories** along connected land links (D-048, 29 November 2026). Armies may stop partway and split; a split group keeps the territories already moved toward its limit. Provisions are paid before departure and depend on army size, not distance: 1 Provision per warrior (D-037, provisional value). Stationary warriors consume none.
+One Military Expedition action lets an army move **at most 3 territories** along connected land links (D-048, 29 November 2026). Armies may stop partway and split; a split group keeps the territories already moved toward its limit. Provisions are paid before departure and depend neither on distance nor on army size: 1 Provision per army taking part (D-064, provisional; replaces 1 per warrior, D-037). Fish may be spent in place of Provisions (D-063). Stationary warriors consume none.
 
 ### Passage
 Passage through another clan's territory may require permission. The owner may allow or deny it; passage is free. If denied, the army must route around or force passage through military confrontation. Passing through does not establish control. Settlement territories require permission. Allies have unrestricted passage through allied territories, including settlements.
@@ -413,6 +413,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
 ### 1 December 2026 additions
+- §4, §6: Fish may be spent in place of Provisions (D-063); an expedition costs 1 Provision per army (D-064, replaces D-037).
 - §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060); Christianisation threshold, prerequisites and VP (D-061); Crusade (D-062).
 
 **End of Master Game Specification — Version 1.2**

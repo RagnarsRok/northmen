@@ -17,6 +17,7 @@ import { ENVOYS_SILVER_COST, hasChristianContact, mustChooseReligion } from "../
 import { crusadeBlockers, warriorsOnMap } from "../systems/endgame/crusade";
 import { VP } from "../systems/scoring/scoring";
 import { battleOdds } from "./battleOdds";
+import { expeditionCost } from "../systems/endgame/ragnarok";
 import { enemyReach, evaluate, futureFactor, WEIGHTS } from "./evaluate";
 
 /** Minimum gain over ending the turn before the bot spends an action. */
@@ -180,7 +181,7 @@ function scoreAttack(after: GameState, playerId: PlayerId): number {
     (VP.perTerritory + (settlement ? VP.settlement[settlement.level] : 0)) * WEIGHTS.rivalShare * (enemy ? 1 : 0);
   const winLoss = Math.min(attackers - 1, odds.attackerLosses) * WEIGHTS.warrior * f;
   const loseLoss = attackers * WEIGHTS.warrior * f;
-  const provisionsPaid = attackers * WEIGHTS.resource * f;
+  const provisionsPaid = expeditionCost(after, attackers) * WEIGHTS.provisions * f;
   return odds.pWin * (gain - winLoss) - (1 - odds.pWin) * loseLoss - provisionsPaid;
 }
 

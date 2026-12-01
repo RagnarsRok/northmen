@@ -5,6 +5,7 @@ import type {
   PlayerId,
   SettlementLevel,
 } from "../../engine/types";
+import { payCost } from "../resources/provisions";
 
 /** Reduces every resource of a cost by `discount`, never below 0. */
 function discountCost(cost: SettlementCost, discount: number): SettlementCost {
@@ -242,13 +243,9 @@ if (!rawCost) {
 
   const inventory = region.storage[playerId];
 
-  if (
-    !inventory ||
-    inventory.timber < cost.timber ||
-    inventory.iron < cost.iron ||
-    inventory.provisions < cost.provisions ||
-    inventory.silver < cost.silver
-  ) {
+  // D-063: Fish may be spent in place of Provisions.
+  const paid = inventory ? payCost(inventory, cost) : null;
+  if (!inventory || !paid) {
     return state;
   }
 
@@ -260,13 +257,7 @@ if (!rawCost) {
             ...item,
             storage: {
               ...item.storage,
-              [playerId]: {
-                timber: inventory.timber - cost.timber,
-                iron: inventory.iron - cost.iron,
-                provisions: inventory.provisions - cost.provisions,
-                fish: inventory.fish,
-                silver: inventory.silver - cost.silver,
-              },
+              [playerId]: paid,
             },
           }
         : item
@@ -353,13 +344,9 @@ export function upgradeSettlement(
 
   const inventory = region.storage[playerId];
 
-  if (
-    !inventory ||
-    inventory.timber < cost.timber ||
-    inventory.iron < cost.iron ||
-    inventory.provisions < cost.provisions ||
-    inventory.silver < cost.silver
-  ) {
+  // D-063: Fish may be spent in place of Provisions.
+  const paid = inventory ? payCost(inventory, cost) : null;
+  if (!inventory || !paid) {
     return state;
   }
 
@@ -371,13 +358,7 @@ export function upgradeSettlement(
             ...item,
             storage: {
               ...item.storage,
-              [playerId]: {
-                ...inventory,
-                timber: inventory.timber - cost.timber,
-                iron: inventory.iron - cost.iron,
-                provisions: inventory.provisions - cost.provisions,
-                silver: inventory.silver - cost.silver,
-              },
+              [playerId]: paid,
             },
           }
         : item

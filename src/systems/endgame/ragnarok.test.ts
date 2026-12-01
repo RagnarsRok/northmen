@@ -126,11 +126,11 @@ describe("Ragnarök stage effects", () => {
     expect(after.regions.find((r) => r.id === "western-southern-norway")!.storage[me].provisions).toBe(before - 2);
   });
 
-  it("Fimbulwinter: expeditions cost 2 Provisions per warrior", () => {
+  it("Fimbulwinter: expeditions cost 2 Provisions per army", () => {
     const { state, me } = world(12);
     expect(ragnarokStage(state)).toBe(2);
     const started = startLandExpedition(state, me, ["army"], "x");
-    expect(started.expedition.provisionsPaid).toBe(12);
+    expect(started.expedition.provisionsPaid).toBe(2);
   });
 
   it("Fimbulwinter: the open ocean is closed and ports produce no Fish", () => {

@@ -62,15 +62,18 @@ export function moveRagnarok(state: GameState, amount: number): { state: GameSta
   return { state: next, from, to: stageForLevel(level) };
 }
 
-/** Provisions each warrior costs to begin an expedition (land or sea). */
-export function expeditionProvisionsPerWarrior(state: GameState): number {
+/** Provisions an army costs to begin an expedition (land or sea): 1, or 2 in Fimbulwinter. */
+export function expeditionProvisionsPerArmy(state: GameState): number {
   return ragnarokStage(state) >= 2 ? 2 : 1;
 }
 
-/** Provisions to begin an expedition with this many warriors (per warrior; per army in the OPEN-039 experiment). */
+/**
+ * Provisions to begin an expedition with one army (D-064, approved for
+ * playtesting 1 December 2026): 1 per army, whatever its size; 2 in Fimbulwinter.
+ * Replaces 1 per warrior (D-037).
+ */
 export function expeditionCost(state: GameState, warriors: number): number {
-  if (warriors <= 0) return 0;
-  return state.balanceVariant?.expeditionCostPerArmy ? expeditionProvisionsPerWarrior(state) : warriors * expeditionProvisionsPerWarrior(state);
+  return warriors > 0 ? expeditionProvisionsPerArmy(state) : 0;
 }
 
 /** Extra Provisions per recruited warrior while the Omens or Fimbulwinter last. */

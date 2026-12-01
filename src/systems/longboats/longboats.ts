@@ -4,6 +4,7 @@ import type {
   LongboatId,
   PlayerId,
 } from "../../engine/types";
+import { availableProvisions, spendProvisions } from "../resources/provisions";
 
 export const LONGBOAT_CONSTRUCTION_COST = {
   timber: 3,
@@ -45,7 +46,7 @@ function hasConstructionResources(
     inventory &&
     inventory.timber >= cost.timber &&
     inventory.iron >= cost.iron &&
-    inventory.provisions >= cost.provisions &&
+    availableProvisions(inventory) >= cost.provisions &&
     inventory.silver >= cost.silver,
   );
 }
@@ -87,10 +88,9 @@ export function constructLongboat(
       storage: {
         ...item.storage,
         [playerId]: {
-          ...inventory,
+          ...(spendProvisions(inventory, cost.provisions) ?? inventory),
           timber: inventory.timber - cost.timber,
           iron: inventory.iron - cost.iron,
-          provisions: inventory.provisions - cost.provisions,
           silver: inventory.silver - cost.silver,
         },
       },
