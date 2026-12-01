@@ -174,6 +174,12 @@ export function calculateSettlementUpgradeCost(
   };
 }
 
+/** Cost of founding a new Outpost: the Outpost base cost × total development (OPEN-011 values). */
+export function calculateOutpostCost(totalDevelopment: number): SettlementCost {
+  const multiplier = Math.max(1, totalDevelopment);
+  return { timber: 2 * multiplier, iron: 0, provisions: 1 * multiplier, silver: 0 };
+}
+
 /**
  * Constructs a new Outpost.
  *
@@ -218,8 +224,10 @@ export function constructOutpost(
     return state;
   }
 
-  const rawCost = calculateSettlementUpgradeCost(
-    "outpost",
+  // Building an Outpost costs the Outpost cost (2 Timber, 1 Provision) × total
+  // development. (Fixed 1 Dec 2026: this previously charged the Village cost,
+  // the cost of upgrading *from* an Outpost.)
+  const rawCost = calculateOutpostCost(
     calculateTotalSettlementDevelopment(
       state.settlements
         .filter((settlement) => settlement.ownerId === playerId)

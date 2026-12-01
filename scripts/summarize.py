@@ -1,0 +1,18 @@
+# Summarises the JSON from scripts/simulate.ts. Usage: ... | python3 scripts/summarize.py
+import json,sys,collections
+d=json.load(sys.stdin)
+n=len(d)
+c=collections.Counter(g['reason'] for g in d)
+print("games",n,"reasons",dict(c))
+avg=lambda xs: round(sum(xs)/max(1,len(xs)),2)
+print("end round",avg([g['round'] for g in d]),"ragnarok final",avg([g['ragnarok'] for g in d]),"max",max(g['ragnarok'] for g in d))
+print("christianised",sum(1 for g in d if g['christianisedRound']),"rounds",[g['christianisedRound'] for g in d if g['christianisedRound']],"influence avg",avg([g['influence'] for g in d]))
+print("crusades",sum(g["crusade"] for g in d),"eliminations avg",avg([g["eliminated"] for g in d]),"clans with 4 actions",round(sum(g.get("unlocked",0) for g in d)/sum(len(g["scores"]) for g in d)*100),"%")
+print("winner score avg",avg([g['scores'][0] for g in d]),"2nd",avg([g['scores'][1] for g in d]),"last",avg([g['scores'][-1] for g in d]))
+seats=collections.Counter(s for g in d for s in g['winnerSeat']); print("wins by seat",dict(sorted(seats.items())))
+print("territories avg",avg([t for g in d for t in g['territories']]),"warriors avg",avg([w for g in d for w in g['warriors']]))
+lv=collections.Counter(ch for g in d for s in g['settlements'] for ch in s); print("settlement levels",dict(lv))
+cmds=collections.Counter()
+for g in d: cmds.update(g['counts'])
+print("commands per game",{k:round(v/n,1) for k,v in cmds.most_common()})
+print("ms per game",avg([g['ms'] for g in d]))

@@ -194,3 +194,8 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .crusade-table{width:100%;border-collapse:collapse}
 .crusade-table td{padding:2px 4px;border-bottom:1px solid #2c3b49}
 .crusade-table tr.eliminated td{opacity:.4;text-decoration:line-through}
+.name-row{display:flex;gap:8px;align-items:center}
+.name-row .name-input{flex:1}
+.bot-wait{border:1px dashed var(--gold);border-radius:8px;padding:10px;margin-top:8px;font-size:12px;display:flex;flex-direction:column;gap:8px}
+.bot-wait p{margin:0}
+.computer-turn{font-size:11px;color:var(--gold);letter-spacing:.04em}

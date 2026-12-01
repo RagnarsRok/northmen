@@ -60,6 +60,8 @@ export interface Player {
   religionChosen?: boolean;
   /** Military VP from settlement captures (D-051), kept for the rest of the game. */
   victoryPoints: number;
+  /** Played by the computer (src/ai); saved with the game. */
+  isComputer?: boolean;
   /** Endgame VP kept for final scoring: the Christianisation bonus, later Crusade rewards. */
   endgameVictoryPoints?: number;
 

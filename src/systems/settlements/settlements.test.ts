@@ -202,8 +202,9 @@ describe("settlement upgrade costs", () => {
     const inventory =
       updatedState.regions[0].storage["player-1"];
 
-    expect(inventory.timber).toBe(2);
-    expect(inventory.provisions).toBe(3);
+    // Outpost cost 2 Timber, 1 Provision × total development (here 0 → ×1).
+    expect(inventory.timber).toBe(3);
+    expect(inventory.provisions).toBe(4);
   });
 
   it("unlocks 4 actions immediately when the 2nd Outpost is built", () => {

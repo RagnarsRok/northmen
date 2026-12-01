@@ -8,6 +8,7 @@ import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
 import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardType, type CardContext } from "../data/cards/bonusCards";
+import { nextComputerCommand } from "../ai/bot";
 import {
   ENVOYS_SILVER_COST,
   christianInfluence,
@@ -225,6 +226,8 @@ function SetupScreen({ storage, onStart }: { storage: StorageLike | null; onStar
   const [names, setNames] = useState(["Ragnar", "Astrid", "Bjørn", "Sigrid", "Ivar"]);
   const [count, setCount] = useState(3);
   const [devMode, setDevMode] = useState(false);
+  /** First clan human, the rest computer by default (solo play); click to switch. */
+  const [computer, setComputer] = useState([false, true, true, true, true]);
 
   return (
     <main className="shell">
@@ -244,18 +247,28 @@ function SetupScreen({ storage, onStart }: { storage: StorageLike | null; onStar
           ))}
         </div>
         {names.slice(0, count).map((name, i) => (
-          <input
-            key={i}
-            className="name-input"
-            value={name}
-            onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
-          />
+          <div key={i} className="name-row">
+            <input
+              className="name-input"
+              value={name}
+              onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
+            />
+            <button className={`chip${computer[i] ? " active" : ""}`} onClick={() => setComputer(computer.map((c, j) => (j === i ? !c : c)))}>
+              {computer[i] ? "Computer" : "Human"}
+            </button>
+          </div>
         ))}
         <label className="dev-toggle">
           <input type="checkbox" checked={devMode} onChange={(e) => setDevMode(e.target.checked)} />
           Developer test mode: 20 of every resource at start (for playtesting, not a rule)
         </label>
-        <button className="primary" onClick={() => onStart(createNewGame(names.slice(0, count).map((n, i) => n.trim() || `Clan ${i + 1}`), Math.random, { developerTestMode: devMode }))}>
+        <button
+          className="primary"
+          onClick={() => {
+            const game = createNewGame(names.slice(0, count).map((n, i) => n.trim() || `Clan ${i + 1}`), Math.random, { developerTestMode: devMode });
+            onStart({ ...game, players: game.players.map((p, i) => ({ ...p, isComputer: computer[i] })) });
+          }}
+        >
           Begin the saga
         </button>
         {saves.length > 0 && (
@@ -272,7 +285,7 @@ function SetupScreen({ storage, onStart }: { storage: StorageLike | null; onStar
           </div>
         )}
         {!storage && <p className="note">Saving is unavailable in this browser.</p>}
-        <p className="note">Hot-seat play on one screen. Starting resources, warriors and costs are placeholders.</p>
+        <p className="note">Human clans share one screen (hot-seat); computer clans play themselves. Starting resources, warriors and costs are placeholders.</p>
       </section>
     </main>
   );
@@ -567,7 +580,44 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
     [state, marchArmyId, armedKind],
   );
 
+  const isComputer = (id: string) => Boolean(state.players.find((p) => p.id === id)?.isComputer);
+  const botCommand = useMemo(() => nextComputerCommand(state, isComputer), [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A human defender facing a computer attacker gets the chance to play Shield Wall or Ambush first.
+  const [defenderPassed, setDefenderPassed] = useState("");
+  const battleKey = state.pendingBattle ? `${state.pendingBattle.territoryId}-${state.pendingBattle.rounds.length}` : "";
+  const humanDefenderMayPlay = Boolean(
+    state.pendingBattle &&
+      state.pendingBattle.stage === "fighting" &&
+      !isComputer(state.pendingBattle.defenderId) &&
+      defenderPassed !== battleKey &&
+      (state.players.find((p) => p.id === state.pendingBattle!.defenderId)?.actionCardIds ?? []).some((id) => {
+        const kind = cardType(id)?.kind;
+        return (kind === "shield-wall" && !state.pendingBattle!.defenderShieldWall) || (kind === "ambush" && state.pendingBattle!.rounds.length === 0 && !state.pendingBattle!.ambush);
+      }),
+  );
+  const botWaiting = Boolean(botCommand && botCommand.type === "battleRound" && humanDefenderMayPlay);
+
+  // Computer clans act on their own, one command at a time, so the human can follow.
+  useEffect(() => {
+    if (!botCommand || botWaiting || state.gameOver) return;
+    const timer = setTimeout(() => {
+      const actor = state.players.find((p) => p.id === botCommand.playerId)?.name ?? "";
+      let result = applyCommand(state, botCommand);
+      if (!result.ok) {
+        // A rejected choice must never stall the game: the computer ends its turn instead.
+        const active = state.players[state.activePlayerIndex];
+        result = applyCommand(state, active.isComputer && !state.pendingBattle ? { type: "endTurn", playerId: active.id } : { type: "withdraw", playerId: active.id });
+        if (!result.ok) return;
+      }
+      setState(result.state);
+      setMessage({ ok: true, text: `${actor} (computer): ${result.summary}` });
+    }, botCommand.type === "endTurn" ? 700 : 450);
+    return () => clearTimeout(timer);
+  }, [botCommand, botWaiting, state]);
+
   function send(command: Command) {
+    // While a computer clan is acting, the human's controls are paused (except defence cards and side choices).
+    if (botCommand && !botWaiting && command.type !== "defend" && command.type !== "crusadeSide") return;
     // A readied card is played with the next action it fits (§9); battle and defence cards are chosen in the battle panel.
     const fits = armedCard && !("cardId" in command && command.cardId) && cardType(armedCard)?.contexts.includes(command.type as CardContext);
     const toSend = fits ? ({ ...command, cardId: armedCard } as Command) : command;
@@ -645,13 +695,14 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
           <span className="clan" style={{ borderColor: me.color }}>
             <i style={{ background: me.color }} /> {me.name}
           </span>
+          {me.isComputer && !state.gameOver && <span className="computer-turn">computer playing…</span>}
           <span>Actions <b>{state.remainingActions}</b> / {state.turnActionAllowance ?? 2}</span>
           <span>Bonus Cards <b>{me.actionCardIds.length}</b></span>
           <InfluenceTrack state={state} playerId={me.id} />
           <RagnarokTrack state={state} />
         </div>
         <div className="top-actions">
-          <button className="primary" disabled={Boolean(battle) || Boolean(state.gameOver)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
+          <button className="primary" disabled={Boolean(battle) || Boolean(state.gameOver) || Boolean(me.isComputer)} onClick={() => { send({ type: "endTurn", playerId: me.id }); setSelectedId(null); }}>
             End turn
           </button>
           {storage && (
@@ -688,6 +739,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
               <i style={{ background: p.color }} />
               <span className="clan-name">
                 {p.name}
+                {p.isComputer && <span className="muted small"> (AI)</span>}
                 {p.religionChosen && <span className="faith" title={p.religion === "christian" ? "Christian" : "Pagan"}>{p.religion === "christian" ? " ✝" : " ᛟ"}</span>}
               </span>
               <span className="stats">{p.eliminated ? "Eliminated" : `${owned} terr · ${settlements} sett · ${warriors} warr${p.fourActionsUnlocked ? " · 4 act" : ""}`}</span>
@@ -819,6 +871,12 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
 
       <aside className="right">
         {battle && <BattlePanel state={state} send={send} />}
+        {botWaiting && (
+          <div className="bot-wait">
+            <p>{state.players.find((p) => p.id === state.pendingBattle!.defenderId)?.name}, you are being attacked. Play a defence card above, or let the attack proceed.</p>
+            <button className="primary" onClick={() => setDefenderPassed(battleKey)}>Let the attack proceed</button>
+          </div>
+        )}
         {!battle && !territory && <p className="muted">Select a territory on the map.</p>}
         {!battle && territory && region && (
           <>
