@@ -53,20 +53,20 @@ const HIGH = 0.99;
 const LOW = 0;
 
 describe("Bonus Card deck (D-055)", () => {
-  it("has 19 card types and 45 cards with unique ids (Swift Carts withdrawn, D-065)", () => {
+  it("has 19 card types and 47 cards with unique ids", () => {
     const deck = createBonusCardDeck();
     expect(BONUS_CARD_TYPES).toHaveLength(19);
-    expect(deck).toHaveLength(45);
-    expect(new Set(deck.map((c) => c.id)).size).toBe(45);
+    expect(deck).toHaveLength(47);
+    expect(new Set(deck.map((c) => c.id)).size).toBe(47);
   });
 
   it("is shuffled into every new game, and a clan draws one card at the end of its turn", () => {
     const state = createNewGame(["A", "B", "C"]);
-    expect(state.actionDeck).toHaveLength(45);
+    expect(state.actionDeck).toHaveLength(47);
     const me = state.players[state.activePlayerIndex].id;
     const after = run(state, { type: "endTurn", playerId: me }).state;
     expect(after.players.find((p) => p.id === me)!.actionCardIds).toHaveLength(1);
-    expect(after.actionDeck).toHaveLength(44);
+    expect(after.actionDeck).toHaveLength(46);
   });
 });
 
@@ -190,8 +190,15 @@ describe("Building, recruitment and economy cards", () => {
     expect(store(result.state, me, "denmark-skane").silver).toBe(12);
   });
 
-  it("B17 Swift Carts is out of the deck until it gets a new effect (D-065)", () => {
-    expect(createBonusCardDeck().some((c) => c.id.startsWith("B17"))).toBe(false);
+  it("B17 Envoy Train: Send Envoys adds 2 Christian influence instead of 1 (D-067)", () => {
+    const { state, me } = world(["jutland", "frisia"]);
+    // Frisia lies in Christian lands; an Outpost there gives contact.
+    const withContact: GameState = { ...state, settlements: [...state.settlements, { id: "frisia", ownerId: me, territoryId: "frisia", level: "outpost", isMainSettlement: false }] };
+    expect(run(withContact, { type: "sendEnvoys", playerId: me }).state.christianInfluence).toBe(1);
+    const played = run(give(withContact, me, "B17-1"), { type: "sendEnvoys", playerId: me, cardId: "B17-1" });
+    expect(played.ok).toBe(true);
+    expect(played.state.christianInfluence).toBe(2);
+    expect(createBonusCardDeck().filter((c) => c.id.startsWith("B17"))).toHaveLength(2);
   });
 });
 

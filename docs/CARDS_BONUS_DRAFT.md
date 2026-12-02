@@ -8,7 +8,7 @@
 
 **Rules these cards follow (§9, confirmed):** one shared deck; each card enhances an existing action and never replaces it; at most one card per action (no stacking); single use unless a duration is stated; cards drawn this turn cannot be played this turn; hand limit 7; a card overrides a core rule only where it says so (rule hierarchy 1).
 
-**Deck:** 19 card types, 45 cards in play (47 before Swift Carts was withdrawn on 2 Dec 2026).
+**Deck:** 19 card types, 47 cards.
 
 | # | Card | Played with | Effect | Copies |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@
 | B14 | Bountiful Harvest | Gather | **+1 extra** of each resource type gathered. | 3 |
 | B15 | Market Day | Gather | Also exchange Fish for Silver at 2 : 1, up to 3 Silver (D-065: Transport removed). | 3 |
 | B16 | Hidden Hoard | Gather | Also gain **2 Silver** in your main settlement's region (a Silver source). | 2 |
-| B17 | Swift Carts | — | **Withdrawn** (D-065: Transport no longer exists). Out of the deck until a new effect is approved. Rejected 2 Dec 2026: gather from a 1-territory region (now the base rule, D-066), build without a warrior, recruit at another settlement. | 0 |
+| B17 | Envoy Train | Send Envoys | This embassy adds **2** Christian influence instead of 1 (D-067; replaces Swift Carts, withdrawn with Transport by D-065). | 2 |
 | **Defence** (played during another clan's turn, explicitly permitted) |||||
 | B18 | Shield Wall | Defending a battle round | **+1** to your highest defending die this round. | 3 |
 | B19 | Ambush | Your territory is attacked | The attacker rolls **1 fewer die** in the first round. | 2 |

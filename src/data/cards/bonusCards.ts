@@ -20,6 +20,7 @@ export type CardContext =
   | "buildPort"
   | "recruit"
   | "gather"
+  | "sendEnvoys"
   | "defend";
 
 export type BonusCardKind =
@@ -39,7 +40,7 @@ export type BonusCardKind =
   | "bountiful-harvest"
   | "market-day"
   | "hidden-hoard"
-  | "swift-carts"
+  | "envoy-train"
   | "shield-wall"
   | "ambush";
 
@@ -71,9 +72,8 @@ export const BONUS_CARD_TYPES: BonusCardType[] = [
   { code: "B14", kind: "bountiful-harvest", name: "Bountiful Harvest", playedWith: "Gather", effect: "+1 extra of each resource type gathered in each region.", contexts: ["gather"], copies: 3 },
   { code: "B15", kind: "market-day", name: "Market Day", playedWith: "Gather", effect: "Also exchange Fish for Silver at 2 : 1, up to 3 Silver.", contexts: ["gather"], copies: 3 },
   { code: "B16", kind: "hidden-hoard", name: "Hidden Hoard", playedWith: "Gather", effect: "Also gain 2 Silver.", contexts: ["gather"], copies: 2 },
-  // B17 Swift Carts was played with Transport, which no longer exists (D-065). It is out of
-  // the deck (0 copies) until a new effect is approved.
-  { code: "B17", kind: "swift-carts", name: "Swift Carts", playedWith: "—", effect: "Withdrawn: needs a new effect after central stores (D-065).", contexts: [], copies: 0 },
+  // B17 replaced Swift Carts (withdrawn with Transport, D-065) on 2 Dec 2026 (D-067).
+  { code: "B17", kind: "envoy-train", name: "Envoy Train", playedWith: "Send Envoys", effect: "This embassy adds 2 Christian influence instead of 1.", contexts: ["sendEnvoys"], copies: 2 },
   { code: "B18", kind: "shield-wall", name: "Shield Wall", playedWith: "Defending a battle round", effect: "+1 to your highest defending die this round (or the settlement die if no warriors defend).", contexts: ["defend"], copies: 3 },
   { code: "B19", kind: "ambush", name: "Ambush", playedWith: "When your territory is attacked", effect: "The attacker rolls 1 fewer die in the first round.", contexts: ["defend"], copies: 2 },
 ];

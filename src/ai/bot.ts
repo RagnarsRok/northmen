@@ -130,7 +130,7 @@ function candidates(state: GameState, playerId: PlayerId): Command[] {
   }
 
   if (!state.christianisation && hasChristianContact(state, playerId)) {
-    if (getStore(state, playerId).silver >= ENVOYS_SILVER_COST) list.push({ type: "sendEnvoys", playerId });
+    if (getStore(state, playerId).silver >= ENVOYS_SILVER_COST) withCards({ type: "sendEnvoys", playerId }, "envoy-train");
   }
 
   if (crusadeBlockers(state, playerId).length === 0 && warriorsOnMap(state, playerId) >= 8) {

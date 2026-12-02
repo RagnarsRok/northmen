@@ -373,8 +373,10 @@ function applyCommandCore(
         return reject(state, `Envoys cost ${ENVOYS_SILVER_COST} Silver.`);
       }
       const paid = addToStore(state, command.playerId, "silver", -ENVOYS_SILVER_COST);
-      const influenced = addInfluence(paid, command.playerId, 1);
-      return accept(influenced.state, command, ["Sent envoys to the Christian courts: +1 Christian influence.", ...influenced.notes].join(" "));
+      // Envoy Train (Bonus Card, D-067): +2 instead of +1.
+      const amount = kind === "envoy-train" ? 2 : 1;
+      const influenced = addInfluence(paid, command.playerId, amount);
+      return accept(influenced.state, command, [`Sent envoys to the Christian courts: +${amount} Christian influence.`, ...influenced.notes].join(" "));
     }
 
     case "declareCrusade": {
