@@ -101,6 +101,7 @@ Five resources: **Timber, Iron, Provisions, Fish and Silver**.
 - Primary production: 1 unit per territory automatically each round.
 - Secondary production: 1 unit per eligible territory when gathering.
 - One Gathering action collects 1 secondary resource from **every territory the clan controls**, in every region (D-066, 2 December 2026; replaces the "established presence" rule of D-050)
+- A clan may Gather at most **once per turn** (D-068, 2 December 2026)
 - Settlement development increases production in the territory containing the settlement, for both primary and secondary resources.
 - Main settlement gives an additional small production bonus.
 - Each port produces 1 Fish per round.
@@ -418,7 +419,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
 ### 1 December 2026 additions
-- §4: gathering covers every controlled territory, with no presence requirement (D-066, 2 Dec 2026).
+- §4: gathering covers every controlled territory, with no presence requirement (D-066), at most once per turn (D-068), 2 Dec 2026.
 - §4: one central store per clan replaces regional storage and the Transport action; capturing a settlement takes 1 resource per level (D-065, 2 Dec 2026).
 - §4, §6: Fish may be spent in place of Provisions (D-063); an expedition costs 1 Provision per army (D-064, replaces D-037).
 - §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060); Christianisation threshold, prerequisites and VP (D-061); Crusade (D-062).

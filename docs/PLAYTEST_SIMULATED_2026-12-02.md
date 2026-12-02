@@ -62,3 +62,18 @@ Starting positions are still provisional (OPEN-023, G-021/G-022).
 - It never uses the sea, so sea-oriented starts such as Rogaland and Trøndelag may be under-rated.
 - It is cautious in war.
 - Its results show tendencies, not final balance.
+
+## 5. One Gather per turn (D-068), same 60 games re-run (3 and 4 clans)
+
+| | 3 clans before → after | 4 clans before → after |
+|---|---|---|
+| Gathering's share of actions | 54% → 24% | 54% → 26% |
+| Marching's share of actions | 30% → 50% | 29% → 49% |
+| Battle rounds per game | 9 → 16 | 18 → 24 |
+| Settlements captured per game | 1.3 → 2.0 | 2.4 → 3.5 |
+| Warriors per clan, Round 15 | 2.2 → 3.1 | 1.9 → 2.7 |
+| Winner's lead over 2nd (VP) | 5.9 → 11.8 | 5.5 → 9.9 |
+
+**Reading:**
+- The game becomes more active: more expansion, more recruiting, more fighting.
+- The winner's lead doubles. The strong starts (Finland, Jutland) now convert their open land into points faster, so start balance (§2) is the next priority.

@@ -66,3 +66,20 @@ describe("Resource Transportation", () => {
     expect(result.ok).toBe(false);
   });
 });
+
+describe("One Gather per turn (D-068)", () => {
+  it("refuses a second Gather in the same turn and allows it again next turn", () => {
+    const { state, me } = realm();
+    const first = applyCommand(state, { type: "gather", playerId: me });
+    expect(first.ok).toBe(true);
+    const second = applyCommand(first.state, { type: "gather", playerId: me });
+    expect(second.ok).toBe(false);
+    expect(second.ok ? "" : second.reason).toMatch(/once|one Gather/);
+
+    let s = first.state;
+    do s = applyCommand(s, { type: "endTurn", playerId: s.players[s.activePlayerIndex].id }).state;
+    while (s.players[s.activePlayerIndex].id !== me);
+    expect(s.gatheredThisTurn).toBe(false);
+    expect(applyCommand(s, { type: "gather", playerId: me }).ok).toBe(true);
+  });
+});

@@ -249,6 +249,8 @@ export interface GameState {
   gameOver?: GameOver | null;
   /** Ragnarök track, 0–18 (D-059). Missing in older saves means 0. */
   ragnarok?: number;
+  /** Set once the active clan has gathered this turn (D-068: one Gather per turn). */
+  gatheredThisTurn?: boolean;
   /** Whether any settlement changed hands this round (a peaceful round eases Ragnarök). */
   settlementCapturedThisRound?: boolean;
   /** Shared Christian Influence Track (D-058). Missing in older saves means 0. */

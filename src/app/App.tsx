@@ -379,11 +379,11 @@ function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: s
       <h3>Economy</h3>
       <button
         className="econ-btn"
-        disabled={!gatherPreview.length}
+        disabled={!gatherPreview.length || Boolean(state.gatheredThisTurn)}
         title={`Gathers 1 secondary resource from every territory you control (${[...eligible].map((id) => state.regions.find((r) => r.id === id)?.name).join(", ")})`}
         onClick={() => send({ type: "gather", playerId })}
       >
-        Gather{gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : ragnarokStage(state) > 0 ? ` (${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: nothing to gather)` : " (you control no territory)"}
+        Gather{state.gatheredThisTurn ? " (done this turn: one Gather per turn)" : gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : ragnarokStage(state) > 0 ? ` (${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: nothing to gather)` : " (you control no territory)"}
       </button>
 
       <EnvoysButton state={state} playerId={playerId} send={send} />

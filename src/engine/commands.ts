@@ -451,8 +451,10 @@ function applyCommandCore(
     }
 
     case "gather": {
+      // D-068: a clan may gather only once per turn.
+      if (state.gatheredThisTurn) return reject(state, "You have already gathered this turn (one Gather per turn).");
       const gathered = gather(state, command.playerId);
-      let after = gathered.state;
+      let after: GameState = { ...gathered.state, gatheredThisTurn: true };
       const results = [...gathered.results];
       if (!results.length) {
         return reject(

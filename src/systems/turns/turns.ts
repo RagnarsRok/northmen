@@ -121,6 +121,7 @@ export function startPlayerTurn(state: GameState): GameState {
     remainingActions: allowance,
     turnActionAllowance: allowance,
     endOfTurnCardsDrawn: false,
+    gatheredThisTurn: false,
   };
 }
 

@@ -106,7 +106,7 @@ function candidates(state: GameState, playerId: PlayerId): Command[] {
     for (const cardId of cardsOf(state, playerId, ...kinds)) list.push({ ...command, cardId } as Command);
   };
 
-  withCards({ type: "gather", playerId }, "hidden-hoard", "bountiful-harvest", "market-day");
+  if (!state.gatheredThisTurn) withCards({ type: "gather", playerId }, "hidden-hoard", "bountiful-harvest", "market-day");
 
   const mySettlements = state.settlements.filter((s) => s.ownerId === playerId);
   for (const s of mySettlements) {
