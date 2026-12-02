@@ -83,7 +83,7 @@
 | OPEN-038 | Base settlement defence: with no cards, 3v2 against a Village captures 33% and 4v2 47%, so attacks need about 2 : 1. Confirm in real playtests whether wars stall (links to D-029) | Open (playtest) |
 | OPEN-039 | ~~Provisions scarcity~~ (simulations, report §5) | Resolved provisionally 1 Dec 2026 by D-063 and D-064 |
 | OPEN-040 | The 4-action unlock (D-003) was reached by only about 3% of clans in simulations; with D-063 and D-064 about 40% (3–5 clans: 44%, 40%, 36%). Keep watching in human playtests | Open (watch) |
-| OPEN-041 | Exploration timing: the Master Game Specification §2 says "Exploration is a separate action". The approved Discovery mechanism (D-069) instead reveals a site's token when a clan first gains control of it, with no extra action. Keep control-based discovery (and amend §2), or add a separate Explore action? | Open (awaiting decision) |
+| OPEN-041 | ~~Exploration timing: separate action or on control~~ | Resolved 2 Dec 2026: Discoveries are revealed on first control, with no separate action; §2 amended (D-069) |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition. Provisional: 2 VP per region controlled at final scoring (D-051) | Provisional |

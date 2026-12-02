@@ -34,7 +34,7 @@ Terrain provides defensive combat modifiers; exact values are open. Terrain does
 
 Land routes and sea routes are separate networks. Coastal routes form a predefined connected network. Open-ocean routes are predefined direct connections and carry a fixed surcharge by route category. Each open-ocean connection draws one Voyage Event Card; coastal routes do not.
 
-The complete geography is visible from the beginning. Exploration is a separate action that reveals hidden opportunities, resources and special territorial information. Discoveries may award resources, cards or VP.
+The complete geography is visible from the beginning. Exploration reveals hidden opportunities: a remote site's face-down Discovery is revealed and taken by the first clan to **gain control** of that site, with no separate action (D-069; OPEN-041 resolved 2 December 2026). Discoveries may award resources, cards, warriors or VP.
 
 Starting territories are randomly selected from eligible regions. No two clans start in the same region. Starting positions need sufficient connections and reasonably balanced advantages.
 
@@ -419,7 +419,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
 ### 2 December 2026 additions
-- Exploration (D-006) implemented as Discoveries (D-069): 16 tokens, 9 hidden on the remote North Atlantic sites, taken by the first clan to control each site.
+- §2: exploration is no longer a separate action. A Discovery is revealed when a clan first gains control of the site (D-069, OPEN-041). 16 tokens, 9 hidden on the remote North Atlantic sites.
 - Starting pool: Estonian Lands replaces Götaland (G-024).
 
 ### 1 December 2026 additions
