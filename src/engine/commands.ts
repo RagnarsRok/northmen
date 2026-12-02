@@ -498,7 +498,7 @@ function applyCommandCore(
     case "buildLongboat": {
       const boatDiscount = kind === "shipwrights" ? { timber: 1, silver: 1 } : {};
       if (!canConstructLongboat(state, command.playerId, command.portId, boatDiscount)) {
-        return reject(state, "A longboat needs a port you own without a longboat, and 3 Timber, 1 Iron, 2 Provisions and 2 Silver in that region.");
+        return reject(state, "A longboat needs a port you own without a longboat, and 3 Timber, 1 Iron, 2 Provisions (or Fish) and 2 Silver from your store.");
       }
       const port = state.ports.find((p) => p.id === command.portId)!;
       const after = constructLongboat(state, command.playerId, command.portId, nextId(state, "longboat"), boatDiscount);
