@@ -11,11 +11,15 @@ const games = Number(process.argv[2] ?? 10);
 const players = Number(process.argv[3] ?? 4);
 const seed0 = Number(process.argv[4] ?? 1);
 
+/** mulberry32 with a scrambled seed: neighbouring seeds give unrelated games. */
 function rng(seed: number) {
-  let s = seed >>> 0;
+  let s = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
   return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 0x100000000;
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
@@ -33,6 +37,25 @@ for (let g = 0; g < games; g += 1) {
   let steps = 0;
   let stalled = "";
   const t0 = Date.now();
+  // Per-round snapshots and milestones for the playtest report.
+  const timeline: Record<number, { vp: number[]; territories: number[]; warriors: number[]; ragnarok: number; influence: number }> = {};
+  const unlockRound: Record<string, number> = {};
+  let captures = 0;
+  let cardsPlayed = 0;
+  let envoys = 0;
+  let lastRound = state.round;
+  const snapshot = (s: GameState) => {
+    const sc = calculateScores(s);
+    timeline[s.round] = {
+      vp: s.players.map((p) => sc.find((x) => x.playerId === p.id)!.total),
+      territories: s.players.map((p) => s.territories.filter((t) => t.ownerId === p.id).length),
+      warriors: s.players.map((p) => s.armies.filter((a) => a.ownerId === p.id).reduce((n, a) => n + a.warriorCount, 0)),
+      ragnarok: s.ragnarok ?? 0,
+      influence: s.christianInfluence ?? 0,
+    };
+  };
+  snapshot(state);
+  const starts = state.players.map((p) => state.settlements.find((x) => x.ownerId === p.id && x.isMainSettlement)!.territoryId);
   while (!state.gameOver && steps < 6000) {
     const command = nextComputerCommand(state, () => true);
     if (!command) { stalled = "no command"; break; }
@@ -43,7 +66,15 @@ for (let g = 0; g < games; g += 1) {
       counts["rejected:" + command.type] = (counts["rejected:" + command.type] ?? 0) + 1;
       if (!fallback.ok) { stalled = `${command.type}: ${result.reason} / endTurn: ${fallback.reason}`; break; }
       state = fallback.state;
-    } else state = result.state;
+    } else {
+      const before = state;
+      state = result.state;
+      captures += before.settlements.filter((b) => { const a = state.settlements.find((x) => x.id === b.id); return a && a.ownerId !== b.ownerId; }).length;
+      if ("cardId" in command && command.cardId) cardsPlayed += 1;
+      if (command.type === "sendEnvoys") envoys += 1;
+      for (const p of state.players) if (p.fourActionsUnlocked && !unlockRound[p.id]) unlockRound[p.id] = state.round;
+      if (state.round !== lastRound) { snapshot(state); lastRound = state.round; }
+    }
     counts[command.type] = (counts[command.type] ?? 0) + 1;
     steps += 1;
   }
@@ -67,6 +98,13 @@ for (let g = 0; g < games; g += 1) {
     settlements: state.players.map((p) => state.settlements.filter((s) => s.ownerId === p.id).map((s) => s.level[0]).join("")),
     warriors: state.players.map((p) => state.armies.filter((a) => a.ownerId === p.id).reduce((n, a) => n + a.warriorCount, 0)),
     counts,
+    captures,
+    cardsPlayed,
+    envoys,
+    unlockRounds: Object.values(unlockRound),
+    timeline,
+    starts,
+    finalVp: state.players.map((p) => scores.find((x) => x.playerId === p.id)!.total),
   });
 }
 console.log(JSON.stringify(out));
