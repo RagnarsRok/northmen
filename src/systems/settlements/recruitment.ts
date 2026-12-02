@@ -6,6 +6,7 @@ import type {
 } from "../../engine/types";
 import { recruitmentProvisionsSurcharge } from "../endgame/ragnarok";
 import { availableProvisions, spendProvisions } from "../resources/provisions";
+import { getStore, setStore } from "../resources/stores";
 
 // Provisional recruitment capacities.
 // These values can be adjusted during balancing.
@@ -100,19 +101,8 @@ export function recruitWarriors(
     return state;
   }
 
-  const region = state.regions.find(
-    (item) => item.id === territory.regionId
-  );
-
-  if (!region) {
-    return state;
-  }
-
-  const inventory = region.storage[playerId];
-
-  if (!inventory) {
-    return state;
-  }
+  // D-065: paid from the clan's central store.
+  const inventory = getStore(state, playerId);
 
   const baseCost = options.costPerWarrior ?? RECRUITMENT_COST;
   // The Omens and Fimbulwinter (Ragnarök Stages 1–2) add Provisions to every recruit.
@@ -155,21 +145,10 @@ export function recruitWarriors(
       ];
 
   return {
-    ...state,
-    regions: state.regions.map((item) =>
-      item.id === region.id
-        ? {
-            ...item,
-            storage: {
-              ...item.storage,
-              [playerId]: {
-                ...(spendProvisions(inventory, totalProvisions) ?? inventory),
-                silver: inventory.silver - totalSilver,
-              },
-            },
-          }
-        : item
-    ),
+    ...setStore(state, playerId, {
+      ...(spendProvisions(inventory, totalProvisions) ?? inventory),
+      silver: inventory.silver - totalSilver,
+    }),
     armies: updatedArmies,
     recruitmentUsed: {
       ...state.recruitmentUsed,

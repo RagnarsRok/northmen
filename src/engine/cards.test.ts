@@ -32,7 +32,7 @@ function world(mine: string[], opts: { armyAt?: string; warriors?: number } = {}
     ],
     ports: [],
     longboats: [],
-    regions: base.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { ...FULL } } })),
+    stores: { ...base.stores, [me]: { ...FULL } },
     remainingActions: 4,
   };
   return { state, me, others };
@@ -43,7 +43,7 @@ const give = (state: GameState, playerId: string, ...cardIds: string[]): GameSta
   players: state.players.map((p) => (p.id === playerId ? { ...p, actionCardIds: [...p.actionCardIds, ...cardIds] } : p)),
 });
 
-const store = (state: GameState, playerId: string, regionId: string) => state.regions.find((r) => r.id === regionId)!.storage[playerId];
+const store = (state: GameState, playerId: string, _regionId?: string) => state.stores[playerId];
 const run = (state: GameState, command: Command, random?: () => number) => applyCommand(state, command, random);
 const dice = (...values: number[]) => {
   let i = 0;
@@ -53,20 +53,20 @@ const HIGH = 0.99;
 const LOW = 0;
 
 describe("Bonus Card deck (D-055)", () => {
-  it("has 19 card types and 47 cards with unique ids", () => {
+  it("has 19 card types and 45 cards with unique ids (Swift Carts withdrawn, D-065)", () => {
     const deck = createBonusCardDeck();
     expect(BONUS_CARD_TYPES).toHaveLength(19);
-    expect(deck).toHaveLength(47);
-    expect(new Set(deck.map((c) => c.id)).size).toBe(47);
+    expect(deck).toHaveLength(45);
+    expect(new Set(deck.map((c) => c.id)).size).toBe(45);
   });
 
   it("is shuffled into every new game, and a clan draws one card at the end of its turn", () => {
     const state = createNewGame(["A", "B", "C"]);
-    expect(state.actionDeck).toHaveLength(47);
+    expect(state.actionDeck).toHaveLength(45);
     const me = state.players[state.activePlayerIndex].id;
     const after = run(state, { type: "endTurn", playerId: me }).state;
     expect(after.players.find((p) => p.id === me)!.actionCardIds).toHaveLength(1);
-    expect(after.actionDeck).toHaveLength(46);
+    expect(after.actionDeck).toHaveLength(44);
   });
 });
 
@@ -190,13 +190,8 @@ describe("Building, recruitment and economy cards", () => {
     expect(store(result.state, me, "denmark-skane").silver).toBe(12);
   });
 
-  it("B17 Swift Carts: transport to a region with only a controlled territory", () => {
-    const { state, me } = world(["jutland", "frisia"]);
-    const command: Command = { type: "transport", playerId: me, fromRegionId: "denmark-skane", toRegionId: "continental-gateway", amounts: { timber: 4 } };
-    expect(run(state, command).ok).toBe(false);
-    const result = run(give(state, me, "B17-1"), { ...command, cardId: "B17-1" });
-    expect(result.ok).toBe(true);
-    expect(store(result.state, me, "continental-gateway").timber).toBe(14);
+  it("B17 Swift Carts is out of the deck until it gets a new effect (D-065)", () => {
+    expect(createBonusCardDeck().some((c) => c.id.startsWith("B17"))).toBe(false);
   });
 });
 
@@ -210,9 +205,7 @@ describe("Battle cards", () => {
       territories: w.state.territories.map((t) => (t.id === "sogn" ? { ...t, ownerId: foe } : t)),
       settlements: [...w.state.settlements, { id: "enemy", ownerId: foe, territoryId: "sogn", level: "outpost", isMainSettlement: false }],
       armies: [...w.state.armies, { id: "guards", ownerId: foe, territoryId: "sogn", warriorCount: 2 }],
-      regions: w.state.regions.map((r) =>
-        r.id === "western-southern-norway" ? { ...r, storage: { ...r.storage, [foe]: { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 5 } } } : r,
-      ),
+      stores: { ...w.state.stores, [foe]: { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 5 } },
     };
     const started = run(state, { type: "march", playerId: w.me, armyId: "army", route: ["more", "sogn"] }).state;
     return { state: started, me: w.me, foe };
@@ -266,9 +259,9 @@ describe("Battle cards", () => {
     let s = run(give(state, me, "B08-1"), { type: "battleRound", playerId: me, cardId: "B08-1" }, dice(HIGH, HIGH, HIGH, LOW, LOW, LOW)).state;
     s = run(s, { type: "battleRound", playerId: me }, dice(HIGH, HIGH, HIGH, LOW)).state;
     expect(s.settlements.find((x) => x.id === "enemy")!.ownerId).toBe(me);
-    expect(store(s, me, "western-southern-norway").silver).toBe(13);
-    // The defender lost its last settlement in the region, so its remaining stores there are gone too (O-007).
-    expect(store(s, foe, "western-southern-norway").silver).toBe(0);
+    // 10 + 3 (Plunder) + 1 (spoils for an Outpost, Silver first by default, D-065).
+    expect(store(s, me).silver).toBe(14);
+    expect(store(s, foe).silver).toBe(1);
   });
 
   it("B18 Shield Wall: the defender plays it during the attacker's turn; +1 for one round", () => {

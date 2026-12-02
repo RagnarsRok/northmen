@@ -12,6 +12,7 @@ import { getMarchDestinations } from "../engine/commands";
 import { FINAL_ROUND, VP, calculateScores } from "../systems/scoring/scoring";
 import { lastRound } from "../systems/endgame/christianisation";
 import { calculateOutpostCost } from "../systems/settlements/settlements";
+import { getStore } from "../systems/resources/stores";
 
 const DEVELOPMENT = { outpost: 1, village: 2, "trading-post": 3, town: 4 } as const;
 
@@ -66,22 +67,22 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
 
   // Silver scores 1 VP per 5 (§11); the evaluation counts it smoothly so that
   // spending 1 Silver from a pile of 10 does not look like losing a whole VP.
-  const silverHeld = state.regions.reduce((n, r) => n + (r.storage[playerId]?.silver ?? 0), 0);
+  const store = getStore(state, playerId);
+  const silverHeld = store.silver;
   let value = mine.total - mine.silver + silverHeld / VP.silverPerVp;
 
   // Resources and warriors are worth something only while they can still be used.
   const left = roundsLeft(state);
   const saving = !me.fourActionsUnlocked && left > 3;
-  // Resources have diminishing value per region: the first few units pay for the
-  // next build; a hoard beyond that is worth little.
-  for (const region of state.regions) {
-    const inv = region.storage[playerId];
-    if (!inv) continue;
+  // Resources have diminishing value: the first units pay for the next builds;
+  // a hoard beyond that is worth little. (One central store, D-065.)
+  {
+    const inv = store;
     const tiered = (amount: number, high: number, cap: number) => Math.min(amount, cap) * high + Math.max(0, amount - cap) * WEIGHTS.resource;
-    value += tiered(inv.timber, saving ? WEIGHTS.buildingResource : WEIGHTS.resource * 1.5, 6) * f;
-    value += tiered(inv.iron, WEIGHTS.resource * 1.5, 4) * f;
+    value += tiered(inv.timber, saving ? WEIGHTS.buildingResource : WEIGHTS.resource * 1.5, 10) * f;
+    value += tiered(inv.iron, WEIGHTS.resource * 1.5, 6) * f;
     // D-063: Fish pays for Provisions, so both count together.
-    value += tiered(inv.provisions + inv.fish, WEIGHTS.provisions, 8) * f;
+    value += tiered(inv.provisions + inv.fish, WEIGHTS.provisions, 12) * f;
     value += inv.silver * WEIGHTS.silverExtra * f;
   }
 
@@ -110,11 +111,10 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
   if (!me.fourActionsUnlocked && left > 3) {
     const dev = state.settlements.filter((s) => s.ownerId === playerId).reduce((n, s) => n + DEVELOPMENT[s.level], 0);
     const cost = calculateOutpostCost(dev);
-    const ready = myArmies.some((a) => {
+    const affordable = store.timber >= cost.timber && store.provisions + store.fish >= cost.provisions;
+    const ready = affordable && myArmies.some((a) => {
       const t = state.territories.find((x) => x.id === a.territoryId);
-      if (!t || t.ownerId !== playerId || a.longboatId || state.settlements.some((s) => s.territoryId === t.id)) return false;
-      const inv = state.regions.find((r) => r.id === t.regionId)?.storage[playerId];
-      return Boolean(inv && inv.timber >= cost.timber && inv.provisions >= cost.provisions);
+      return Boolean(t && t.ownerId === playerId && !a.longboatId && !state.settlements.some((s) => s.territoryId === t.id));
     });
     if (ready) value += WEIGHTS.outpostReady;
   }

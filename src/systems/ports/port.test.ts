@@ -29,8 +29,9 @@ function createPortTestState(): GameState {
       {
         id: "region-1",
         name: "Test Region",
-        territoryIds: ["territory-1"],
-        storage: {
+        territoryIds: ["territory-1"]
+      },
+    ], stores: {
           "player-1": {
             timber: 10,
             iron: 10,
@@ -39,8 +40,6 @@ function createPortTestState(): GameState {
             silver: 10,
           },
         },
-      },
-    ],
     territories: [
       {
         id: "territory-1",
@@ -154,7 +153,7 @@ describe("Port construction", () => {
   it("rejects construction when resources are insufficient", () => {
     const state = createPortTestState();
 
-    state.regions[0].storage["player-1"].iron = 0;
+    state.stores["player-1"].iron = 0;
 
     expect(
       canConstructPort(state, "player-1", "territory-1")
@@ -179,7 +178,7 @@ describe("Port construction", () => {
     });
 
     const inventory =
-      result.regions[0].storage["player-1"];
+      result.stores["player-1"];
 
     expect(inventory.timber).toBe(8);
     expect(inventory.iron).toBe(9);
@@ -213,7 +212,7 @@ describe("Port construction", () => {
     const state = createPortTestState();
 
     const originalTimber =
-      state.regions[0].storage["player-1"].timber;
+      state.stores["player-1"].timber;
 
     const result = constructPort(
       state,
@@ -225,7 +224,7 @@ describe("Port construction", () => {
     expect(result).not.toBe(state);
     expect(state.ports).toHaveLength(0);
     expect(
-      state.regions[0].storage["player-1"].timber
+      state.stores["player-1"].timber
     ).toBe(originalTimber);
   });
 });
@@ -413,14 +412,14 @@ describe("Port rival-presence surcharge", () => {
     const result = constructPort(state, "player-1", "territory-1", "port-1" as PortId);
 
     expect(result.ports).toHaveLength(1);
-    expect(result.regions[0].storage["player-1"].silver).toBe(
+    expect(result.stores["player-1"].silver).toBe(
       10 - PORT_RIVAL_PRESENCE_SURCHARGE.silver,
     );
   });
 
   it("rejects construction when the surcharge cannot be paid", () => {
     const state = withRivalSettlement();
-    state.regions[0].storage["player-1"].silver = 0;
+    state.stores["player-1"].silver = 0;
 
     expect(canConstructPort(state, "player-1", "territory-1")).toBe(false);
   });

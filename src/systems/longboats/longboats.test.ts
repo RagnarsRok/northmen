@@ -21,12 +21,11 @@ function fixture(): GameState {
   return {
     ...base,
     regions: [{
-      id: "r1", name: "Region", territoryIds: ["t1", "t2"],
-      storage: {
+      id: "r1", name: "Region", territoryIds: ["t1", "t2"]
+    }], stores: {
         "player-1": { timber: 10, iron: 10, provisions: 10, fish: 0, silver: 10 },
         "player-2": { timber: 10, iron: 10, provisions: 10, fish: 0, silver: 10 },
       },
-    }],
     territories: [
       { id: "t1", name: "Coast 1", regionId: "r1", terrain: "coastal", primaryResource: "timber", secondaryResource: "iron", connections: [] },
       { id: "t2", name: "Coast 2", regionId: "r1", terrain: "coastal", primaryResource: "timber", secondaryResource: "iron", connections: [] },
@@ -51,7 +50,7 @@ describe("Longboat construction and crew management", () => {
     expect(canConstructLongboat(state, "player-1", "p1")).toBe(true);
     const next = constructLongboat(state, "player-1", "p1", "boat-1");
     expect(next.longboats[0]).toMatchObject({ id: "boat-1", ownerId: "player-1", homePortId: "p1", portId: "p1", location: "at-port" });
-    expect(next.regions[0].storage["player-1"]).toMatchObject({ timber: 7, iron: 9, provisions: 8, silver: 8 });
+    expect(next.stores["player-1"]).toMatchObject({ timber: 7, iron: 9, provisions: 8, silver: 8 });
   });
 
   it("allows only one longboat per home port", () => {

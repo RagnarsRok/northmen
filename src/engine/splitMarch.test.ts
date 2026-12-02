@@ -24,7 +24,7 @@ function world() {
     ],
     ports: [],
     longboats: [],
-    regions: base.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { timber: 10, iron: 10, provisions: 10, fish: 0, silver: 10 } } })),
+    stores: { ...base.stores, [me]: { timber: 10, iron: 10, provisions: 10, fish: 0, silver: 10 } },
   };
   return { state, me };
 }
@@ -38,7 +38,7 @@ describe("Sending part of an army (§6: armies may split)", () => {
     expect(mine.find((a) => a.territoryId === "more")?.warriorCount).toBe(3);
     expect(mine.find((a) => a.territoryId === "sogn")?.warriorCount).toBe(1);
     // D-064: one army moved, one Provision paid.
-    expect(result.state.regions.find((r) => r.id === "western-southern-norway")!.storage[me].provisions).toBe(9);
+    expect(result.state.stores[me].provisions).toBe(9);
   });
 
   it("sending all warriors moves the army as before", () => {
@@ -60,5 +60,23 @@ describe("Sending part of an army (§6: armies may split)", () => {
     expect(split.ok).toBe(true);
     const built = applyCommand(split.state, { type: "buildOutpost", playerId: me, territoryId: "sogn" });
     expect(built.ok, built.ok ? "" : built.reason).toBe(true);
+  });
+});
+
+describe("Several armies of one clan in a territory defend together", () => {
+  it("an attack on a territory holding two of the defender's armies fights them as one", () => {
+    const { state, me } = world();
+    const foe = state.players.find((p) => p.id !== me)!.id;
+    const setup: GameState = {
+      ...state,
+      armies: [...state.armies, { id: "f1", ownerId: foe, territoryId: "sogn", warriorCount: 1 }, { id: "f2", ownerId: foe, territoryId: "sogn", warriorCount: 2 }],
+      territories: state.territories.map((t) => (t.id === "sogn" ? { ...t, ownerId: foe } : t)),
+    };
+    const result = applyCommand(setup, { type: "march", playerId: me, armyId: "army", route: ["more", "sogn"] });
+    expect(result.ok).toBe(true);
+    const defending = result.state.armies.filter((a) => a.ownerId === foe && a.territoryId === "sogn");
+    expect(defending).toHaveLength(1);
+    expect(defending[0].warriorCount).toBe(3);
+    expect(result.state.pendingBattle?.defendingArmyId).toBe(defending[0].id);
   });
 });

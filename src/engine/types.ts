@@ -96,7 +96,6 @@ export interface Region {
   id: RegionId;
   name: string;
   territoryIds: TerritoryId[];
-  storage: Record<PlayerId, ResourceInventory>;
 }
 
 // An individual playable area on the game map.
@@ -258,6 +257,8 @@ export interface GameState {
   influenceContributed?: Record<PlayerId, number>;
   /** Set once Christianisation has triggered (§10). */
   christianisation?: ChristianisationState | null;
+  /** Each clan's central store of resources, usable anywhere (D-065; replaces regional storage). */
+  stores: Record<PlayerId, ResourceInventory>;
   /**
    * Balance experiments for simulations only (OPEN-039). Absent in normal games,
    * which therefore follow the current rules exactly.

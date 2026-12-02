@@ -36,7 +36,7 @@ function world(opts: { religion?: "christian" | "pagan"; warriors?: number; ragn
     ],
     ports: [],
     longboats: [],
-    regions: base.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { ...FULL }, [a]: { ...FULL }, [b]: { ...FULL } } })),
+    stores: { ...base.stores, [me]: { ...FULL }, [a]: { ...FULL }, [b]: { ...FULL } },
     remainingActions: 4,
     turnActionAllowance: 4,
     ragnarok: opts.ragnarok ?? 2,

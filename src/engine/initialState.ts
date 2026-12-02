@@ -58,6 +58,7 @@ return {
   actionDiscard: [],
   pendingActionCardSelection: null,
   regions: [],
+  stores: Object.fromEntries(players.map((p) => [p.id, { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 }])),
   territories: [],
   armies: [],
   longboats: [],

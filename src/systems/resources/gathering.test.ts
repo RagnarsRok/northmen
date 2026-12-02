@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createNewGame } from "../../engine/setup";
 import { applyCommand } from "../../engine/commands";
 import type { GameState } from "../../engine/types";
-import { getEligibleGatheringRegions, previewGathering, transportResources } from "./gathering";
+import { getEligibleGatheringRegions, previewGathering } from "./gathering";
 
 /**
  * The active clan: main Village in Jutland (Denmark & Skåne); also controls
@@ -25,15 +25,12 @@ function realm(): { state: GameState; me: string } {
       { id: "norway", ownerId: me, territoryId: "rogaland", level: "outpost", isMainSettlement: false },
     ],
     armies: [...base.armies.filter((a) => a.ownerId !== me), { id: "a", ownerId: me, territoryId: "jutland", warriorCount: 3 }],
-    regions: base.regions.map((r) => ({
-      ...r,
-      storage: { ...r.storage, [me]: { timber: 5, iron: 5, provisions: 5, fish: 5, silver: 5 } },
-    })),
+    stores: { ...base.stores, [me]: { timber: 5, iron: 5, provisions: 5, fish: 5, silver: 5 } },
   };
   return { state, me };
 }
 
-const store = (state: GameState, me: string, region: string) => state.regions.find((r) => r.id === region)!.storage[me];
+const store = (state: GameState, me: string) => state.stores[me];
 
 describe("Gathering (§4, D-050)", () => {
   it("is eligible in the main settlement's region and where the clan controls 2+ territories", () => {
@@ -52,40 +49,21 @@ describe("Gathering (§4, D-050)", () => {
     expect(results.map((r) => r.regionId).sort()).toEqual(["denmark-skane", "western-southern-norway", "western-southern-norway"]);
   });
 
-  it("is one action and adds the resources to each region's pool", () => {
+  it("is one action and adds the resources to the clan's central store (D-065)", () => {
     const { state, me } = realm();
     const result = applyCommand(state, { type: "gather", playerId: me });
 
     expect(result.ok).toBe(true);
     expect(result.state.remainingActions).toBe(state.remainingActions - 1);
-    expect(store(result.state, me, "denmark-skane").timber).toBe(6);
-    expect(store(result.state, me, "western-southern-norway").fish).toBe(7);
-    expect(store(result.state, me, "central-sweden").iron).toBe(5);
+    // Jutland gives 1 Timber; Rogaland and Hordaland give 1 Fish each.
+    expect(store(result.state, me)).toMatchObject({ timber: 6, fish: 7, iron: 5 });
   });
 });
 
-describe("Resource Transportation (§4)", () => {
-  it("moves any quantities between two regions with a settlement in each, as one action", () => {
+describe("Resource Transportation", () => {
+  it("no longer exists: resources sit in one central store (D-065)", () => {
     const { state, me } = realm();
-    const result = applyCommand(state, {
-      type: "transport", playerId: me, fromRegionId: "denmark-skane", toRegionId: "western-southern-norway",
-      amounts: { timber: 3, silver: 2 },
-    });
-
-    expect(result.ok).toBe(true);
-    expect(result.state.remainingActions).toBe(state.remainingActions - 1);
-    expect(store(result.state, me, "denmark-skane")).toMatchObject({ timber: 2, silver: 3 });
-    expect(store(result.state, me, "western-southern-norway")).toMatchObject({ timber: 8, silver: 7 });
-  });
-
-  it("requires a settlement in both regions", () => {
-    const { state, me } = realm();
-    expect(() => transportResources(state, me, "denmark-skane", "central-sweden", { timber: 1 })).toThrow(/settlement in both/);
-  });
-
-  it("refuses more than the clan holds, or nothing at all", () => {
-    const { state, me } = realm();
-    expect(() => transportResources(state, me, "denmark-skane", "western-southern-norway", { timber: 6 })).toThrow(/Not enough/);
-    expect(() => transportResources(state, me, "denmark-skane", "western-southern-norway", {})).toThrow(/something/);
+    const result = applyCommand(state, { type: "transport", playerId: me } as unknown as Parameters<typeof applyCommand>[1]);
+    expect(result.ok).toBe(false);
   });
 });

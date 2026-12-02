@@ -19,6 +19,7 @@ import { VP } from "../systems/scoring/scoring";
 import { battleOdds } from "./battleOdds";
 import { expeditionCost } from "../systems/endgame/ragnarok";
 import { enemyReach, evaluate, futureFactor, WEIGHTS } from "./evaluate";
+import { getStore } from "../systems/resources/stores";
 
 /** Minimum gain over ending the turn before the bot spends an action. */
 const ACTION_THRESHOLD = 0.05;
@@ -129,10 +130,7 @@ function candidates(state: GameState, playerId: PlayerId): Command[] {
   }
 
   if (!state.christianisation && hasChristianContact(state, playerId)) {
-    const region = state.regions
-      .filter((r) => (r.storage[playerId]?.silver ?? 0) >= ENVOYS_SILVER_COST)
-      .find((r) => mySettlements.some((s) => state.territories.find((t) => t.id === s.territoryId)?.regionId === r.id));
-    if (region) list.push({ type: "sendEnvoys", playerId, regionId: region.id });
+    if (getStore(state, playerId).silver >= ENVOYS_SILVER_COST) list.push({ type: "sendEnvoys", playerId });
   }
 
   if (crusadeBlockers(state, playerId).length === 0 && warriorsOnMap(state, playerId) >= 8) {

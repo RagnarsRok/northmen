@@ -18,8 +18,10 @@ function createCaptureTestState(
     {
       id: "region-1",
       name: "Test Region",
-      territoryIds: ["territory-1"],
-      storage: {
+      territoryIds: ["territory-1"]
+    },
+  ];
+  state.stores = {
         "player-1": {
           timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0,
         },
@@ -29,9 +31,7 @@ function createCaptureTestState(
         "player-3": {
           timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0,
         },
-      },
-    },
-  ];
+      };
 
   state.territories = [
     {

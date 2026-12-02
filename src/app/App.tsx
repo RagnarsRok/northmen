@@ -13,6 +13,7 @@ import { calculateOutpostCost, calculateSettlementUpgradeCost, calculateTotalSet
 import { getPortConstructionCost } from "../systems/ports/port";
 import { LONGBOAT_WARRIOR_CAPACITY } from "../systems/longboats/longboats";
 import { availableProvisions } from "../systems/resources/provisions";
+import { getStore, SPOILS_PER_LEVEL } from "../systems/resources/stores";
 import {
   ENVOYS_SILVER_COST,
   christianInfluence,
@@ -72,8 +73,8 @@ function costText(cost: Partial<Record<string, number>>): string {
   return parts.length ? parts.join(", ") : "free";
 }
 
-/** What is still missing to pay a cost from one region (Fish counts for Provisions, D-063). */
-function missingText(inv: Record<string, number> | undefined, cost: Partial<Record<string, number>>, regionName: string): string {
+/** What is still missing to pay a cost from the clan's store (Fish counts for Provisions, D-063). */
+function missingText(inv: Record<string, number> | undefined, cost: Partial<Record<string, number>>): string {
   const have = inv ?? { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 };
   const short: string[] = [];
   for (const key of ["timber", "iron", "silver"]) {
@@ -83,7 +84,7 @@ function missingText(inv: Record<string, number> | undefined, cost: Partial<Reco
   const needP = cost.provisions ?? 0;
   const haveP = availableProvisions({ provisions: have.provisions, fish: have.fish - (cost.fish ?? 0) });
   if (haveP < needP) short.push(`${needP - haveP} more Provisions or Fish`);
-  return short.length ? `Needs ${short.join(", ")} in ${regionName}` : "";
+  return short.length ? `Needs ${short.join(", ")}` : "";
 }
 
 /**
@@ -92,8 +93,7 @@ function missingText(inv: Record<string, number> | undefined, cost: Partial<Reco
  */
 function BuildOptions({ state, playerId, territoryId, send }: { state: GameState; playerId: string; territoryId: string; send: (command: Command) => void }) {
   const territory = state.territories.find((t) => t.id === territoryId)!;
-  const region = state.regions.find((r) => r.id === territory.regionId)!;
-  const inv = region.storage[playerId];
+  const inv = getStore(state, playerId);
   const settlement = state.settlements.find((s) => s.territoryId === territoryId);
   const port = state.ports.find((p) => p.territoryId === territoryId);
   const warriorHere = state.armies.some((a) => a.ownerId === playerId && a.territoryId === territoryId && !a.longboatId);
@@ -103,7 +103,7 @@ function BuildOptions({ state, playerId, territoryId, send }: { state: GameState
 
   if (settlement?.ownerId === playerId && settlement.level !== "town") {
     const cost: Partial<Record<string, number>> = { ...(calculateSettlementUpgradeCost(settlement.level, dev) ?? {}) };
-    options.push({ label: "Upgrade settlement", cost, blocked: missingText(inv, cost, region.name), command: { type: "upgradeSettlement", playerId, settlementId: settlement.id } });
+    options.push({ label: "Upgrade settlement", cost, blocked: missingText(inv, cost), command: { type: "upgradeSettlement", playerId, settlementId: settlement.id } });
   }
   if (!settlement && (controlled || warriorHere)) {
     const cost: Partial<Record<string, number>> = { ...calculateOutpostCost(dev) };
@@ -111,12 +111,12 @@ function BuildOptions({ state, playerId, territoryId, send }: { state: GameState
       ? "Your warriors must hold this territory for a full turn first (control comes at the start of your next turn)"
       : !warriorHere
         ? "Needs one of your warriors here"
-        : missingText(inv, cost, region.name);
+        : missingText(inv, cost);
     options.push({ label: "Build Outpost", cost, blocked, command: { type: "buildOutpost", playerId, territoryId } });
   }
   if (territory.portSite && !port && (controlled || warriorHere)) {
     const cost: Partial<Record<string, number>> = { ...getPortConstructionCost(state, playerId, territoryId) };
-    const blocked = !controlled ? "You must control this territory first" : !warriorHere ? "Needs one of your warriors here" : missingText(inv, cost, region.name);
+    const blocked = !controlled ? "You must control this territory first" : !warriorHere ? "Needs one of your warriors here" : missingText(inv, cost);
     options.push({ label: "Build port", cost, blocked, command: { type: "buildPort", playerId, territoryId } });
   }
   if (!options.length) return null;
@@ -130,7 +130,7 @@ function BuildOptions({ state, playerId, territoryId, send }: { state: GameState
           {o.blocked && <small>{o.blocked}.</small>}
         </div>
       ))}
-      <small className="muted">Paid from your stores in {region.name}{inv ? ` (${costText(inv as Record<string, number>)})` : " (empty)"}. Fish can pay for Provisions.</small>
+      <small className="muted">Paid from your store ({costText(inv as Record<string, number>)}). Fish can pay for Provisions.</small>
     </div>
   );
 }
@@ -374,16 +374,6 @@ function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: s
   const totals = new Map<string, number>();
   for (const r of gatherPreview) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
 
-  const settlementRegions = state.regions.filter((r) =>
-    state.settlements.some((s) => s.ownerId === playerId && state.territories.find((t) => t.id === s.territoryId)?.regionId === r.id),
-  );
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [amounts, setAmounts] = useState<Record<string, number>>({});
-  const fromId = from || settlementRegions[0]?.id || "";
-  const toId = to || settlementRegions.find((r) => r.id !== fromId)?.id || "";
-  const source = state.regions.find((r) => r.id === fromId)?.storage[playerId];
-
   return (
     <>
       <h3>Economy</h3>
@@ -396,58 +386,18 @@ function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: s
         Gather{gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : ragnarokStage(state) > 0 ? ` (${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: nothing to gather)` : " (nothing eligible)"}
       </button>
 
-      <EnvoysButton state={state} playerId={playerId} send={send} regions={settlementRegions} />
-
-      {settlementRegions.length >= 2 && (
-        <div className="transport">
-          <div className="transport-row">
-            <select value={fromId} onChange={(e) => setFrom(e.target.value)}>
-              {settlementRegions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-            <span>→</span>
-            <select value={toId} onChange={(e) => setTo(e.target.value)}>
-              {settlementRegions.filter((r) => r.id !== fromId).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-          </div>
-          <div className="transport-amounts">
-            {RESOURCES.map((res) => (
-              <label key={res}>
-                {LABEL[res].slice(0, 4)}
-                <input
-                  type="number"
-                  min={0}
-                  max={source?.[res] ?? 0}
-                  value={amounts[res] ?? 0}
-                  onChange={(e) => setAmounts({ ...amounts, [res]: Math.max(0, Number(e.target.value) || 0) })}
-                />
-              </label>
-            ))}
-          </div>
-          <button
-            className="econ-btn"
-            onClick={() => {
-              send({ type: "transport", playerId, fromRegionId: fromId, toRegionId: toId, amounts });
-              setAmounts({});
-            }}
-          >
-            Transport (1 action)
-          </button>
-        </div>
-      )}
+      <EnvoysButton state={state} playerId={playerId} send={send} />
     </>
   );
 }
 
-function EnvoysButton({ state, playerId, send, regions }: { state: GameState; playerId: string; send: (command: Command) => void; regions: GameState["regions"] }) {
-  const payable = regions.filter((r) => (r.storage[playerId]?.silver ?? 0) >= ENVOYS_SILVER_COST);
-  const [regionId, setRegionId] = useState("");
-  const chosen = payable.find((r) => r.id === regionId)?.id ?? payable[0]?.id ?? "";
+function EnvoysButton({ state, playerId, send }: { state: GameState; playerId: string; send: (command: Command) => void }) {
   const contact = hasChristianContact(state, playerId);
   if (state.christianisation) return null;
   const why = !contact
     ? "Needs a settlement or port in Christian lands"
-    : !payable.length
-      ? `Needs ${ENVOYS_SILVER_COST} Silver in a region with your settlement`
+    : getStore(state, playerId).silver < ENVOYS_SILVER_COST
+      ? `Needs ${ENVOYS_SILVER_COST} Silver`
       : "";
   return (
     <div className="envoys">
@@ -455,15 +405,10 @@ function EnvoysButton({ state, playerId, send, regions }: { state: GameState; pl
         className="econ-btn"
         disabled={Boolean(why)}
         title={why || "Diplomacy action: +1 Christian influence"}
-        onClick={() => send({ type: "sendEnvoys", playerId, regionId: chosen })}
+        onClick={() => send({ type: "sendEnvoys", playerId })}
       >
         Send Envoys: {ENVOYS_SILVER_COST} Silver → +1 influence{why ? ` (${why.toLowerCase()})` : ""}
       </button>
-      {!why && payable.length > 1 && (
-        <select value={chosen} onChange={(e) => setRegionId(e.target.value)}>
-          {payable.map((r) => <option key={r.id} value={r.id}>Pay from {r.name}</option>)}
-        </select>
-      )}
     </div>
   );
 }
@@ -516,7 +461,11 @@ function BattlePanel({ state, send }: { state: GameState; send: (command: Comman
     return false;
   });
   const chosen = attackerCards.includes(attackCard) ? attackCard : "";
-  const withCard = <T extends Command>(command: T): T => (chosen ? { ...command, cardId: chosen } : command);
+  // D-065: the attacker chooses which resource to take first if the settlement falls.
+  const [spoilsFirst, setSpoilsFirst] = useState<ResourceType>("silver");
+  const target = battle.settlementId ? state.settlements.find((x) => x.id === battle.settlementId) : undefined;
+  const spoilsAmount = target && target.ownerId !== NEUTRAL_OWNER ? SPOILS_PER_LEVEL[target.level] : 0;
+  const withCard = <T extends Command>(command: T): T => ({ ...command, ...(chosen ? { cardId: chosen } : {}), ...(spoilsAmount ? { spoilsFirst } : {}) });
   const effects = [
     battle.siegeEngineers && "Siege Engineers",
     battle.plunder && "Plunder",
@@ -572,6 +521,15 @@ function BattlePanel({ state, send }: { state: GameState; send: (command: Comman
             </button>
           ))}
         </div>
+      )}
+
+      {spoilsAmount > 0 && (
+        <label className="card-select">
+          If you capture the settlement, take {spoilsAmount} resource{spoilsAmount > 1 ? "s" : ""} from {state.players.find((p) => p.id === target!.ownerId)?.name}'s store, starting with
+          <select value={spoilsFirst} onChange={(e) => setSpoilsFirst(e.target.value as ResourceType)}>
+            {RESOURCES.map((res) => <option key={res} value={res}>{LABEL[res]}</option>)}
+          </select>
+        </label>
       )}
 
       {attackerCards.length > 0 && (
@@ -762,9 +720,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
     ),
   );
 
-  const myRegions = state.regions
-    .map((r) => ({ region: r, inv: r.storage[me.id] }))
-    .filter(({ inv }) => inv && RESOURCES.some((res) => inv[res] > 0));
+  const myStore = getStore(state, me.id);
 
   return (
     <div className="game">
@@ -831,18 +787,15 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
         <ReligionChoice state={state} playerId={me.id} send={send} />
         <CrusadePanel state={state} playerId={me.id} send={send} />
 
-        <h3>{me.name}'s stores</h3>
-        {myRegions.length === 0 && <p className="muted">No resources.</p>}
-        {myRegions.map(({ region: r, inv }) => (
-          <div key={r.id} className="store">
-            <div className="store-name">{r.name}</div>
-            <div className="store-res">
-              {RESOURCES.map((res) => (
-                <span key={res} className={inv[res] ? "" : "zero"}>{LABEL[res].slice(0, 4)} {inv[res]}</span>
-              ))}
-            </div>
+        <h3>{me.name}'s store</h3>
+        <div className="store">
+          <div className="store-res">
+            {RESOURCES.map((res) => (
+              <span key={res} className={myStore[res] ? "" : "zero"}>{LABEL[res].slice(0, 4)} {myStore[res]}</span>
+            ))}
           </div>
-        ))}
+          <small className="muted">One store for your whole clan, usable anywhere. Fish can pay for Provisions.</small>
+        </div>
 
         <EconomyPanel state={state} playerId={me.id} send={send} />
 

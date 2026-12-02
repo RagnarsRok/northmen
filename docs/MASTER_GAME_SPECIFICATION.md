@@ -107,9 +107,14 @@ Five resources: **Timber, Iron, Provisions, Fish and Silver**.
 - Silver is not territorial production; it comes from trade, raids, events and other defined rewards.
 - Captured territorial production transfers next round.
 
-Each clan has an unlimited regional storage pool for each region. If a clan loses its final settlement in a region, its stored resources there are lost. If eliminated, all remaining resources disappear.
+**Central store (D-065, 2 December 2026; replaces regional storage, D-008):**
+- Each clan keeps one unlimited store of resources, usable anywhere on the map.
+- Territories still produce where they are, gathering still needs presence in a region (D-050), and regional control still scores.
+- Production simply goes into the clan's store.
+- Capturing a settlement takes 1 resource per settlement level (Outpost 1, Village 2, Trading Post 3, Town 4) from the loser's store, chosen by the attacker. This replaces the loss of regional stores (O-007).
+- If a clan is eliminated, all its remaining resources disappear.
 
-One Resource Transportation action transfers any quantity between one origin and one destination regional pool. The clan must own a settlement in both regions. No physical transport or escort is required; transfers may cross enemy-controlled territories.
+~~Resource Transportation action~~ (removed 2 December 2026 by D-065: with one central store there is nothing to move).
 
 ## 5. Construction and recruitment
 
@@ -340,7 +345,7 @@ Neutral asset acquisition and interaction rules must be defined before implement
 
 ## 13. Digital product requirements
 
-The engine tracks all game state: clans, resources, regional storage, warriors, armies, settlements, ports, ships, territory/control, cards/deck order, alliances/wars, events/durations, turn/action sequence, objectives, scoring and endgame trackers.
+The engine tracks all game state: clans, resources (central stores), warriors, armies, settlements, ports, ships, territory/control, cards/deck order, alliances/wars, events/durations, turn/action sequence, objectives, scoring and endgame trackers.
 
 Every action and event is recorded chronologically. Undo is permitted only for the most recent action if no other player has acted since.
 
@@ -413,6 +418,7 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
 ### 1 December 2026 additions
+- §4: one central store per clan replaces regional storage and the Transport action; capturing a settlement takes 1 resource per level (D-065, 2 Dec 2026).
 - §4, §6: Fish may be spent in place of Provisions (D-063); an expedition costs 1 Provision per army (D-064, replaces D-037).
 - §10: provisional Ragnarök track and stage effects (D-059); Christian lands (D-057); influence sources (D-058); religion advantages (D-060); Christianisation threshold, prerequisites and VP (D-061); Crusade (D-062).
 

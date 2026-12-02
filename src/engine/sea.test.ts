@@ -33,14 +33,14 @@ function harbour(): { state: GameState; me: string; other: string } {
       })),
     ],
     ports: [{ id: "rogaland-port", ownerId: me, territoryId: "rogaland" }],
-    regions: base.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { ...rich } } })),
+    stores: { ...base.stores, [me]: { ...rich } },
     remainingActions: 4,
   };
   return { state, me, other };
 }
 
 const provisions = (state: GameState, me: string) =>
-  state.regions.find((r) => r.id === "western-southern-norway")!.storage[me].provisions;
+  state.stores[me].provisions;
 
 function withBoat() {
   const h = harbour();
@@ -52,7 +52,7 @@ function withBoat() {
 describe("Longboats and sea movement", () => {
   it("builds a longboat at an owned port for 3 Timber, 1 Iron, 2 Provisions, 2 Silver (M-001)", () => {
     const { state, me, boatId } = withBoat();
-    const store = state.regions.find((r) => r.id === "western-southern-norway")!.storage[me];
+    const store = state.stores[me];
 
     expect(state.longboats).toHaveLength(1);
     expect(state.longboats[0]).toMatchObject({ id: boatId, ownerId: me, territoryId: "rogaland", location: "at-port" });
@@ -135,7 +135,7 @@ describe("Longboats and sea movement", () => {
     const { state, me, boatId } = withBoat();
     const poor: GameState = {
       ...state,
-      regions: state.regions.map((r) => (r.id === "western-southern-norway" ? { ...r, storage: { ...r.storage, [me]: { ...r.storage[me], provisions: 7, fish: 0 } } } : r)),
+      stores: { ...state.stores, [me]: { ...state.stores[me], provisions: 7, fish: 0 } },
     };
     // Needs crew army 1 (D-064) + base 2 + maximum event +5 = 8; Fish would count too (D-063).
     const result = applyCommand(poor, { type: "oceanVoyage", playerId: me, longboatId: boatId, destinationId: "mercia", embarkArmyId: "crew" });

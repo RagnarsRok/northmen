@@ -15,16 +15,14 @@ const testState: GameState = {
     {
       id: "r1",
       name: "Scandinavia",
-      territoryIds: ["t1", "t2"],
-      storage: {},
+      territoryIds: ["t1", "t2"]
     },
     {
       id: "r2",
       name: "Iceland",
-      territoryIds: ["t3"],
-      storage: {},
+      territoryIds: ["t3"]
     },
-  ],
+  ], stores: {},
   territories: [
     {
       id: "t1",
@@ -123,7 +121,7 @@ describe("resource production", () => {
 
     const updated = applyProductionResults(testState, results);
 
-    expect(updated.regions[0].storage["player-1"].timber).toBe(1);
+    expect(updated.stores["player-1"].timber).toBe(1);
   });
 
   it("does not modify the original game state", () => {
@@ -139,8 +137,8 @@ describe("resource production", () => {
 
     const updated = applyProductionResults(testState, results);
 
-    expect(testState.regions[0].storage["player-1"]).toBeUndefined();
-    expect(updated.regions[0].storage["player-1"].timber).toBe(1);
+    expect(testState.stores["player-1"]).toBeUndefined();
+    expect(updated.stores["player-1"].timber).toBe(1);
   });
 
   it("does not change storage in unrelated regions", () => {

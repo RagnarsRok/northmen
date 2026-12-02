@@ -23,8 +23,10 @@ function createRecruitmentTestState() {
     {
       id: "region-1",
       name: "Test Region",
-      territoryIds: ["territory-1"],
-      storage: {
+      territoryIds: ["territory-1"]
+    },
+  ];
+  state.stores = {
         "player-1": {
           timber: 5,
           iron: 2,
@@ -46,9 +48,7 @@ function createRecruitmentTestState() {
           fish: 0,
           silver: 10,
         },
-      },
-    },
-  ];
+      };
 
   state.territories = [
     {
@@ -98,7 +98,7 @@ describe("recruitWarriors", () => {
     });
 
     const inventory =
-      updatedState.regions[0].storage["player-1"];
+      updatedState.stores["player-1"];
 
     expect(inventory.provisions).toBe(
       10 - RECRUITMENT_COST.provisions

@@ -53,14 +53,9 @@ describe("createNewGame", () => {
     expect(state.remainingActions).toBe(2);
   });
 
-  it("gives starting resources only in the home region", () => {
+  it("gives every clan its starting resources in its central store (D-065)", () => {
     const state = newGame();
-    const player = state.players[0];
-    const home = state.territories.find((t) => t.ownerId === player.id)!;
-    for (const region of state.regions) {
-      const expected = region.id === home.regionId ? SETUP_PLACEHOLDERS.startingResources.timber : 0;
-      expect(region.storage[player.id].timber).toBe(expected);
-    }
+    for (const player of state.players) expect(state.stores[player.id]).toEqual(SETUP_PLACEHOLDERS.startingResources);
   });
 });
 
@@ -140,7 +135,7 @@ describe("applyCommand", () => {
       ...state,
       settlements: state.settlements.filter((s) => s.ownerId === me),
       armies: state.armies.filter((a) => a.ownerId === me).map((a) => ({ ...a, territoryId: "finnmark" })),
-      regions: state.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { ...r.storage[me], provisions: 10 } } })),
+      stores: { ...state.stores, [me]: { ...state.stores[me], provisions: 10 } },
     };
     const army = state.armies[0];
     const result = run(state, { type: "march", armyId: army.id, route: ["finnmark", "troms", "nordland", "trondelag", "more"] });
@@ -171,11 +166,11 @@ describe("applyCommand", () => {
     let state = newGame();
     const me = state.players[0].id;
     const home = state.territories.find((t) => t.ownerId === me)!;
-    const before = state.regions.find((r) => r.id === home.regionId)!.storage[me][home.primaryResource];
+    const before = state.stores[me][home.primaryResource];
 
     state = endRound(state);
 
-    const after = state.regions.find((r) => r.id === home.regionId)!.storage[me][home.primaryResource];
+    const after = state.stores[me][home.primaryResource];
     expect(after).toBe(before + 1);
   });
 
@@ -184,15 +179,10 @@ describe("applyCommand", () => {
     const me = active(state).id;
     const army = state.armies.find((a) => a.ownerId === me)!;
     const [target, route] = peaceful(state, army.id);
-    const targetRegion = state.territories.find((t) => t.id === target)!.regionId;
-    // Ensure the target region has resources for the Outpost (placeholder costs).
+    // Enough resources for the Outpost (placeholder costs), paid from the central store.
     state = {
       ...state,
-      regions: state.regions.map((r) =>
-        r.id === targetRegion
-          ? { ...r, storage: { ...r.storage, [me]: { timber: 10, iron: 10, provisions: 10, fish: 0, silver: 10 } } }
-          : r,
-      ),
+      stores: { ...state.stores, [me]: { timber: 10, iron: 10, provisions: 10, fish: 0, silver: 10 } },
     };
 
     state = run(state, { type: "march", armyId: army.id, route }).state;
@@ -209,8 +199,7 @@ describe("Developer test mode (D-027)", () => {
   it("gives every clan 20 of each resource in its home region", () => {
     const state = createNewGame(["A", "B", "C"], seeded(), { developerTestMode: true });
     for (const player of state.players) {
-      const home = state.territories.find((t) => t.ownerId === player.id)!;
-      const store = state.regions.find((r) => r.id === home.regionId)!.storage[player.id];
+      const store = state.stores[player.id];
       expect(store).toEqual({ timber: 20, iron: 20, provisions: 20, fish: 20, silver: 20 });
     }
   });

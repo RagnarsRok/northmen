@@ -1,6 +1,6 @@
 import type { ArmyId, GameState, PlayerId, TerritoryId } from "../../engine/types";
 import { expeditionCost } from "../endgame/ragnarok";
-import { availableProvisions, spendProvisions } from "../resources/provisions";
+import { spendProvisionsFromStore } from "../resources/stores";
 
 
 /** D-037: 1 Provision per warrior per Military Expedition, paid at departure (provisional value). */
@@ -20,16 +20,6 @@ export interface LandExpedition {
 export interface ExpeditionStartResult { state: GameState; expedition: LandExpedition }
 export interface MovementResult { state: GameState; expedition: LandExpedition; encounter?: { territoryId: TerritoryId; enemyArmyIds: ArmyId[] } }
 
-function getRegionalPool(state: GameState, playerId: PlayerId, territoryId: TerritoryId) {
-  const territory = state.territories.find(t => t.id === territoryId);
-  if (!territory) throw new Error("Territory does not exist.");
-  const region = state.regions.find(r => r.id === territory.regionId);
-  if (!region) throw new Error("Territory region does not exist.");
-  const pool = region.storage[playerId];
-  if (!pool) throw new Error("Player has no resource pool in this region.");
-  return { region, pool };
-}
-
 export function startLandExpedition(state: GameState, playerId: PlayerId, armyIds: ArmyId[], expeditionId: string, options: { free?: boolean } = {}): ExpeditionStartResult {
   if (!armyIds.length || new Set(armyIds).size !== armyIds.length) throw new Error("Select one or more distinct armies.");
   const armies = armyIds.map(id => state.armies.find(a => a.id === id));
@@ -39,15 +29,12 @@ export function startLandExpedition(state: GameState, playerId: PlayerId, armyId
   if (selected.some(a => a.territoryId !== selected[0].territoryId)) throw new Error("Armies must meet in the same territory before combining for an expedition.");
   const warriors = selected.reduce((n, a) => n + a.warriorCount, 0);
   // Supply Train (Bonus Card) makes the expedition free.
-  // Fimbulwinter (Ragnarök Stage 2) doubles the cost per warrior.
   // D-064: 1 Provision per army taking part (2 in Fimbulwinter).
   const cost = options.free ? 0 : selected.reduce((n, a) => n + expeditionCost(state, a.warriorCount), 0);
-  const { region, pool } = getRegionalPool(state, playerId, selected[0].territoryId);
-  // D-063: Fish may be spent in place of Provisions.
-  if (availableProvisions(pool) < cost) throw new Error(`Not enough Provisions (or Fish) to begin this expedition (needs ${cost}).`);
-  const nextPool = spendProvisions(pool, cost) ?? pool;
-  const nextRegion = { ...region, storage: { ...region.storage, [playerId]: nextPool } };
-  const nextState = { ...state, regions: state.regions.map(r => r.id === region.id ? nextRegion : r) };
+  if (!state.territories.some(t => t.id === selected[0].territoryId)) throw new Error("Territory does not exist.");
+  // D-065: paid from the clan's central store; D-063: Fish may cover Provisions.
+  const nextState = spendProvisionsFromStore(state, playerId, cost);
+  if (!nextState) throw new Error(`Not enough Provisions (or Fish) to begin this expedition (needs ${cost}).`);
   return { state: nextState, expedition: { id: expeditionId, playerId, paidWarriors: warriors, provisionsPaid: cost, groups: selected.map(a => ({ armyId: a.id, territoryId: a.territoryId, active: true, stepsTaken: 0 })) } };
 }
 

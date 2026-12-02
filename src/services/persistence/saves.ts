@@ -12,8 +12,10 @@
  * replay of the original game (architecture §5; to do with online play).
  */
 import type { GameState } from "../../engine/types";
+import { centralizeRegionalStores } from "../../systems/resources/stores";
 
-export const SAVE_SCHEMA_VERSION = 1;
+/** 2: central stores (D-065). Schema-1 saves are migrated on load. */
+export const SAVE_SCHEMA_VERSION = 2;
 export const AUTOSAVE_SLOT = "autosave";
 export const MANUAL_SLOTS = ["slot-1", "slot-2", "slot-3"] as const;
 const KEY_PREFIX = "northmen.save.";
@@ -80,6 +82,8 @@ export function deserializeSave(text: string): SaveFile {
   if (!Array.isArray(s.players) || !Array.isArray(s.territories) || !Array.isArray(s.regions) || typeof s.round !== "number") {
     throw new Error("This save is missing game data.");
   }
+  // Schema 1 kept resources per region; D-065 moved them into one store per clan.
+  if (file.schemaVersion < 2) file = { ...file, schemaVersion: 2, state: centralizeRegionalStores(file.state) };
   return file;
 }
 

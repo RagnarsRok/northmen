@@ -1,7 +1,7 @@
 /**
  * Builds engine game-state map data from Layout 0.5 topology and attributes.
  */
-import type { PlayerId, Region, ResourceInventory, Territory, TerritoryId } from "../../engine/types";
+import type { PlayerId, Region, Territory, TerritoryId } from "../../engine/types";
 import {
   LAYOUT_05_REGIONS,
   LAYOUT_05_TERRITORIES,
@@ -9,16 +9,8 @@ import {
 } from "./layout05";
 import { LAYOUT_05_ATTRIBUTES, STARTING_CANDIDATE_IDS } from "./layout05Attributes";
 
-const emptyInventory = (): ResourceInventory => ({
-  timber: 0,
-  iron: 0,
-  provisions: 0,
-  fish: 0,
-  silver: 0,
-});
-
-/** Creates the 17 regions (with empty storage for each player) and 66 territories. */
-export function createLayout05Map(playerIds: PlayerId[]): {
+/** Creates the 17 regions and 66 territories. (Resources are kept in central stores, D-065.) */
+export function createLayout05Map(_playerIds: PlayerId[]): {
   regions: Region[];
   territories: Territory[];
 } {
@@ -28,7 +20,6 @@ export function createLayout05Map(playerIds: PlayerId[]): {
     id: region.id,
     name: region.name,
     territoryIds: LAYOUT_05_TERRITORIES.filter((t) => t.regionId === region.id).map((t) => t.id),
-    storage: Object.fromEntries(playerIds.map((id) => [id, emptyInventory()])),
   }));
 
   const territories: Territory[] = LAYOUT_05_TERRITORIES.map((territory) => {

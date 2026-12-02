@@ -91,42 +91,16 @@ export function calculatePortProduction(
 }
 
 /**
- * Applies production results to regional storage.
+ * Applies production results to each clan's central store (D-065).
  *
  * Returns a new GameState without modifying the original.
  */
-export function applyProductionResults(
-  state: GameState,
-  results: ProductionResult[]
-): GameState {
-  return {
-    ...state,
-    regions: state.regions.map((region) => {
-      const regionResults = results.filter(
-        (result) => result.regionId === region.id
-      );
-
-      if (regionResults.length === 0) {
-        return region;
-      }
-
-      const updatedStorage = { ...region.storage };
-
-      for (const result of regionResults) {
-        const playerInventory = {
-          ...updatedStorage[result.playerId],
-        };
-
-        playerInventory[result.resource] =
-          (playerInventory[result.resource] ?? 0) + result.amount;
-
-        updatedStorage[result.playerId] = playerInventory;
-      }
-
-      return {
-        ...region,
-        storage: updatedStorage,
-      };
-    }),
-  };
+export function applyProductionResults(state: GameState, results: ProductionResult[]): GameState {
+  const stores = { ...state.stores };
+  for (const result of results) {
+    const store = { ...(stores[result.playerId] ?? { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 }) };
+    store[result.resource] = (store[result.resource] ?? 0) + result.amount;
+    stores[result.playerId] = store;
+  }
+  return { ...state, stores };
 }

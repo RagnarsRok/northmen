@@ -7,7 +7,7 @@
  * land march, land battles (one attacking army), end turn. Maritime,
  * gathering, transport, diplomacy and cards come later.
  */
-import type { ArmyId, BattleRoundLog, CrusadeSide, GameState, HistoryEntry, PendingBattle, PlayerId, RegionId, ResourceInventory, SettlementId, TerritoryId } from "./types";
+import type { ArmyId, BattleRoundLog, CrusadeSide, GameState, HistoryEntry, PendingBattle, PlayerId, ResourceType, SettlementId, TerritoryId } from "./types";
 import { MAX_DEFENDER_WARRIOR_DICE, resolveCombatRound } from "../systems/combat/combat";
 import {
   discardResolvedSettlementEvent,
@@ -35,7 +35,7 @@ import { startLandExpedition, moveExpeditionGroup, LAND_MOVEMENT_LIMIT } from ".
 import { recordOccupations, resolveOccupations } from "../systems/control/occupation";
 import { applyProduction } from "../systems/resources/applyProduction";
 import { calculatePortProduction, calculatePrimaryProduction } from "../systems/resources/production";
-import { applyEliminations, applyRegionalStoreLoss, NEUTRAL_OWNER } from "../systems/elimination/elimination";
+import { applyEliminations, NEUTRAL_OWNER } from "../systems/elimination/elimination";
 import { canConstructLongboat, constructLongboat, loadArmyOntoLongboat, unloadArmyFromLongboat, LONGBOAT_WARRIOR_CAPACITY } from "../systems/longboats/longboats";
 import {
   COASTAL_MOVEMENT_LIMIT,
@@ -46,7 +46,8 @@ import {
   resolvePendingOceanVoyage,
 } from "../systems/maritime/maritimeMovement";
 import { drawVoyageEventCards } from "../systems/maritime/voyageEvents";
-import { gather, transportResources } from "../systems/resources/gathering";
+import { gather } from "../systems/resources/gathering";
+import { addToStore, describeResources, getStore, SPOILS_PER_LEVEL, takeSpoils } from "../systems/resources/stores";
 import { FINAL_ROUND, VP, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardObject, cardType, type BonusCardKind, type CardContext } from "../data/cards/bonusCards";
 import { attackerDiceCount, type CombatModifiers } from "../systems/combat/combat";
@@ -62,7 +63,7 @@ import {
   ragnarokStage,
   recruitmentProvisionsSurcharge,
 } from "../systems/endgame/ragnarok";
-import { splitArmy } from "../systems/armies/armyOperations";
+import { mergeArmies, splitArmy } from "../systems/armies/armyOperations";
 
 /** Optional Bonus Card played with the action (§9, D-054): its instance id, e.g. "B01-2". */
 type WithCard = { cardId?: string };
@@ -82,8 +83,6 @@ type CommandBase =
   | { type: "march"; playerId: PlayerId; armyId: ArmyId; route: TerritoryId[]; warriors?: number }
   /** One Gathering action: secondary resources from all eligible regions (§4, D-050). */
   | { type: "gather"; playerId: PlayerId }
-  /** One Resource Transportation action between two regions with a settlement each (§4). */
-  | { type: "transport"; playerId: PlayerId; fromRegionId: RegionId; toRegionId: RegionId; amounts: Partial<ResourceInventory> }
   /** Build a longboat at an owned port (M-001, M-002). */
   | { type: "buildLongboat"; playerId: PlayerId; portId: string }
   /**
@@ -97,8 +96,8 @@ type CommandBase =
   /** Land the army aboard an anchored or docked longboat (may start a battle). */
   | { type: "land"; playerId: PlayerId; longboatId: string }
   | { type: "endTurn"; playerId: PlayerId }
-  /** Diplomacy action (D-058): 3 Silver from a region with your settlement for +1 Christian influence. */
-  | { type: "sendEnvoys"; playerId: PlayerId; regionId: RegionId }
+  /** Diplomacy action (D-058): 3 Silver for +1 Christian influence. */
+  | { type: "sendEnvoys"; playerId: PlayerId }
   /** Crusade (D-062): an action in the Christianisation final round, with another clan's support. */
   | { type: "declareCrusade"; playerId: PlayerId; supporterId: PlayerId }
   /** Crusade side: the choice after the declaration, joining in the first extra round, or withdrawing. Not an action. */
@@ -106,11 +105,12 @@ type CommandBase =
   /** Christianisation final round (§10): the permanent choice, made before anything else that turn. Not an action. */
   | { type: "chooseReligion"; playerId: PlayerId; religion: "christian" | "pagan" }
   /** Fight one round of the pending battle (dice rolled by the engine). */
-  | { type: "battleRound"; playerId: PlayerId }
+  /** `spoilsFirst`: the resource the attacker takes first if a settlement is captured (D-065). */
+  | { type: "battleRound"; playerId: PlayerId; spoilsFirst?: ResourceType }
   /** Attacker withdraws between rounds (D-033 exception, D-034). */
   | { type: "withdraw"; playerId: PlayerId }
   /** Resolve the drawn Settlement Event card and take the settlement. */
-  | { type: "resolveSettlementEvent"; playerId: PlayerId };
+  | { type: "resolveSettlementEvent"; playerId: PlayerId; spoilsFirst?: ResourceType };
 
 const BATTLE_COMMANDS = new Set(["battleRound", "withdraw", "resolveSettlementEvent", "defend"]);
 
@@ -158,7 +158,13 @@ export function applyCommand(
   const cardCheck = validateCard(state, command);
   if (cardCheck) return reject(state, cardCheck);
 
-  let result = applyCommandCore(state, command, random);
+  let result: CommandResult;
+  try {
+    result = applyCommandCore(state, command, random);
+  } catch (error) {
+    // A rule check deep in a system threw: report it as a rejection rather than crash the game.
+    return reject(state, (error as Error).message);
+  }
   if (!result.ok) return result;
 
   // A played Bonus Card goes to the public discard pile (§9).
@@ -180,13 +186,20 @@ export function applyCommand(
   }
 
   const nameOfPlayer = (id: string) => result.state.players.find((p) => p.id === id)?.name ?? id;
-  const regionName = (id: string) => result.state.regions.find((r) => r.id === id)?.name ?? id;
   const notes: string[] = [];
 
-  const stores = applyRegionalStoreLoss(state, result.state);
-  for (const loss of stores.losses) {
-    notes.push(`${nameOfPlayer(loss.playerId)} lost their stores in ${regionName(loss.regionId)}.`);
+  // D-065: capturing a settlement takes 1 resource per settlement level from the loser's
+  // store, chosen by the attacker (replaces the loss of regional stores, O-007).
+  let afterSpoils = result.state;
+  for (const before of state.settlements) {
+    const after = afterSpoils.settlements.find((s) => s.id === before.id);
+    if (!after || after.ownerId === before.ownerId || before.ownerId === NEUTRAL_OWNER) continue;
+    const first = "spoilsFirst" in command ? command.spoilsFirst : undefined;
+    const taken = takeSpoils(afterSpoils, before.ownerId, after.ownerId, SPOILS_PER_LEVEL[before.level], first);
+    afterSpoils = taken.state;
+    notes.push(`${nameOfPlayer(after.ownerId)} took ${describeResources(taken.taken)} from ${nameOfPlayer(before.ownerId)}'s stores.`);
   }
+  const stores = { state: afterSpoils };
 
   // §11, D-051: capturing an enemy settlement awards military VP, kept for the rest of the game.
   const captured = state.settlements.filter((before) => {
@@ -356,15 +369,10 @@ function applyCommandCore(
       if (!hasChristianContact(state, command.playerId)) {
         return reject(state, "Envoys need contact with a Christian power: a settlement or port in Ireland, England & Wales, Scotland or the Continental Gateway.");
       }
-      const region = state.regions.find((r) => r.id === command.regionId);
-      const hasSettlement = state.settlements.some(
-        (s) => s.ownerId === command.playerId && state.territories.find((t) => t.id === s.territoryId)?.regionId === command.regionId,
-      );
-      if (!region || !hasSettlement) return reject(state, "Pay for envoys from a region where you have a settlement.");
-      if ((region.storage[command.playerId]?.silver ?? 0) < ENVOYS_SILVER_COST) {
-        return reject(state, `Envoys cost ${ENVOYS_SILVER_COST} Silver from that region.`);
+      if (getStore(state, command.playerId).silver < ENVOYS_SILVER_COST) {
+        return reject(state, `Envoys cost ${ENVOYS_SILVER_COST} Silver.`);
       }
-      const paid = addResource(state, command.playerId, command.regionId, "silver", -ENVOYS_SILVER_COST);
+      const paid = addToStore(state, command.playerId, "silver", -ENVOYS_SILVER_COST);
       const influenced = addInfluence(paid, command.playerId, 1);
       return accept(influenced.state, command, ["Sent envoys to the Christian courts: +1 Christian influence.", ...influenced.notes].join(" "));
     }
@@ -461,14 +469,13 @@ function applyCommandCore(
         after = applyProduction(after, extra);
         results.push(...extra);
       }
-      const mainRegion = mainSettlementRegion(after, command.playerId);
       let bonus = "";
-      if (kind === "hidden-hoard" && mainRegion) {
-        after = addResource(after, command.playerId, mainRegion, "silver", 2);
+      if (kind === "hidden-hoard") {
+        after = addToStore(after, command.playerId, "silver", 2);
         bonus = " and found a hoard of 2 Silver";
       }
-      if (kind === "market-day" && mainRegion) {
-        const exchanged = marketDay(after, command.playerId, mainRegion);
+      if (kind === "market-day") {
+        const exchanged = marketDay(after, command.playerId);
         after = exchanged.state;
         bonus = ` and traded ${exchanged.fish} Fish for ${exchanged.silver} Silver`;
       }
@@ -476,28 +483,6 @@ function applyCommandCore(
       for (const r of results) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
       const list = [...totals].map(([res, n]) => `${n} ${res[0].toUpperCase()}${res.slice(1)}`).join(", ");
       return accept(after, command, `Gathered ${list}${bonus}.`);
-    }
-
-    case "transport": {
-      try {
-        let after = transportResources(state, command.playerId, command.fromRegionId, command.toRegionId, command.amounts, {
-          destinationNeedsOnlyControl: kind === "swift-carts",
-        });
-        let bonus = "";
-        if (kind === "market-day") {
-          const exchanged = marketDay(after, command.playerId, command.toRegionId);
-          after = exchanged.state;
-          bonus = `, then traded ${exchanged.fish} Fish for ${exchanged.silver} Silver`;
-        }
-        const regionName = (id: string) => state.regions.find((r) => r.id === id)?.name ?? id;
-        const list = Object.entries(command.amounts)
-          .filter(([, n]) => (n ?? 0) > 0)
-          .map(([res, n]) => `${n} ${res[0].toUpperCase()}${res.slice(1)}`)
-          .join(", ");
-        return accept(after, command, `Transported ${list} from ${regionName(command.fromRegionId)} to ${regionName(command.toRegionId)}${bonus}.`);
-      } catch (error) {
-        return reject(state, (error as Error).message);
-      }
     }
 
     case "buildLongboat": {
@@ -603,9 +588,8 @@ function applyCommandCore(
             return reject(state, "Neutral settlements cannot be attacked or entered yet: the rules for neutral assets are still open (OPEN-007).");
           }
           const entry = command.route[command.route.indexOf(target) - 1];
-          const defenders = moved.state.armies
-            .filter((a) => moved.encounter!.enemyArmyIds.includes(a.id))
-            .sort((a, b) => b.warriorCount - a.warriorCount);
+          const defended = combineDefenders(moved.state, target, command.playerId);
+          const defenders = defended.defender ? [defended.defender] : [];
           const settlement = moved.state.settlements.find((s) => s.territoryId === target && s.ownerId !== command.playerId);
           const pendingBattle: PendingBattle = {
             attackerId: command.playerId,
@@ -619,7 +603,7 @@ function applyCommandCore(
             rounds: [],
           };
           return accept(
-            { ...moved.state, pendingBattle },
+            { ...defended.state, pendingBattle },
             command,
             `Attacked ${nameOf(state, target)} (${provisionsText(start.expedition.provisionsPaid)}).`,
           );
@@ -656,6 +640,23 @@ function splitForDeparture(
   } catch (error) {
     return { reason: (error as Error).message };
   }
+}
+
+/**
+ * The defending force: every land army of the defending clan in the territory
+ * fights together as one army (only the army physically present defends,
+ * §5; armies split under §6 can stand side by side). The largest clan present defends.
+ */
+function combineDefenders(state: GameState, territoryId: TerritoryId, attackerId: PlayerId): { state: GameState; defender?: GameState["armies"][number] } {
+  const hostile = state.armies.filter((a) => a.territoryId === territoryId && a.ownerId !== attackerId && !a.longboatId);
+  if (!hostile.length) return { state };
+  const byOwner = new Map<PlayerId, number>();
+  for (const a of hostile) byOwner.set(a.ownerId, (byOwner.get(a.ownerId) ?? 0) + a.warriorCount);
+  const owner = [...byOwner.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const own = hostile.filter((a) => a.ownerId === owner).sort((a, b) => b.warriorCount - a.warriorCount);
+  if (own.length === 1) return { state, defender: own[0] };
+  const merged = mergeArmies(state, own.map((a) => a.id), own[0].id);
+  return { state: merged.state, defender: merged.army };
 }
 
 /** Embarks an army if requested and works out the crew's Provisions cost. */
@@ -696,9 +697,8 @@ function landArmy(
   const neutral = state.settlements.some((s) => s.territoryId === where && s.ownerId === NEUTRAL_OWNER);
   if (neutral) return { reason: "Neutral settlements cannot be attacked or entered yet (OPEN-007)." };
   const landed = unloadArmyFromLongboat(state, playerId, longboatId);
-  const defenders = landed.armies
-    .filter((a) => a.territoryId === where && a.ownerId !== playerId && !a.longboatId)
-    .sort((a, b) => b.warriorCount - a.warriorCount);
+  const defended = combineDefenders(landed, where, playerId);
+  const defenders = defended.defender ? [defended.defender] : [];
   const settlement = landed.settlements.find((s) => s.territoryId === where && s.ownerId !== playerId);
   if (!defenders.length && !settlement) return { state: landed, summary: "landed." };
   const pendingBattle: PendingBattle = {
@@ -713,7 +713,7 @@ function landArmy(
     stage: "fighting",
     rounds: [],
   };
-  return { state: { ...landed, pendingBattle }, summary: "landed to attack." };
+  return { state: { ...defended.state, pendingBattle }, summary: "landed to attack." };
 }
 
 /**
@@ -919,38 +919,18 @@ function defendCommand(state: GameState, command: { type: "defend"; playerId: Pl
   return reject(state, "That card cannot be played in defence.");
 }
 
-function mainSettlementRegion(state: GameState, playerId: PlayerId): RegionId | undefined {
-  const main = state.settlements.find((s) => s.ownerId === playerId && s.isMainSettlement);
-  return main && state.territories.find((t) => t.id === main.territoryId)?.regionId;
-}
-
-function addResource(state: GameState, playerId: PlayerId, regionId: RegionId, resource: keyof ResourceInventory, amount: number): GameState {
-  return {
-    ...state,
-    regions: state.regions.map((r) => {
-      if (r.id !== regionId) return r;
-      const store = r.storage[playerId] ?? { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 };
-      return { ...r, storage: { ...r.storage, [playerId]: { ...store, [resource]: store[resource] + amount } } };
-    }),
-  };
-}
-
-/** Market Day: exchange Fish for Silver at 2 : 1, up to 3 Silver, in one region. */
-function marketDay(state: GameState, playerId: PlayerId, regionId: RegionId): { state: GameState; fish: number; silver: number } {
-  const store = state.regions.find((r) => r.id === regionId)?.storage[playerId];
-  const silver = Math.min(3, Math.floor((store?.fish ?? 0) / 2));
+/** Market Day: exchange Fish for Silver at 2 : 1, up to 3 Silver. */
+function marketDay(state: GameState, playerId: PlayerId): { state: GameState; fish: number; silver: number } {
+  const silver = Math.min(3, Math.floor(getStore(state, playerId).fish / 2));
   if (!silver) return { state, fish: 0, silver: 0 };
-  return { state: addResource(addResource(state, playerId, regionId, "fish", -2 * silver), playerId, regionId, "silver", silver), fish: 2 * silver, silver };
+  return { state: addToStore(addToStore(state, playerId, "fish", -2 * silver), playerId, "silver", silver), fish: 2 * silver, silver };
 }
 
-/** Plunder: take up to 3 Silver from the defender's stores in the captured settlement's region. */
-function applyPlunder(state: GameState, attackerId: PlayerId, defenderId: PlayerId, territoryId: TerritoryId): { state: GameState; silver: number } {
-  const regionId = state.territories.find((t) => t.id === territoryId)?.regionId;
-  if (!regionId) return { state, silver: 0 };
-  const held = state.regions.find((r) => r.id === regionId)?.storage[defenderId]?.silver ?? 0;
-  const silver = Math.min(3, held);
+/** Plunder: take up to 3 Silver from the defender's store when the settlement is captured. */
+function applyPlunder(state: GameState, attackerId: PlayerId, defenderId: PlayerId, _territoryId: TerritoryId): { state: GameState; silver: number } {
+  const silver = Math.min(3, getStore(state, defenderId).silver);
   if (!silver) return { state, silver: 0 };
-  return { state: addResource(addResource(state, defenderId, regionId, "silver", -silver), attackerId, regionId, "silver", silver), silver };
+  return { state: addToStore(addToStore(state, defenderId, "silver", -silver), attackerId, "silver", silver), silver };
 }
 
 function endTurn(state: GameState, command: Command, random: () => number): CommandResult {

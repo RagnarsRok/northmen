@@ -49,6 +49,7 @@ for (let g = 0; g < games; g += 1) {
   }
   const scores = calculateScores(state);
   const { ranked, winnerIds } = rankScores(scores);
+  console.error(`game ${g} ${Date.now() - t0}ms steps ${steps} ${stalled}`);
   out.push({
     game: g,
     ms: Date.now() - t0,

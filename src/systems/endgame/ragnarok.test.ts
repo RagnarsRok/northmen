@@ -38,7 +38,7 @@ function world(ragnarok = 0) {
     ],
     ports: [],
     longboats: [],
-    regions: base.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { ...FULL }, [foe]: { ...FULL } } })),
+    stores: { ...base.stores, [me]: { ...FULL }, [foe]: { ...FULL } },
   };
   return { state, me, foe, far };
 }
@@ -121,9 +121,9 @@ describe("Ragnarök stage effects", () => {
 
   it("Omens: each recruit costs 1 more Provision", () => {
     const { state, me } = world(6);
-    const before = state.regions.find((r) => r.id === "western-southern-norway")!.storage[me].provisions;
+    const before = state.stores[me].provisions;
     const after = recruitWarriors(state, me, "main", 1, "new-army");
-    expect(after.regions.find((r) => r.id === "western-southern-norway")!.storage[me].provisions).toBe(before - 2);
+    expect(after.stores[me].provisions).toBe(before - 2);
   });
 
   it("Fimbulwinter: expeditions cost 2 Provisions per army", () => {
@@ -144,7 +144,7 @@ describe("Ragnarök stage effects", () => {
     expect(getSailDestinations(withBoat, "boat").ocean.size).toBe(0);
     expect(applyCommand(withBoat, { type: "oceanVoyage", playerId: me, longboatId: "boat", destinationId: "shetland" }).ok).toBe(false);
 
-    const fish = (s: GameState) => s.regions.find((r) => r.id === "western-southern-norway")!.storage[me].fish;
+    const fish = (s: GameState) => s.stores[me].fish;
     const nextRound = (start: GameState) => {
       let s = start;
       for (let i = 0; i < 3; i += 1) s = applyCommand(s, { type: "endTurn", playerId: s.players[s.activePlayerIndex].id }).state;

@@ -113,3 +113,21 @@ All runs: 30 games each, 4 clans, the same seeds, the same computer player. The 
 **New watch items:**
 - With 5 clans the map gets crowded: the first eliminations appear, and the last-placed clan averages only 2.4 VP.
 - **Supply Train (Bonus Card)** now saves only 1 Provision per expedition, since the cost is per army. It is much weaker and may need a new effect.
+
+## 6. After central stores (D-065), 2 December 2026
+
+15–20 computer-player games per clan count:
+
+| | 3 clans | 4 clans | 5 clans |
+|---|---|---|---|
+| Clans reaching 4 actions | 97% | 95% | 85% |
+| Territories per clan | 11.3 | 9.4 | 7.4 |
+| Warriors per clan at the end | 2.0 | 2.0 | 1.8 |
+| Winner / last (avg VP) | 27.1 / 15.9 | 25.3 / 9.4 | 26.4 / 4.7 |
+| Gathering share of actions | 50% | 44% | 47% |
+
+**Watch items:**
+- The 4-action unlock went from too hard to nearly automatic.
+- Armies stay very small: the computer player spends its resources on Outposts and ports rather than warriors.
+- Christian influence now rises a little (Envoys can be paid from anywhere), but Christianisation still does not trigger.
+- Outpost costs (2 Timber + 1 Provision × total development) may now need to rise, or the second Outpost could cost more. To be judged in a human playtest first.

@@ -6,6 +6,7 @@ import type {
   SettlementLevel,
 } from "../../engine/types";
 import { payCost } from "../resources/provisions";
+import { getStore, setStore } from "../resources/stores";
 
 /** Reduces every resource of a cost by `discount`, never below 0. */
 function discountCost(cost: SettlementCost, discount: number): SettlementCost {
@@ -217,14 +218,6 @@ export function constructOutpost(
     return state;
   }
 
-  const region = state.regions.find(
-    (item) => item.id === territory.regionId
-  );
-
-  if (!region) {
-    return state;
-  }
-
   // Building an Outpost costs the Outpost cost (2 Timber, 1 Provision) × total
   // development. (Fixed 1 Dec 2026: this previously charged the Village cost,
   // the cost of upgrading *from* an Outpost.)
@@ -241,27 +234,14 @@ if (!rawCost) {
 }
   const cost = discountCost(rawCost, options.discount ?? 0);
 
-  const inventory = region.storage[playerId];
-
-  // D-063: Fish may be spent in place of Provisions.
-  const paid = inventory ? payCost(inventory, cost) : null;
-  if (!inventory || !paid) {
+  // D-065: paid from the clan's central store; D-063: Fish may cover Provisions.
+  const paid = payCost(getStore(state, playerId), cost);
+  if (!paid) {
     return state;
   }
 
   const built: GameState = {
-    ...state,
-    regions: state.regions.map((item) =>
-      item.id === region.id
-        ? {
-            ...item,
-            storage: {
-              ...item.storage,
-              [playerId]: paid,
-            },
-          }
-        : item
-    ),
+    ...setStore(state, playerId, paid),
     settlements: [
       ...state.settlements,
       {
@@ -318,14 +298,6 @@ export function upgradeSettlement(
     return state;
   }
 
-  const region = state.regions.find(
-    (item) => item.id === territory.regionId
-  );
-
-  if (!region) {
-    return state;
-  }
-
   const totalDevelopment = calculateTotalSettlementDevelopment(
     state.settlements
       .filter((item) => item.ownerId === playerId)
@@ -342,27 +314,14 @@ export function upgradeSettlement(
   }
   const cost = discountCost(rawCost, options.discount ?? 0);
 
-  const inventory = region.storage[playerId];
-
-  // D-063: Fish may be spent in place of Provisions.
-  const paid = inventory ? payCost(inventory, cost) : null;
-  if (!inventory || !paid) {
+  // D-065: paid from the clan's central store; D-063: Fish may cover Provisions.
+  const paid = payCost(getStore(state, playerId), cost);
+  if (!paid) {
     return state;
   }
 
   return {
-    ...state,
-    regions: state.regions.map((item) =>
-      item.id === region.id
-        ? {
-            ...item,
-            storage: {
-              ...item.storage,
-              [playerId]: paid,
-            },
-          }
-        : item
-    ),
+    ...setStore(state, playerId, paid),
     settlements: state.settlements.map((item) =>
       item.id === settlementId
         ? {

@@ -16,7 +16,7 @@
 | D-005 | Endgame paths: Christianisation, Crusade, Ragnarök | Confirmed |
 | D-006 | Full geography visible; exploration reveals hidden opportunities/information | Confirmed |
 | D-007 | Resources: Timber, Iron, Provisions, Fish, Silver | Confirmed |
-| D-008 | Unlimited regional storage pools | Confirmed |
+| D-008 | ~~Unlimited regional storage pools~~ | Superseded 2 Dec 2026 by D-065 (central stores) |
 | D-009 | One primary and one secondary resource per territory | Confirmed |
 | D-010 | Each port produces 1 Fish per round | Confirmed |
 | D-011 | Longboats are transports, not warships | Confirmed |
@@ -59,7 +59,7 @@
 | O-004 | Tie for highest regional territory count means contested region | Confirmed |
 | O-005 | Port in settlement territory transfers when settlement is captured | Confirmed |
 | O-006 | Port in territory without settlement must be captured separately | Confirmed |
-| O-007 | Losing final settlement in a region causes loss of that clan's stored resources there | Confirmed |
+| O-007 | ~~Losing final settlement in a region causes loss of that clan's stored resources there~~ | Superseded 2 Dec 2026 by D-065 (capture spoils) |
 | O-008 | Elimination requires no settlements and no warriors remaining | Confirmed |
 | O-009 | Eliminated clan's assets become neutral; resources disappear | Confirmed |
 
@@ -190,6 +190,7 @@ Add new entries with unique IDs. Never silently overwrite a confirmed decision; 
 | D-062 | Crusade (§10): Declare Crusade is an action with no resource cost, only in the Christianisation final round, by a Christian clan with at least 6 warriors on the map and the formal support of one other clan. The draft's extra influence margin (threshold + 4) is dropped: Christianisation having triggered meets the shared-threshold requirement. Each other clan then chooses Join, Oppose or Neutral (any religion may join); neutral clans may join during the first additional round; a participant may withdraw to neutral, keeps its points for its former side, cannot rejoin. Points, only for captures from a clan on the other side, each target once: territory 1; settlement Outpost 1, Village 2, Trading Post 3, Town 4 (taking a settlement also takes its territory, so both score). The higher side total wins; committed winners score 3 VP + own points, a winner who withdrew only its points; a draw gives nothing; an eliminated clan's points no longer count (spec open item 5). Rewards are endgame VP. Ragnarök overrides the Crusade (no rewards) | Provisional (approved for playtesting 1 Dec 2026); built 1 Dec 2026 |
 | D-063 | Fish may be spent in place of Provisions, 1 for 1, for any cost (recruiting, building, expeditions, ocean surcharges). Provisions are spent first, then Fish. Fish stays Fish otherwise (Market Day can still exchange it). Resolves OPEN-034 | Provisional (approved for playtesting 1 Dec 2026); built 1 Dec 2026 |
 | D-064 | A Military Expedition costs 1 Provision per army taking part, whatever its size (2 in Fimbulwinter), replacing 1 per warrior (D-037). Applies to land and sea expeditions | Provisional (approved for playtesting 1 Dec 2026); built 1 Dec 2026 |
+| D-065 | Central stores: each clan keeps one unlimited store of resources usable anywhere; production goes into it (territories still produce where they are; gathering presence and regional control unchanged). The Resource Transportation action is removed. Capturing a settlement takes 1 resource per settlement level (Outpost 1, Village 2, Trading Post 3, Town 4) from the loser's store, chosen by the attacker. Replaces D-008 and O-007. Cards: Market Day now plays with Gather only; Plunder and Hidden Hoard use the store; Swift Carts (B17) is out of the deck until a new effect is approved. Old saves are converted by adding up each clan's regional stores | Provisional (approved for playtesting 2 Dec 2026); built 2 Dec 2026 |
 | D-041 | ~~At the end of every turn, a clan draws as many cards as its action allowance (2 or 4)~~. Unused actions expire (still in force) | Card draw superseded 1 Dec 2026 by D-054 |
 | D-042 | Port construction requires control of the territory and at least one of the clan's warriors present there when building (revised 28 Nov 2026; replaces "no garrison required") | Confirmed |
 | D-045 | ~~On the turn the 2nd Outpost is built, the clan draws 2 cards immediately and 4 at the end of that turn~~ | Superseded 1 Dec 2026 by D-054 |

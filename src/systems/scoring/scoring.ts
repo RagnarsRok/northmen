@@ -90,7 +90,7 @@ export function calculateScores(state: GameState): FinalScore[] {
     const settlementVp = mySettlements.reduce((sum, s) => sum + VP.settlement[s.level], 0);
     const ports = state.ports.filter((p) => p.ownerId === player.id).length;
     const regions = [...controllers.values()].filter((id) => id === player.id).length;
-    const silverHeld = state.regions.reduce((sum, r) => sum + (r.storage[player.id]?.silver ?? 0), 0);
+    const silverHeld = state.stores?.[player.id]?.silver ?? 0;
     const silver = Math.floor(silverHeld / VP.silverPerVp);
     const military = player.victoryPoints;
 

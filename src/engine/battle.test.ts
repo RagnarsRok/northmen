@@ -36,10 +36,7 @@ function battlefield(): { state: GameState; me: string; foe: string; armyId: str
       { id: "foe-army", ownerId: foe, territoryId: "sogn", warriorCount: 2 },
       ...base.armies.filter((a) => others.includes(a.ownerId)),
     ],
-    regions: base.regions.map((r) => ({
-      ...r,
-      storage: { ...r.storage, [me]: { timber: 0, iron: 0, provisions: 10, fish: 0, silver: 0 } },
-    })),
+    stores: { ...base.stores, [me]: { timber: 0, iron: 0, provisions: 10, fish: 0, silver: 0 } },
   };
   return { state, me, foe, armyId: "my-army" };
 }

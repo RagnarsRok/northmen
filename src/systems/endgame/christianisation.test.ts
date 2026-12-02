@@ -32,7 +32,7 @@ function world(opts: { influence?: number; contributed?: number; wessexLevel?: "
     ],
     ports: [],
     longboats: [],
-    regions: base.regions.map((r) => ({ ...r, storage: { ...r.storage, [me]: { ...FULL } } })),
+    stores: { ...base.stores, [me]: { ...FULL } },
     remainingActions: 4,
     christianInfluence: opts.influence ?? 0,
     influenceContributed: { [me]: opts.contributed ?? 0 },
@@ -62,22 +62,21 @@ const endRound = (state: GameState) => {
 };
 
 describe("Send Envoys (D-058)", () => {
-  it("costs 3 Silver from a region with your settlement and adds 1 influence", () => {
+  it("costs 3 Silver from the central store and adds 1 influence", () => {
     const { state, me } = world();
-    const after = ok(state, { type: "sendEnvoys", playerId: me, regionId: "england-wales" });
+    const after = ok(state, { type: "sendEnvoys", playerId: me });
     expect(after.christianInfluence).toBe(1);
     expect(after.influenceContributed![me]).toBe(1);
-    expect(after.regions.find((r) => r.id === "england-wales")!.storage[me].silver).toBe(7);
+    expect(after.stores[me].silver).toBe(7);
     expect(after.remainingActions).toBe(3);
   });
 
-  it("needs contact with a Christian land, a settlement in the paying region and enough Silver", () => {
+  it("needs contact with a Christian land and enough Silver", () => {
     const { state, me } = world();
     const noContact: GameState = { ...state, settlements: state.settlements.filter((s) => s.id !== "wessex") };
-    expect(run(noContact, { type: "sendEnvoys", playerId: me, regionId: "western-southern-norway" }).ok).toBe(false);
-    expect(run(state, { type: "sendEnvoys", playerId: me, regionId: "kievan-rus" }).ok).toBe(false);
-    const poor: GameState = { ...state, regions: state.regions.map((r) => (r.id === "england-wales" ? { ...r, storage: { ...r.storage, [me]: { ...FULL, silver: 2 } } } : r)) };
-    expect(run(poor, { type: "sendEnvoys", playerId: me, regionId: "england-wales" }).ok).toBe(false);
+    expect(run(noContact, { type: "sendEnvoys", playerId: me }).ok).toBe(false);
+    const poor: GameState = { ...state, stores: { ...state.stores, [me]: { ...FULL, silver: 2 } } };
+    expect(run(poor, { type: "sendEnvoys", playerId: me }).ok).toBe(false);
   });
 });
 
@@ -89,7 +88,7 @@ describe("Christianisation trigger", () => {
   it("triggers when a qualifying clan's contribution reaches the threshold: +3 VP, Ragnarök −5, next round final", () => {
     const { state, me } = world({ influence: 11, contributed: 2 });
     const vp = state.players.find((p) => p.id === me)!.endgameVictoryPoints ?? 0;
-    const after = ok(state, { type: "sendEnvoys", playerId: me, regionId: "england-wales" });
+    const after = ok(state, { type: "sendEnvoys", playerId: me });
     expect(after.christianisation).toEqual({ triggeredBy: me, triggerRound: 1, finalRound: 2 });
     expect(after.players.find((p) => p.id === me)!.endgameVictoryPoints).toBe(vp + 3);
     expect(after.ragnarok).toBe(3);
@@ -98,18 +97,18 @@ describe("Christianisation trigger", () => {
   it("does not trigger when the contributing clan lacks a prerequisite, but a later qualifying contribution does", () => {
     const { state, me } = world({ influence: 11, contributed: 2, wessexLevel: "village" });
     expect(missingPrerequisites(state, me)).toContain("own a Trading Post or Town");
-    const first = ok(state, { type: "sendEnvoys", playerId: me, regionId: "england-wales" });
+    const first = ok(state, { type: "sendEnvoys", playerId: me });
     expect(first.christianInfluence).toBe(12);
     expect(first.christianisation).toBeUndefined();
     const upgraded: GameState = { ...first, settlements: first.settlements.map((s) => (s.id === "wessex" ? { ...s, level: "trading-post" as const } : s)) };
-    const second = ok(upgraded, { type: "sendEnvoys", playerId: me, regionId: "england-wales" });
+    const second = ok(upgraded, { type: "sendEnvoys", playerId: me });
     expect(second.christianisation?.triggeredBy).toBe(me);
   });
 
   it("needs a settlement in Christian lands held since the start of the round", () => {
     const { state, me } = world({ influence: 11, contributed: 3, established: false });
     expect(missingPrerequisites(state, me)).toEqual(["own a settlement in Christian lands since the start of the round"]);
-    expect(ok(state, { type: "sendEnvoys", playerId: me, regionId: "england-wales" }).christianisation).toBeUndefined();
+    expect(ok(state, { type: "sendEnvoys", playerId: me }).christianisation).toBeUndefined();
   });
 
   it("settlements in Christian lands add 1 influence each at the end of the round", () => {
@@ -169,7 +168,7 @@ describe("Religion advantages (D-060) and sacking (D-058)", () => {
   it("a pagan clan recruits for 1 Provision and no Silver; an undecided clan pays the normal cost", () => {
     const { state, me } = world();
     const pagan: GameState = { ...state, players: state.players.map((p) => (p.id === me ? { ...p, religion: "pagan" as const, religionChosen: true } : p)) };
-    const store = (s: GameState) => s.regions.find((r) => r.id === "western-southern-norway")!.storage[me];
+    const store = (s: GameState) => s.stores[me];
     const recruited = ok(pagan, { type: "recruit", playerId: me, settlementId: "main", count: 1 });
     expect(store(recruited).silver).toBe(10);
     expect(store(recruited).provisions).toBe(18); // 1 + 1 Omens surcharge (Ragnarök 8)
@@ -192,7 +191,7 @@ describe("Religion advantages (D-060) and sacking (D-058)", () => {
       activePlayerIndex: state.players.findIndex((p) => p.id === a),
       territories: state.territories.map((t) => (t.id === "mercia" ? { ...t, ownerId: a } : t)),
       armies: [...state.armies, { id: "raiders", ownerId: a, territoryId: "mercia", warriorCount: 6 }],
-      regions: state.regions.map((r) => ({ ...r, storage: { ...r.storage, [a]: { ...FULL } } })),
+      stores: { ...state.stores, [a]: { ...FULL } },
       remainingActions: 2,
     };
     const marched = ok(attack, { type: "march", playerId: a, armyId: "raiders", route: ["mercia", "wessex"] });

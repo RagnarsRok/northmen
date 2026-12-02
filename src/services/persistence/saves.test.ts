@@ -89,3 +89,24 @@ describe("Save games (D-026)", () => {
     expect(result.ok).toBe(true);
   });
 });
+
+describe("Schema 1 saves (regional storage) load into central stores (D-065)", () => {
+  it("adds up each clan's regional stores and removes them from the regions", () => {
+    const game = createNewGame(["A", "B", "C"], () => 0.5);
+    const [p1, p2] = game.players.map((p) => p.id);
+    const { stores: _stores, ...withoutStores } = game;
+    const oldState = {
+      ...withoutStores,
+      regions: game.regions.map((r, i) => ({
+        ...r,
+        storage: i === 0 ? { [p1]: { timber: 2, iron: 1, provisions: 3, fish: 0, silver: 4 } } : i === 1 ? { [p1]: { timber: 5, iron: 0, provisions: 0, fish: 1, silver: 1 }, [p2]: { timber: 1, iron: 1, provisions: 1, fish: 1, silver: 1 } } : {},
+      })),
+    };
+    const text = JSON.stringify({ schemaVersion: 1, savedAt: "2026-11-30T10:00:00.000Z", label: "old", state: oldState });
+    const file = deserializeSave(text);
+    expect(file.schemaVersion).toBe(2);
+    expect(file.state.stores[p1]).toEqual({ timber: 7, iron: 1, provisions: 3, fish: 1, silver: 5 });
+    expect(file.state.stores[p2]).toEqual({ timber: 1, iron: 1, provisions: 1, fish: 1, silver: 1 });
+    expect(file.state.regions.every((r) => !("storage" in r))).toBe(true);
+  });
+});

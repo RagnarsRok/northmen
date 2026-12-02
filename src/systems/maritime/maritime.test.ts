@@ -23,9 +23,9 @@ function fixture(): GameState {
   const base = createEmptyGameState(["A", "B", "C"]);
   return {
     ...base,
-    regions: [{ id: "r1", name: "Region", territoryIds: ["coast-1", "coast-2", "ocean-1"], storage: {
+    regions: [{ id: "r1", name: "Region", territoryIds: ["coast-1", "coast-2", "ocean-1"] }], stores: {
       "player-1": { timber: 0, iron: 0, provisions: 30, fish: 0, silver: 0 },
-    } }],
+    },
     territories: [
       { id: "coast-1", name: "Coast 1", regionId: "r1", terrain: "coastal", primaryResource: "timber", secondaryResource: "iron", connections: [{ territoryId: "coast-2", type: "coastal" }, { territoryId: "ocean-1", type: "open-ocean" }] },
       { id: "coast-2", name: "Coast 2", regionId: "r1", terrain: "coastal", primaryResource: "timber", secondaryResource: "iron", connections: [{ territoryId: "coast-1", type: "coastal" }] },
@@ -86,7 +86,7 @@ describe("Maritime movement", () => {
     expect(next.longboats[0].territoryId).toBe("coast-2");
     expect(next.longboats[0].location).toBe("anchored");
     expect(next.armies[0].territoryId).toBe("coast-2");
-    expect(next.regions[0].storage["player-1"].provisions).toBe(26);
+    expect(next.stores["player-1"].provisions).toBe(26);
   });
 
   it("limits coastal moves to 5 links and does not require Coastal terrain (D-048)", () => {
@@ -101,26 +101,26 @@ describe("Maritime movement", () => {
     expect(COASTAL_MOVEMENT_LIMIT).toBe(5);
     const five = moveLongboatAlongCoast(state, "player-1", "boat-1", "c6", 3);
     expect(five.longboats[0].territoryId).toBe("c6");
-    expect(five.regions[0].storage["player-1"].provisions).toBe(27);
+    expect(five.stores["player-1"].provisions).toBe(27);
     expect(moveLongboatAlongCoast(state, "player-1", "boat-1", "c7", 3)).toBe(state);
   });
 
   it("checks the maximum surcharge reserve before committing to an ocean voyage", () => {
     const state = fixture();
     expect(canCommitOceanVoyage(state, "player-1", "boat-1", "ocean-1", 3, [2])).toBe(true);
-    const poor = { ...state, regions: [{ ...state.regions[0], storage: { "player-1": { ...state.regions[0].storage["player-1"], provisions: 9 } } }] };
+    const poor = { ...state, regions: [{ ...state.regions[0] }], stores: { "player-1": { ...state.stores["player-1"], provisions: 9 } } };
     expect(canCommitOceanVoyage(poor, "player-1", "boat-1", "ocean-1", 3, [2])).toBe(false);
   });
 
   it("resolves a voyage, applies event surcharge and moves the army and boat", () => {
     const state = fixture();
     const committed = beginOceanVoyage(state, "player-1", "boat-1", "ocean-1", 3, [2]);
-    expect(committed?.regions[0].storage["player-1"].provisions).toBe(27);
+    expect(committed?.stores["player-1"].provisions).toBe(27);
     const result = committed && resolvePendingOceanVoyage(committed, [event("wind", -1)]);
     expect(result?.surchargePaid).toBe(1);
     expect(result?.finalTerritoryId).toBe("ocean-1");
     expect(result?.state.longboats[0].location).toBe("anchored");
-    expect(result?.state.regions[0].storage["player-1"].provisions).toBe(26);
+    expect(result?.state.stores["player-1"].provisions).toBe(26);
   });
 
   it("resolves a choice-based diversion to another coastline", () => {
@@ -143,7 +143,7 @@ describe("Maritime movement", () => {
     };
     const committed = beginOceanVoyage(state, "player-1", "boat-1", "ocean-1", 3, [2]);
     const result = committed && resolvePendingOceanVoyage(committed, [card]);
-    expect(result?.state.regions[0].storage["player-1"].timber).toBe(2);
+    expect(result?.state.stores["player-1"].timber).toBe(2);
   });
 
   it("shipwreck destroys the longboat and eliminates the embarked army", () => {

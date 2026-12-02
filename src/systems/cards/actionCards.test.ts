@@ -18,6 +18,7 @@ const testCards: ActionCard[] = [
 
 function createTestState(): GameState {
   return {
+    stores: {},
     version: 1,
     round: 1,
     activePlayerIndex: 0,

@@ -31,11 +31,10 @@ describe("D-063: Fish may be spent in place of Provisions", () => {
   it("recruiting can be paid with Fish when Provisions run out", () => {
     const me = base.players[base.activePlayerIndex].id;
     const main = base.settlements.find((s) => s.ownerId === me)!;
-    const regionId = base.territories.find((t) => t.id === main.territoryId)!.regionId;
-    const poor: GameState = { ...base, regions: base.regions.map((r) => (r.id === regionId ? { ...r, storage: { ...r.storage, [me]: { timber: 0, iron: 0, provisions: 0, fish: 2, silver: 2 } } } : r)) };
+    const poor: GameState = { ...base, stores: { ...base.stores, [me]: { timber: 0, iron: 0, provisions: 0, fish: 2, silver: 2 } } };
     const result = applyCommand(poor, { type: "recruit", playerId: me, settlementId: main.id, count: 1 });
     expect(result.ok).toBe(true);
-    expect(result.state.regions.find((r) => r.id === regionId)!.storage[me]).toMatchObject({ provisions: 0, fish: 1, silver: 1 });
+    expect(result.state.stores[me]).toMatchObject({ provisions: 0, fish: 1, silver: 1 });
   });
 });
 
@@ -43,7 +42,7 @@ describe("Balance experiment switch (simulations only)", () => {
   it("A: each main settlement adds Provisions at the start of every round; absent in normal games", () => {
     const base = createNewGame(["A", "B", "C"], () => 0.5);
     expect(base.balanceVariant).toBeUndefined();
-    const provisions = (s: GameState, id: string) => s.regions.reduce((n, r) => n + (r.storage[id]?.provisions ?? 0), 0);
+    const provisions = (s: GameState, id: string) => s.stores[id]?.provisions ?? 0;
     const end = (s0: GameState) => {
       let s = s0;
       for (let i = 0; i < 3; i += 1) s = applyCommand(s, { type: "endTurn", playerId: s.players[s.activePlayerIndex].id }).state;

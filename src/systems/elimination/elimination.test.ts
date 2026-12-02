@@ -3,7 +3,7 @@ import { createNewGame } from "../../engine/setup";
 import { applyCommand } from "../../engine/commands";
 import { endPlayerTurn } from "../turns/turns";
 import type { GameState } from "../../engine/types";
-import { applyEliminations, applyRegionalStoreLoss, isEliminationDue, NEUTRAL_OWNER } from "./elimination";
+import { applyEliminations, isEliminationDue, NEUTRAL_OWNER } from "./elimination";
 
 const HIGH = 0.99;
 const LOW = 0;
@@ -33,14 +33,11 @@ function battlefield(extra?: (s: GameState, me: string, foe: string) => GameStat
       { id: "foe-army", ownerId: foe, territoryId: "sogn", warriorCount: 2 },
       ...base.armies.filter((a) => others.includes(a.ownerId)),
     ],
-    regions: base.regions.map((r) => ({
-      ...r,
-      storage: {
-        ...r.storage,
-        [me]: { timber: 0, iron: 0, provisions: 10, fish: 0, silver: 0 },
-        [foe]: { timber: 5, iron: 5, provisions: 5, fish: 5, silver: 5 },
-      },
-    })),
+    stores: {
+      ...base.stores,
+      [me]: { timber: 0, iron: 0, provisions: 10, fish: 0, silver: 0 },
+      [foe]: { timber: 5, iron: 5, provisions: 5, fish: 5, silver: 5 },
+    },
   };
   if (extra) state = extra(state, me, foe);
   return { state, me, foe };
@@ -86,9 +83,7 @@ describe("Clan elimination (O-008, O-009, §12)", () => {
     expect(eliminated).toEqual([foe]);
     expect(player.actionCardIds).toEqual([]);
     expect(player.objectiveCardIds).toEqual([]);
-    for (const region of after.regions) {
-      expect(Object.values(region.storage[foe]).every((v) => v === 0)).toBe(true);
-    }
+    expect(Object.values(after.stores[foe]).every((v) => v === 0)).toBe(true);
   });
 
   it("turns the clan's ports and longboats neutral and releases its other territories", () => {
@@ -167,36 +162,51 @@ describe("Last clan standing (D-049)", () => {
   });
 });
 
-describe("Loss of regional stores (O-007)", () => {
-  it("loses stores in a region when the clan's last settlement there falls", () => {
-    // The defender keeps a second settlement elsewhere, so it is not eliminated.
-    const { state, me, foe } = battlefield((s, _me, f) => ({
+describe("Spoils of capture (D-065, replaces O-007)", () => {
+  /** The defender keeps a second settlement elsewhere, so it is not eliminated. */
+  const survivor = () =>
+    battlefield((s, _me, f) => ({
       ...s,
       settlements: [...s.settlements, { id: "foe-far", ownerId: f, territoryId: "finnmark", level: "outpost", isMainSettlement: false }],
     }));
-    const after = conquerSogn(state, me);
-    const westNorway = after.regions.find((r) => r.id === "western-southern-norway")!;
-    const northNorway = after.regions.find((r) => r.id === "northern-central-norway")!;
 
-    expect(after.players.find((p) => p.id === foe)!.eliminated).toBeFalsy();
-    expect(westNorway.storage[foe]).toEqual({ timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 });
-    expect(northNorway.storage[foe].timber).toBe(5);
-    expect(after.history!.some((h) => h.summary.includes("lost their stores"))).toBe(true);
+  it("capturing an Outpost takes 1 resource from the loser's store, Silver first by default", () => {
+    const { state, me, foe } = survivor();
+    const after = conquerSogn(state, me);
+    expect(after.settlements.find((x) => x.id === "foe-main")!.ownerId).toBe(me);
+    expect(after.stores[foe]).toEqual({ timber: 5, iron: 5, provisions: 5, fish: 5, silver: 4 });
+    expect(after.stores[me].silver).toBe(1);
+    expect(after.history!.some((h) => h.summary.includes("took 1 Silver"))).toBe(true);
   });
 
-  it("keeps the stores if the clan still has another settlement in that region", () => {
-    const { state, me, foe } = battlefield((s, _me, f) => ({
-      ...s,
-      settlements: [...s.settlements, { id: "foe-second", ownerId: f, territoryId: "rogaland", level: "outpost", isMainSettlement: false }],
-    }));
-    const after = conquerSogn(state, me);
-    const westNorway = after.regions.find((r) => r.id === "western-southern-norway")!;
-
-    expect(westNorway.storage[foe].timber).toBe(5);
+  it("the attacker chooses which resource to take first", () => {
+    const { state, me, foe } = survivor();
+    let s = applyCommand(state, { type: "march", playerId: me, armyId: "my-army", route: ["more", "sogn"] }).state;
+    s = applyCommand(s, { type: "battleRound", playerId: me }, dice(HIGH, HIGH, HIGH, LOW, LOW, LOW)).state;
+    s = applyCommand(s, { type: "battleRound", playerId: me, spoilsFirst: "timber" }, dice(HIGH, HIGH, HIGH, LOW)).state;
+    expect(s.stores[foe].timber).toBe(4);
+    expect(s.stores[foe].silver).toBe(5);
   });
 
-  it("reports nothing when no settlement changed hands", () => {
-    const { state } = battlefield();
-    expect(applyRegionalStoreLoss(state, state).losses).toEqual([]);
+  it("takes 1 per settlement level and moves on to other resources when one runs out", () => {
+    const { state, me, foe } = survivor();
+    const village: GameState = {
+      ...state,
+      settlements: state.settlements.map((x) => (x.id === "foe-main" ? { ...x, level: "village" as const } : x)),
+      stores: { ...state.stores, [foe]: { timber: 0, iron: 0, provisions: 0, fish: 3, silver: 1 } },
+    };
+    let s = applyCommand(village, { type: "march", playerId: me, armyId: "my-army", route: ["more", "sogn"] }).state;
+    s = applyCommand(s, { type: "battleRound", playerId: me }, dice(HIGH, HIGH, HIGH, LOW, LOW, LOW)).state;
+    s = applyCommand(s, { type: "battleRound", playerId: me }, dice(HIGH, HIGH, HIGH, LOW)).state;
+    if (s.pendingBattle?.stage === "settlement-event") s = applyCommand(s, { type: "resolveSettlementEvent", playerId: me }, () => 0.5).state;
+    expect(s.settlements.find((x) => x.id === "foe-main")!.ownerId).toBe(me);
+    // Village = 2: the only Silver, then 1 Fish.
+    expect(s.stores[foe]).toMatchObject({ silver: 0, fish: 2 });
+  });
+
+  it("takes nothing when no settlement changes hands", () => {
+    const { state, me, foe } = survivor();
+    const after = applyCommand(state, { type: "endTurn", playerId: me }).state;
+    expect(after.stores[foe]).toEqual(state.stores[foe]);
   });
 });

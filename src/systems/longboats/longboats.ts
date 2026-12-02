@@ -4,7 +4,7 @@ import type {
   LongboatId,
   PlayerId,
 } from "../../engine/types";
-import { availableProvisions, spendProvisions } from "../resources/provisions";
+import { canPayFromStore, payFromStore } from "../resources/stores";
 
 export const LONGBOAT_CONSTRUCTION_COST = {
   timber: 3,
@@ -38,17 +38,9 @@ function hasConstructionResources(
   discount: BoatDiscount = {},
 ): boolean {
   const cost = longboatCost(discount);
-  const territory = state.territories.find((item) => item.id === territoryId);
-  if (!territory) return false;
-  const region = state.regions.find((item) => item.id === territory.regionId);
-  const inventory = region?.storage[playerId];
-  return Boolean(
-    inventory &&
-    inventory.timber >= cost.timber &&
-    inventory.iron >= cost.iron &&
-    availableProvisions(inventory) >= cost.provisions &&
-    inventory.silver >= cost.silver,
-  );
+  if (!state.territories.some((item) => item.id === territoryId)) return false;
+  // D-065: paid from the clan's central store; D-063: Fish may cover Provisions.
+  return canPayFromStore(state, playerId, cost);
 }
 
 export function canConstructLongboat(
@@ -76,25 +68,11 @@ export function constructLongboat(
 
   const port = state.ports.find((item) => item.id === portId);
   if (!port) return state;
-  const territory = state.territories.find((item) => item.id === port.territoryId);
-  const region = territory && state.regions.find((item) => item.id === territory.regionId);
-  const inventory = region?.storage[playerId];
-  if (!region || !inventory) return state;
+  const paid = payFromStore(state, playerId, cost);
+  if (!paid) return state;
 
   return {
-    ...state,
-    regions: state.regions.map((item) => item.id !== region.id ? item : {
-      ...item,
-      storage: {
-        ...item.storage,
-        [playerId]: {
-          ...(spendProvisions(inventory, cost.provisions) ?? inventory),
-          timber: inventory.timber - cost.timber,
-          iron: inventory.iron - cost.iron,
-          silver: inventory.silver - cost.silver,
-        },
-      },
-    }),
+    ...paid,
     longboats: [...state.longboats, {
       id: longboatId,
       ownerId: playerId,

@@ -8,6 +8,7 @@ import type {
 } from "../../engine/types";
 import { captureDockedLongboatByPortOccupation } from "../longboats/longboats";
 import { canPay, payCost } from "../resources/provisions";
+import { getStore, setStore } from "../resources/stores";
 
 const RESOURCE_TYPES: ResourceType[] = ["timber", "iron", "provisions", "fish", "silver"];
 
@@ -101,7 +102,7 @@ export function getPortConstructionCost(
  *   building; it need not stay afterwards (D-042).
  * - No port already exists there.
  * - The player can pay the cost, including any rival-presence surcharge,
- *   from their storage in that region.
+ *   from their central store (D-065).
  */
 export function canConstructPort(
   state: GameState,
@@ -141,24 +142,10 @@ export function canConstructPort(
     return false;
   }
 
-  const region = state.regions.find(
-    (item) => item.id === territory.regionId
-  );
-
-  if (!region) {
-    return false;
-  }
-
-  const inventory = region.storage[playerId];
-
-  if (!inventory) {
-    return false;
-  }
-
   const cost = getPortConstructionCost(state, playerId, territoryId, options);
 
-  // D-063: Fish may be spent in place of Provisions.
-  return canPay(inventory, cost);
+  // D-065: paid from the clan's central store; D-063: Fish may cover Provisions.
+  return canPay(getStore(state, playerId), cost);
 }
 
 /**
@@ -182,44 +169,14 @@ export function constructPort(
     return state;
   }
 
-  const territory = state.territories.find(
-    (item) => item.id === territoryId
-  );
-
-  if (!territory) {
-    return state;
-  }
-
-  const region = state.regions.find(
-    (item) => item.id === territory.regionId
-  );
-
-  if (!region) {
-    return state;
-  }
-
-  const inventory = region.storage[playerId];
-
-  if (!inventory) {
-    return state;
-  }
-
   const cost = getPortConstructionCost(state, playerId, territoryId, options);
-  const remaining = payCost(inventory, cost) ?? inventory;
+  const remaining = payCost(getStore(state, playerId), cost);
+  if (!remaining) {
+    return state;
+  }
 
   return {
-    ...state,
-    regions: state.regions.map((item) =>
-      item.id === region.id
-        ? {
-            ...item,
-            storage: {
-              ...item.storage,
-              [playerId]: remaining,
-            },
-          }
-        : item
-    ),
+    ...setStore(state, playerId, remaining),
     ports: [
       ...state.ports,
       {

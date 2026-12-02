@@ -52,21 +52,12 @@ export function createNewGame(
   const starts = selectStartingTerritories(playerIds.length, random);
 
   const startOf = new Map(playerIds.map((id, i) => [id, starts[i]]));
-  const regionOf = new Map(territories.map((t) => [t.id, t.regionId]));
 
   return {
     ...base,
-    regions: regions.map((region) => ({
-      ...region,
-      storage: Object.fromEntries(
-        playerIds.map((id) => [
-          id,
-          regionOf.get(startOf.get(id)!) === region.id
-            ? { ...startingResources }
-            : region.storage[id],
-        ]),
-      ),
-    })),
+    regions,
+    // D-065: each clan starts with its resources in one central store.
+    stores: Object.fromEntries(playerIds.map((id) => [id, { ...startingResources }])),
     territories: territories.map((territory) => {
       const owner = playerIds.find((id) => startOf.get(id) === territory.id);
       return owner ? { ...territory, ownerId: owner } : territory;

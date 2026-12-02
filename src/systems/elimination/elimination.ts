@@ -2,7 +2,7 @@
  * Clan elimination (O-008, O-009, Master Specification §12) and loss of
  * regional stores when a clan's final settlement in a region is lost (O-007).
  */
-import type { GameState, PlayerId, RegionId } from "../../engine/types";
+import type { GameState, PlayerId } from "../../engine/types";
 import { neutralizePlayerLongboats } from "../longboats/longboats";
 
 /** Owner id used for neutral settlements, ports and territories (O-009). */
@@ -46,9 +46,8 @@ export function eliminatePlayer(state: GameState, playerId: PlayerId): GameState
     players: withoutBoats.players.map((p) =>
       p.id === playerId ? { ...p, eliminated: true, actionCardIds: [], objectiveCardIds: [] } : p,
     ),
-    regions: withoutBoats.regions.map((r) =>
-      r.storage[playerId] ? { ...r, storage: { ...r.storage, [playerId]: { ...EMPTY } } } : r,
-    ),
+    // §12: an eliminated clan's resources disappear.
+    stores: { ...withoutBoats.stores, [playerId]: { ...EMPTY } },
     settlements: withoutBoats.settlements.map((s) =>
       s.ownerId === playerId ? { ...s, ownerId: NEUTRAL_OWNER, isMainSettlement: false } : s,
     ),
@@ -67,50 +66,4 @@ export function applyEliminations(state: GameState): { state: GameState; elimina
   let next = state;
   for (const id of eliminated) next = eliminatePlayer(next, id);
   return { state: next, eliminated };
-}
-
-function regionOfTerritory(state: GameState, territoryId: string): RegionId | undefined {
-  return state.territories.find((t) => t.id === territoryId)?.regionId;
-}
-
-/**
- * O-007: when a clan loses a settlement and has no settlement left in that
- * region, its stored resources in that region are lost. Compares the
- * settlements before and after a change, so it works for any capture.
- */
-export function applyRegionalStoreLoss(
-  before: GameState,
-  after: GameState,
-): { state: GameState; losses: Array<{ playerId: PlayerId; regionId: RegionId }> } {
-  const losses: Array<{ playerId: PlayerId; regionId: RegionId }> = [];
-
-  for (const old of before.settlements) {
-    const now = after.settlements.find((s) => s.id === old.id);
-    if (!now || now.ownerId === old.ownerId || old.ownerId === NEUTRAL_OWNER) continue;
-
-    const regionId = regionOfTerritory(after, old.territoryId);
-    if (!regionId) continue;
-    const stillHasOne = after.settlements.some(
-      (s) => s.ownerId === old.ownerId && regionOfTerritory(after, s.territoryId) === regionId,
-    );
-    if (!stillHasOne && !losses.some((l) => l.playerId === old.ownerId && l.regionId === regionId)) {
-      losses.push({ playerId: old.ownerId, regionId });
-    }
-  }
-
-  if (!losses.length) return { state: after, losses };
-
-  return {
-    state: {
-      ...after,
-      regions: after.regions.map((r) => {
-        const lost = losses.filter((l) => l.regionId === r.id);
-        if (!lost.length) return r;
-        const storage = { ...r.storage };
-        for (const l of lost) if (storage[l.playerId]) storage[l.playerId] = { ...EMPTY };
-        return { ...r, storage };
-      }),
-    },
-    losses,
-  };
 }

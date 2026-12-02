@@ -10,7 +10,7 @@ function fixture() {
     { id: "t2", name: "Two", regionId: "r1", terrain: "forest" as const, primaryResource: "timber" as const, secondaryResource: "iron" as const, connections: [{ territoryId: "t1", type: "land" as const }, { territoryId: "t3", type: "land" as const }] },
     { id: "t3", name: "Three", regionId: "r1", terrain: "forest" as const, primaryResource: "timber" as const, secondaryResource: "iron" as const, connections: [{ territoryId: "t2", type: "land" as const }] },
   ];
-  state = { ...state, territories, regions: [{ id: "r1", name: "Region", territoryIds: ["t1", "t2", "t3"], storage: { "player-1": { timber: 0, iron: 0, provisions: 20, fish: 0, silver: 0 } } }] };
+  state = { ...state, territories, regions: [{ id: "r1", name: "Region", territoryIds: ["t1", "t2", "t3"] }], stores: { "player-1": { timber: 0, iron: 0, provisions: 20, fish: 0, silver: 0 } } };
   state = createArmy(state, "player-1", "t1", 4, "a1").state;
   state = createArmy(state, "player-1", "t3", 4, "a2").state;
   return state;
@@ -22,7 +22,7 @@ describe("integrated military expeditions", () => {
     const started = startMilitaryExpedition(state, "player-1", ["a1", "a2"], "mx1");
     // D-064: 1 Provision per army.
     expect(started.expedition.provisionsPaid).toBe(2);
-    expect(started.state.regions[0].storage["player-1"].provisions).toBe(18);
+    expect(started.state.stores["player-1"].provisions).toBe(18);
   });
 
   it("splits a group during an expedition without charging more Provisions", () => {

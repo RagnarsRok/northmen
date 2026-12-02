@@ -33,14 +33,14 @@ function createConstructionTestState() {
     {
       id: "region-1",
       name: "Test Region",
-      territoryIds: ["territory-1"],
-      storage: {
+      territoryIds: ["territory-1"]
+    },
+  ];
+  state.stores = {
         "player-1": { ...inventory },
         "player-2": { ...inventory },
         "player-3": { ...inventory },
-      },
-    },
-  ];
+      };
 
   state.territories = [
     {
@@ -200,7 +200,7 @@ describe("settlement upgrade costs", () => {
     });
 
     const inventory =
-      updatedState.regions[0].storage["player-1"];
+      updatedState.stores["player-1"];
 
     // Outpost cost 2 Timber, 1 Provision × total development (here 0 → ×1).
     expect(inventory.timber).toBe(3);
@@ -244,7 +244,7 @@ describe("settlement upgrade costs", () => {
 
   it("does not construct an Outpost when resources are insufficient", () => {
     const state = createConstructionTestState();
-    state.regions[0].storage["player-1"].timber = 0;
+    state.stores["player-1"].timber = 0;
 
     const updatedState = constructOutpost(
       state,

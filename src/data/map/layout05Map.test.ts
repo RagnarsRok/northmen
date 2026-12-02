@@ -45,7 +45,6 @@ describe("createLayout05Map", () => {
 
     expect(regions).toHaveLength(17);
     expect(territories).toHaveLength(66);
-    expect(regions[0].storage.p1).toEqual({ timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 });
     expect(regions.reduce((sum, r) => sum + r.territoryIds.length, 0)).toBe(66);
   });
 

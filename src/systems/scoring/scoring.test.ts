@@ -13,7 +13,7 @@ function board(setup: (s: GameState, ids: string[]) => Partial<GameState>): { st
     territories: base.territories.map((t) => ({ ...t, ownerId: undefined })),
     settlements: [],
     ports: [],
-    regions: base.regions.map((r) => ({ ...r, storage: Object.fromEntries(ids.map((id) => [id, { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 }])) })),
+    stores: Object.fromEntries(ids.map((id) => [id, { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 0 }])),
   };
   return { state: { ...cleared, ...setup(cleared, ids) }, ids };
 }
@@ -67,11 +67,8 @@ describe("Final scores (§11, D-051)", () => {
       ],
       ports: [{ id: "p", ownerId: a, territoryId: "jutland" }],
       players: s.players.map((p) => (p.id === a ? { ...p, victoryPoints: 2 } : p)),
-      regions: s.regions.map((r) =>
-        r.id === "denmark-skane" || r.id === "western-southern-norway"
-          ? { ...r, storage: { ...r.storage, [a]: { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 7 } } }
-          : r,
-      ),
+      // Formerly 7 Silver in each of two regions; now one central store (D-065).
+      stores: { ...s.stores, [a]: { timber: 0, iron: 0, provisions: 0, fish: 0, silver: 14 } },
     }));
     const score = scoreOf(calculateScores(state), a);
 
