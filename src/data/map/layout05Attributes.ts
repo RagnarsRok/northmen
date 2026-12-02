@@ -83,15 +83,17 @@ export const LAYOUT_05_ATTRIBUTES: Record<TerritoryId, TerritoryAttributes> = {
 };
 
 /**
- * Starting-territory pool (G-022, revised by G-023). At game start, one
- * territory per clan is drawn at random from this pool. All five lie in
+ * Starting-territory pool (G-022, revised by G-023 and G-024). At game start,
+ * one territory per clan is drawn at random from this pool. All five lie in
  * different regions and at least 4 land moves apart, so no clan can reach
  * another clan's home in a single march (D-048 limit of 3).
+ * G-024 (2 Dec 2026): Estonian Lands replaces Götaland, which was crowded in
+ * southern Scandinavia (simulation: win rates 8–36% instead of 4–60%).
  */
 export const STARTING_CANDIDATE_IDS: TerritoryId[] = [
   "trondelag",
   "rogaland",
-  "gotaland",
+  "estonian-lands",
   "jutland",
   "finland",
 ];
