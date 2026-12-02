@@ -84,7 +84,7 @@
 | OPEN-039 | ~~Provisions scarcity~~ (simulations, report §5) | Resolved provisionally 1 Dec 2026 by D-063 and D-064 |
 | OPEN-040 | The 4-action unlock (D-003) was reached by only about 3% of clans in simulations; with D-063 and D-064 about 40% (3–5 clans: 44%, 40%, 36%). Keep watching in human playtests | Open (watch) |
 | OPEN-041 | ~~Exploration timing: separate action or on control~~ | Resolved 2 Dec 2026: Discoveries are revealed on first control, with no separate action; §2 amended (D-069) |
-| OPEN-042 | No regular Silver income: no territory produces Silver, yet recruiting, upgrades and longboats cost Silver. Found in the 2 Dec playtest (Silver gone by Round 5, Fish piling up). Options simulated: A trade towns, B fish market (2 Fish → 1 Silver on Gather), A + B (`docs/PLAYTEST_2026-12-02_SESSION.md` §4) | Open (awaiting decision) |
+| OPEN-042 | No regular Silver income: no territory produces Silver, yet recruiting, upgrades and longboats cost Silver. Found in the 2 Dec playtest (Silver gone by Round 5, Fish piling up). Options simulated: A trade towns, B fish market (2 Fish → 1 Silver on Gather), A + B; round 2: any-resource market G2/G3 and Silver scoring 10 : 1 (`docs/PLAYTEST_2026-12-02_SESSION.md` §4–5) | Open (awaiting decision) |
 | OPEN-021 | Port rival-presence surcharge amount (code placeholder: +1 Silver) | Open |
 | OPEN-022 | Port defence bonus (+1 defensive die was discussed; not implemented, not approved) | Open |
 | OPEN-001 | Regional control VP amount and final scoring condition. Provisional: 2 VP per region controlled at final scoring (D-051) | Provisional |

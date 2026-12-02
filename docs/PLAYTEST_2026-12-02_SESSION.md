@@ -93,3 +93,31 @@ Win rate by start:
 - **A changes little for the computer clans.** They do not yet value which resource a territory gathers, so they do not seek out the trade towns. It gives the most even start balance, though with 30 games that may partly be chance. A human would likely chase the trade towns; this needs a human playtest.
 - **A + B** behaves like B.
 - **Caution:** win rates by start move ±15 points between batches of 30 games.
+
+## 5. Silver experiments, round 2: a market for any resource
+
+These are new simulation-only switches; the game rules are unchanged.
+- **G2:** every Gather also trades 2 of any one resource (Timber, Iron, Provisions or Fish) for 1 Silver, up to 2 Silver. The clan pays from its most plentiful resource.
+- **G3:** the same, up to 3 Silver.
+- **V10:** Silver left at the end scores 1 VP per 10 instead of 1 per 5.
+
+Same setup as §4: 4 clans, 30 games, seed 81.
+
+| | Current | B fish market | G2 any market | V10 only | G2 + V10 | G3 + V10 |
+|---|---|---|---|---|---|---|
+| Silver held at the end, per clan | 2.0 | 20.5 | 20.0 | 1.2 | 15.1 | 22.5 |
+| Recruits per clan | 3.6 | 4.0 | 5.2 | 3.1 | 5.8 | 5.9 |
+| Warriors per clan, Round 10 / 15 | 3.6 / 2.6 | 4.7 / 4.0 | 5.5 / 4.4 | 3.8 / 2.5 | 5.6 / 4.8 | 5.6 / 5.4 |
+| Settlement upgrades per clan | 1.9 | 0.9 | 1.3 | 1.6 | 1.2 | 1.2 |
+| Settlements captured per game | 1.6 | 2.4 | 3.5 | 1.9 | 4.3 | 3.7 |
+| Winner / last (VP) | 35.2 / 12.7 | 41.0 / 10.2 | 38.1 / **16.6** | 34.6 / 11.2 | 35.9 / 14.6 | 35.8 / 16.0 |
+| Average VP by start, lowest–highest | 20.3–27.7 | 13.3–35.2 | **25.5–32.6** | 19.6–26.5 | 22.8–30.8 | 22.5–30.5 |
+| Finland: win rate (average VP) | 9% (20.3) | 0% (13.3) | 22% (25.5) | 26% (21.5) | 9% (22.8) | 13% (22.5) |
+| England / Scotland / Ireland settled | 15 / 15 / 2% | 21 / 28 / 6% | 21 / 41 / 4% | 17 / 25 / 3% | 28 / 48 / 3% | 21 / 34 / 7% |
+
+**Reading:**
+- **The any-resource market (G2) keeps B's benefits without B's start bias.** It adds as much Silver as B, more recruits, bigger armies and more captures. The losing clan scores more (16.6 VP). The gap in average VP between starts stays as small as it is today. Finland is healthy.
+- **V10 hardly reduces hoarding by the computer clans** (15 Silver held instead of 20). For the computer clans, the hoard reflects unspent income rather than chasing points. Lowering the rate mainly takes 1–2 VP away from everyone. Its effect on human players is unknown.
+- **A cap of 3 (G3) adds little over a cap of 2.**
+- Upgrades still fall from 1.9 to 1.3 per clan. Silver now goes into warriors, which compete with upgrades for actions.
+- Ireland remains almost empty in every variant. Christianisation still never triggers, because the computer clans do not send Envoys.

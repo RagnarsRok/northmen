@@ -485,10 +485,12 @@ function applyCommandCore(
         bonus = " and found a hoard of 2 Silver";
       }
       // Market Day, or the Silver experiment "fish market" (simulations only).
-      if (kind === "market-day" || state.balanceVariant?.fishMarket) {
-        const exchanged = marketDay(after, command.playerId);
+      if (kind === "market-day" || state.balanceVariant?.fishMarket || state.balanceVariant?.anyMarket) {
+        const exchanged = state.balanceVariant?.anyMarket && kind !== "market-day"
+          ? anyMarket(after, command.playerId, state.balanceVariant.anyMarket)
+          : marketDay(after, command.playerId);
         after = exchanged.state;
-        bonus = ` and traded ${exchanged.fish} Fish for ${exchanged.silver} Silver`;
+        if (exchanged.silver) bonus += ` and traded ${exchanged.fish} ${state.balanceVariant?.anyMarket && kind !== "market-day" ? "goods" : "Fish"} for ${exchanged.silver} Silver`;
       }
       const totals = new Map<string, number>();
       for (const r of results) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
@@ -935,6 +937,21 @@ function marketDay(state: GameState, playerId: PlayerId): { state: GameState; fi
   const silver = Math.min(3, Math.floor(getStore(state, playerId).fish / 2));
   if (!silver) return { state, fish: 0, silver: 0 };
   return { state: addToStore(addToStore(state, playerId, "fish", -2 * silver), playerId, "silver", silver), fish: 2 * silver, silver };
+}
+
+/** Silver experiment B2 (simulations only): trade 2 of the most plentiful resource for 1 Silver, repeatedly, up to `cap`. */
+function anyMarket(state: GameState, playerId: PlayerId, cap: number): { state: GameState; fish: number; silver: number } {
+  let next = state;
+  let silver = 0;
+  let paid = 0;
+  for (; silver < cap; silver++) {
+    const store = getStore(next, playerId);
+    const kinds = (["timber", "iron", "provisions", "fish"] as const).filter((k) => store[k] >= 2).sort((x, y) => store[y] - store[x]);
+    if (!kinds.length) break;
+    next = addToStore(addToStore(next, playerId, kinds[0], -2), playerId, "silver", 1);
+    paid += 2;
+  }
+  return { state: next, fish: paid, silver };
 }
 
 /** Plunder: take up to 3 Silver from the defender's store when the settlement is captured. */

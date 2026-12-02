@@ -93,7 +93,7 @@ export function calculateScores(state: GameState): FinalScore[] {
     const ports = state.ports.filter((p) => p.ownerId === player.id).length;
     const regions = [...controllers.values()].filter((id) => id === player.id).length;
     const silverHeld = state.stores?.[player.id]?.silver ?? 0;
-    const silver = Math.floor(silverHeld / VP.silverPerVp);
+    const silver = Math.floor(silverHeld / (state.balanceVariant?.silverPerVp ?? VP.silverPerVp));
     const military = player.victoryPoints;
 
     const breakdown = {

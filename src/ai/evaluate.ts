@@ -76,7 +76,7 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
   // spending 1 Silver from a pile of 10 does not look like losing a whole VP.
   const store = getStore(state, playerId);
   const silverHeld = store.silver;
-  let value = mine.total - mine.silver + silverHeld / VP.silverPerVp;
+  let value = mine.total - mine.silver + silverHeld / (state.balanceVariant?.silverPerVp ?? VP.silverPerVp);
 
   // Resources and warriors are worth something only while they can still be used.
   const left = roundsLeft(state);
