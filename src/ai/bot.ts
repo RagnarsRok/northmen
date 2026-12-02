@@ -6,11 +6,12 @@
  * applies each one to a copy of the state, scores the result with
  * `evaluate`, and takes the best one if it beats ending the turn.
  *
- * Known limits of this version: no transport, no longboats or sea travel,
- * no Objective or diplomacy beyond Envoys and the Crusade.
+ * Known limits of this version: no Objective Cards or diplomacy beyond Envoys
+ * and the Crusade; it judges one action at a time.
  */
 import type { GameState, PlayerId, TerritoryId } from "../engine/types";
-import { applyCommand, getMarchDestinations, type Command } from "../engine/commands";
+import { applyCommand, getMarchDestinations, getSailDestinations, type Command } from "../engine/commands";
+import { LONGBOAT_WARRIOR_CAPACITY } from "../systems/longboats/longboats";
 import { cardType, type BonusCardKind } from "../data/cards/bonusCards";
 import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitment";
 import { ENVOYS_SILVER_COST, hasChristianContact, mustChooseReligion } from "../systems/endgame/christianisation";
@@ -141,6 +142,55 @@ function candidates(state: GameState, playerId: PlayerId): Command[] {
   return list;
 }
 
+/**
+ * Sea options: build a longboat at a port, and sail (coastal or one ocean
+ * crossing) with some or all of the warriors at the boat, landing at the
+ * destination to claim it or attack. Land that is only reachable by sea
+ * (islands, the British Isles from Scandinavia) is claimed this way.
+ */
+function seaOptions(state: GameState, playerId: PlayerId): Command[] {
+  const list: Command[] = [];
+  const [shipwrights] = cardsOf(state, playerId, "shipwrights");
+  for (const port of state.ports.filter((p) => p.ownerId === playerId)) {
+    if (state.longboats.some((b) => b.homePortId === port.id || b.portId === port.id)) continue;
+    list.push({ type: "buildLongboat", playerId, portId: port.id });
+    if (shipwrights) list.push({ type: "buildLongboat", playerId, portId: port.id, cardId: shipwrights });
+  }
+  const worthLanding = (id: TerritoryId) => state.territories.find((t) => t.id === id)?.ownerId !== playerId;
+  for (const boat of state.longboats.filter((b) => b.ownerId === playerId && b.location !== "at-sea")) {
+    const crew = state.armies.find((a) => a.longboatId === boat.id);
+    const { coastal, ocean } = getSailDestinations(state, boat.id);
+    const destinations: Array<{ id: TerritoryId; type: "sail" | "oceanVoyage" }> = [
+      ...[...coastal.keys()].filter(worthLanding).map((id) => ({ id, type: "sail" as const })),
+      ...[...ocean].filter((id) => !coastal.has(id) && worthLanding(id)).map((id) => ({ id, type: "oceanVoyage" as const })),
+    ];
+    // Launch points: coasts with an open-ocean crossing, to reach the islands and the west next action.
+    const launchPoints = [...coastal.keys()].filter((id) =>
+      state.territories.find((t) => t.id === id)?.connections.some((c) => c.type === "open-ocean"),
+    );
+    if (crew) {
+      if (worthLanding(boat.territoryId)) list.push({ type: "land", playerId, longboatId: boat.id });
+      for (const d of destinations) list.push({ type: d.type, playerId, longboatId: boat.id, destinationId: d.id, land: true });
+      for (const id of launchPoints) list.push({ type: "sail", playerId, longboatId: boat.id, destinationId: id, land: false });
+      for (const id of ocean) if (!coastal.has(id)) list.push({ type: "oceanVoyage", playerId, longboatId: boat.id, destinationId: id, land: false });
+      continue;
+    }
+    const ashore = state.armies.filter((a) => a.ownerId === playerId && a.territoryId === boat.territoryId && !a.longboatId);
+    for (const army of ashore) {
+      const sizes = [...new Set([Math.min(army.warriorCount, LONGBOAT_WARRIOR_CAPACITY), 1, Math.min(2, army.warriorCount)])];
+      for (const size of sizes) {
+        for (const d of destinations) {
+          list.push({ type: d.type, playerId, longboatId: boat.id, destinationId: d.id, embarkArmyId: army.id, embarkWarriors: size, land: true });
+        }
+        for (const id of launchPoints) {
+          list.push({ type: "sail", playerId, longboatId: boat.id, destinationId: id, embarkArmyId: army.id, embarkWarriors: size, land: false });
+        }
+      }
+    }
+  }
+  return list;
+}
+
 /** March options are scored separately because attacks start a battle. */
 function marchOptions(state: GameState, playerId: PlayerId): Array<{ command: Command; target: TerritoryId }> {
   const options: Array<{ command: Command; target: TerritoryId }> = [];
@@ -208,7 +258,8 @@ export function chooseTurnCommand(state: GameState, playerId: PlayerId): Command
   };
   for (const command of candidates(state, playerId)) consider(command);
 
-  for (const { command } of marchOptions(state, playerId)) {
+  const moves: Command[] = [...marchOptions(state, playerId).map((o) => o.command), ...seaOptions(state, playerId)];
+  for (const command of moves) {
     const result = applyCommand(state, command, fixedDice);
     if (!result.ok) continue;
     if (result.state.pendingBattle) {

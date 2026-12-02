@@ -19,3 +19,9 @@ for path in sys.argv[1:]:
     acts=collections.Counter()
     for g in d: acts.update({k:v for k,v in g['counts'].items() if k in ('gather','march','recruit','buildOutpost','upgradeSettlement','buildPort','buildLongboat','sail','oceanVoyage','sendEnvoys','declareCrusade')})
     tot=sum(acts.values()); print("actions:",", ".join(f"{k} {round(v/tot*100)}%" for k,v in acts.most_common()))
+    cov=collections.defaultdict(list)
+    for g in d:
+        for r,v in g.get('regionCoverage',{}).items(): cov[r].append(v)
+    if cov: print("region coverage:",", ".join(f"{r} {round(sum(v)/len(v)*100)}%" for r,v in sorted(cov.items(), key=lambda x: sum(x[1]))))
+    sea=sum(g['counts'].get(k,0) for g in d for k in ('sail','oceanVoyage','buildLongboat','land'))
+    print("sea actions/game", round(sea/n,1))

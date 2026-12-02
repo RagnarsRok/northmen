@@ -27,7 +27,9 @@ const names = ["Ragnar", "Astrid", "Bjorn", "Sigrid", "Ivar"].slice(0, players);
 const out: any[] = [];
 for (let g = 0; g < games; g += 1) {
   const random = rng(seed0 * 1000 + g);
-  let state: GameState = createNewGame(names, random, { developerTestMode: process.argv[5] === "rich" });
+  // Optional 7th argument: a comma-separated start pool to test (balance tests only).
+  const startPool = process.argv[7] ? process.argv[7].split(",") : undefined;
+  let state: GameState = createNewGame(names, random, { developerTestMode: process.argv[5] === "rich", startPool });
   // Balance experiment: "A<n>" gives each main settlement +n Provisions per round.
   // (Options B and C of OPEN-039 became rules D-064 and D-063 on 1 Dec 2026.)
   const spec = process.argv[6] ?? "";
@@ -104,6 +106,8 @@ for (let g = 0; g < games; g += 1) {
     unlockRounds: Object.values(unlockRound),
     timeline,
     starts,
+    // Share of each region's territories owned by any clan at the end.
+    regionCoverage: Object.fromEntries(state.regions.map((r) => [r.id, r.territoryIds.filter((id) => state.territories.find((t) => t.id === id)?.ownerId && state.territories.find((t) => t.id === id)?.ownerId !== "neutral").length / r.territoryIds.length])),
     finalVp: state.players.map((p) => scores.find((x) => x.playerId === p.id)!.total),
   });
 }

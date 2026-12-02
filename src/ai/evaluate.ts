@@ -8,7 +8,7 @@
  * Weights are tuning values for the AI only; they never change the game rules.
  */
 import type { GameState, PlayerId, TerritoryId } from "../engine/types";
-import { getMarchDestinations } from "../engine/commands";
+import { getMarchDestinations, getSailDestinations } from "../engine/commands";
 import { FINAL_ROUND, VP, calculateScores } from "../systems/scoring/scoring";
 import { lastRound } from "../systems/endgame/christianisation";
 import { calculateOutpostCost } from "../systems/settlements/settlements";
@@ -31,6 +31,11 @@ export const WEIGHTS = {
   /** Per remaining round: each territory produces 1 resource every round. */
   territoryIncomePerRound: 0.09,
   card: 0.25,
+  firstLongboat: 1.6,
+  /** Per unclaimed territory (up to 3) a crewed longboat can reach next action. */
+  seaReach: 0.25,
+  /** A first territory in a region no rival holds yet (path to regional control). */
+  foothold: 0.6,
   outpostReady: 0.8,
   influence: 0.15,
   exposurePerWarrior: 0.35,
@@ -89,6 +94,30 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
   const myArmies = state.armies.filter((a) => a.ownerId === playerId);
   value += myArmies.reduce((n, a) => n + a.warriorCount, 0) * WEIGHTS.warrior * f;
 
+  // Footholds: a region where the clan holds land, no rival does, and unclaimed land remains is a
+  // path to regional control (2 VP, D-052). This also draws the clan to islands and the British Isles.
+  {
+    const regionsHeld = new Map<string, { mine: number; rival: boolean; free: number }>();
+    for (const t of state.territories) {
+      const r = regionsHeld.get(t.regionId) ?? { mine: 0, rival: false, free: 0 };
+      if (t.ownerId === playerId) r.mine += 1;
+      else if (t.ownerId) r.rival = true;
+      else r.free += 1;
+      regionsHeld.set(t.regionId, r);
+    }
+    for (const army of state.armies) {
+      if (army.ownerId !== playerId || army.longboatId) continue;
+      const t = state.territories.find((x) => x.id === army.territoryId);
+      if (t && !t.ownerId) {
+        const r = regionsHeld.get(t.regionId)!;
+        r.mine += 0.8;
+      }
+    }
+    for (const r of regionsHeld.values()) {
+      if (r.mine > 0 && r.mine < 2 && !r.rival && r.free > 0) value += WEIGHTS.foothold * f;
+    }
+  }
+
   // Territories being occupied (control passes after a full turn, O-002).
   const occupying = new Set<TerritoryId>();
   for (const army of myArmies) {
@@ -117,6 +146,16 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
       return Boolean(t && t.ownerId === playerId && !a.longboatId && !state.settlements.some((s) => s.territoryId === t.id));
     });
     if (ready) value += WEIGHTS.outpostReady;
+  }
+
+  // A first longboat opens the islands and the British Isles; its worth fades as the game ends.
+  if (state.longboats.some((b) => b.ownerId === playerId)) value += WEIGHTS.firstLongboat * f;
+  // A crewed longboat is worth more near unclaimed land it can reach next action (coast or one ocean crossing).
+  for (const boat of state.longboats.filter((b) => b.ownerId === playerId && b.location !== "at-sea")) {
+    if (!state.armies.some((a) => a.longboatId === boat.id)) continue;
+    const { coastal, ocean } = getSailDestinations(state, boat.id);
+    const open = new Set([...coastal.keys(), ...ocean].filter((id) => !state.territories.find((t) => t.id === id)?.ownerId));
+    value += Math.min(3, open.size) * WEIGHTS.seaReach * Math.max(f, 0.5);
   }
 
   value += me.actionCardIds.length * WEIGHTS.card * f;

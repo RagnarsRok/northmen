@@ -77,3 +77,46 @@ Starting positions are still provisional (OPEN-023, G-021/G-022).
 **Reading:**
 - The game becomes more active: more expansion, more recruiting, more fighting.
 - The winner's lead doubles. The strong starts (Finland, Jutland) now convert their open land into points faster, so start balance (§2) is the next priority.
+
+## 6. The edges of the map, and fairer starts (2 December 2026)
+
+### Why England, Iceland, Greenland and the islands stayed empty
+- **The computer player never used the sea.** Iceland, Greenland, the Faroes, Shetland and Orkney, Öland and Gotland can only be reached by sea, and so can the British Isles from Scandinavia.
+- **Nothing in the rules makes distant land more attractive than near land.** A territory in England is worth exactly as much as one in Värmland.
+
+### Fixes to the computer player (no rule changes)
+- It now builds longboats and sails along the coast or across the ocean, with part or all of an army, landing to claim land or attack.
+- It moves a crewed longboat to a launch point (a coast with an ocean crossing).
+- It values a foothold in a region no rival holds yet, as the path to regional control (2 VP).
+
+Settlement at the end of 4-clan games, before → after: Scotland 0% → 72%, England & Wales 0% → 40%, Ireland 0% → 10%, Greenland & North Atlantic 0% → 4%, Iceland 0% → 0%.
+- Iceland still stays empty: reaching it needs ocean crossings, with Provisions for the worst-case surcharge (up to 8) and a Voyage Event risk, all for a single territory's worth.
+
+### Start sets tested (5 clans, all five starts in every game; 25 games each)
+
+| Set | Starts | VP gap best–worst start | Win rate range (fair = 20%) |
+|---|---|---|---|
+| A (current) | Trøndelag, Rogaland, Götaland, Jutland, Finland | 17.1 | 4–60% |
+| **B** | Trøndelag, Rogaland, **Estonian Lands**, Jutland, Finland | **10.4** | **8–36%** |
+| C | Trøndelag, Orkney, Estonian Lands, Jutland, Finland | 26.3 | 0–72% |
+| D | Orkney, Rogaland, Estonian Lands, Jutland, Finland | 19.8 | 0–60% |
+| E | Svealand, Rogaland, Estonian Lands, Jutland, Finland | 7.9 | 0–40% |
+
+**Set B with 4 clans (40 games):**
+- The VP gap between the best and worst start is only 5.1, and win rates range from 17% to 36% (fair is 25%).
+
+| Start | Avg VP | Win rate |
+|---|---|---|
+| Estonian Lands | 26.8 | 36% |
+| Jutland | 24.7 | 17% |
+| Trøndelag | 24.1 | 29% |
+| Rogaland | 21.8 | 19% |
+| Finland | 21.7 | 22% |
+
+**Reading:**
+- Replacing Götaland with Estonian Lands takes a clan out of crowded southern Scandinavia, and gives Finland a neighbour across its empty eastern hinterland.
+- An island start (Orkney) is clearly too weak.
+- Set E is slightly more even with 5 clans, but Rogaland never won.
+
+**Recommendation:** adopt Set B (Götaland → Estonian Lands) as the provisional start pool.
+- Historical note: the Estonian coast and Saaremaa (Ösel) had their own sea-raiding peoples in the Viking Age. A Norse or Swedish clan based there is a gameplay abstraction; Swedish trading posts on the eastern Baltic route are attested.

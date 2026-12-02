@@ -52,12 +52,14 @@ export function createLayout05Map(_playerIds: PlayerId[]): {
 export function selectStartingTerritories(
   playerCount: number,
   random: () => number = Math.random,
+  /** Balance tests only: an alternative pool of starting territories. */
+  candidates: TerritoryId[] = STARTING_CANDIDATE_IDS,
 ): TerritoryId[] {
   if (playerCount < 3 || playerCount > 5) {
     throw new Error("NORTHMEN supports 3 to 5 players.");
   }
 
-  const pool = [...STARTING_CANDIDATE_IDS];
+  const pool = [...candidates];
 
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

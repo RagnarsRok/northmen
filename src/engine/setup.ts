@@ -41,7 +41,8 @@ export const DEVELOPER_TEST_RESOURCES: ResourceInventory = {
 export function createNewGame(
   playerNames: string[],
   random: () => number = Math.random,
-  options: { developerTestMode?: boolean } = {},
+  /** startPool: balance tests only, an alternative pool of starting territories. */
+  options: { developerTestMode?: boolean; startPool?: string[] } = {},
 ): GameState {
   const startingResources = options.developerTestMode
     ? DEVELOPER_TEST_RESOURCES
@@ -49,7 +50,7 @@ export function createNewGame(
   const base = createEmptyGameState(playerNames);
   const playerIds = base.players.map((player) => player.id);
   const { regions, territories } = createLayout05Map(playerIds);
-  const starts = selectStartingTerritories(playerIds.length, random);
+  const starts = selectStartingTerritories(playerIds.length, random, options.startPool);
 
   const startOf = new Map(playerIds.map((id, i) => [id, starts[i]]));
 
