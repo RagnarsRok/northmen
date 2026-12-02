@@ -32,21 +32,20 @@ function realm(): { state: GameState; me: string } {
 
 const store = (state: GameState, me: string) => state.stores[me];
 
-describe("Gathering (§4, D-050)", () => {
-  it("is eligible in the main settlement's region and where the clan controls 2+ territories", () => {
+describe("Gathering (§4, D-066)", () => {
+  it("covers every region where the clan controls a territory, even a single one", () => {
     const { state, me } = realm();
     const eligible = getEligibleGatheringRegions(state, me);
 
-    expect(eligible).toEqual(new Set(["denmark-skane", "western-southern-norway"]));
-    expect(eligible.has("central-sweden")).toBe(false); // only 1 territory there
+    expect(eligible).toEqual(new Set(["denmark-skane", "western-southern-norway", "central-sweden"]));
   });
 
-  it("produces 1 secondary resource per controlled territory in every eligible region", () => {
+  it("produces 1 secondary resource per controlled territory, everywhere", () => {
     const { state, me } = realm();
     const results = previewGathering(state, me);
 
-    // Jutland (Timber), Rogaland (Fish), Hordaland (Fish); Svealand excluded.
-    expect(results.map((r) => r.regionId).sort()).toEqual(["denmark-skane", "western-southern-norway", "western-southern-norway"]);
+    // Jutland (Timber), Rogaland (Fish), Hordaland (Fish), Svealand (Timber).
+    expect(results.map((r) => r.regionId).sort()).toEqual(["central-sweden", "denmark-skane", "western-southern-norway", "western-southern-norway"]);
   });
 
   it("is one action and adds the resources to the clan's central store (D-065)", () => {
@@ -55,8 +54,8 @@ describe("Gathering (§4, D-050)", () => {
 
     expect(result.ok).toBe(true);
     expect(result.state.remainingActions).toBe(state.remainingActions - 1);
-    // Jutland gives 1 Timber; Rogaland and Hordaland give 1 Fish each.
-    expect(store(result.state, me)).toMatchObject({ timber: 6, fish: 7, iron: 5 });
+    // Jutland and Svealand give 1 Timber each; Rogaland and Hordaland 1 Fish each.
+    expect(store(result.state, me)).toMatchObject({ timber: 7, fish: 7, iron: 5 });
   });
 });
 

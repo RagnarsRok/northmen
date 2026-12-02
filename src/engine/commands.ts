@@ -457,7 +457,7 @@ function applyCommandCore(
           state,
           ragnarokStage(state) > 0
             ? `${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: there is nothing left to gather.`
-            : "There is nothing to gather: you control no territories in an eligible region.",
+            : "There is nothing to gather: you control no territories.",
         );
       }
       if (kind === "bountiful-harvest") {
