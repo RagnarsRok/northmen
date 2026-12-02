@@ -6,6 +6,7 @@ import { createEmptyGameState } from "./initialState";
 import { createLayout05Map, selectStartingTerritories } from "../data/map/layout05Map";
 import { createBonusCardDeck } from "../data/cards/bonusCards";
 import { createActionCardDeck } from "../systems/cards/actionCards";
+import { placeDiscoveries } from "../systems/exploration/discoveries";
 
 /**
  * PLACEHOLDER starting conditions (OPEN-023). The specification does not yet
@@ -54,7 +55,7 @@ export function createNewGame(
 
   const startOf = new Map(playerIds.map((id, i) => [id, starts[i]]));
 
-  return {
+  const game: GameState = {
     ...base,
     regions,
     // D-065: each clan starts with its resources in one central store.
@@ -82,4 +83,6 @@ export function createNewGame(
     occupations: {},
     history: [],
   };
+  // D-069: Discovery tokens, face down on the remote sites.
+  return placeDiscoveries(game, random);
 }

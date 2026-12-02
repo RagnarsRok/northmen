@@ -62,6 +62,8 @@ export interface Player {
   victoryPoints: number;
   /** Played by the computer (src/ai); saved with the game. */
   isComputer?: boolean;
+  /** VP from Discoveries (D-069), kept for final scoring. */
+  discoveryVictoryPoints?: number;
   /** Endgame VP kept for final scoring: the Christianisation bonus, later Crusade rewards. */
   endgameVictoryPoints?: number;
 
@@ -266,6 +268,12 @@ export interface GameState {
    * which therefore follow the current rules exactly.
    */
   balanceVariant?: BalanceVariant;
+  /** Hidden Discovery tokens still on the map, by site (D-069). */
+  discoveries?: Record<TerritoryId, string>;
+  /** Discoveries already revealed (public). */
+  discoveriesClaimed?: Array<{ territoryId: TerritoryId; tokenId: string; playerId: PlayerId; round: number }>;
+  /** Territories with Rich Fishing Grounds: +1 Fish every round for their controller. */
+  fishingGrounds?: TerritoryId[];
   /** The Crusade, once declared (§10, D-062). */
   crusade?: CrusadeState | null;
   /** Who owned each settlement when the current round began ("established" settlements, D-057). */

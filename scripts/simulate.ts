@@ -108,6 +108,7 @@ for (let g = 0; g < games; g += 1) {
     starts,
     // Share of each region's territories owned by any clan at the end.
     regionCoverage: Object.fromEntries(state.regions.map((r) => [r.id, r.territoryIds.filter((id) => state.territories.find((t) => t.id === id)?.ownerId && state.territories.find((t) => t.id === id)?.ownerId !== "neutral").length / r.territoryIds.length])),
+    discoveriesFound: (state.discoveriesClaimed ?? []).length,
     finalVp: state.players.map((p) => scores.find((x) => x.playerId === p.id)!.total),
   });
 }

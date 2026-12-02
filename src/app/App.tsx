@@ -9,6 +9,7 @@ import { getEligibleGatheringRegions, previewGathering } from "../systems/resour
 import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardType, type CardContext } from "../data/cards/bonusCards";
 import { nextComputerCommand } from "../ai/bot";
+import { discoveryType } from "../systems/exploration/discoveries";
 import { calculateOutpostCost, calculateSettlementUpgradeCost, calculateTotalSettlementDevelopment } from "../systems/settlements/settlements";
 import { getPortConstructionCost } from "../systems/ports/port";
 import { LONGBOAT_WARRIOR_CAPACITY } from "../systems/longboats/longboats";
@@ -420,13 +421,13 @@ function ScoreTable({ state }: { state: GameState }) {
   return (
     <table className="scores">
       <thead>
-        <tr><th>Clan</th><th>Terr.</th><th>Settl.</th><th>Ports</th><th>Regions</th><th>Silver</th><th>Captures</th><th>Endgame</th><th>Total</th></tr>
+        <tr><th>Clan</th><th>Terr.</th><th>Settl.</th><th>Ports</th><th>Regions</th><th>Silver</th><th>Captures</th><th>Disc.</th><th>Endgame</th><th>Total</th></tr>
       </thead>
       <tbody>
         {ranked.map((s) => (
           <tr key={s.playerId} className={s.eliminated ? "eliminated" : ""}>
             <td><i style={{ background: colorOf(s.playerId) }} /> {nameOf(s.playerId)}{s.eliminated ? " (eliminated)" : ""}</td>
-            <td>{s.territories}</td><td>{s.settlements}</td><td>{s.ports}</td><td>{s.regions}</td><td>{s.silver}</td><td>{s.military}</td><td>{s.endgame}</td>
+            <td>{s.territories}</td><td>{s.settlements}</td><td>{s.ports}</td><td>{s.regions}</td><td>{s.silver}</td><td>{s.military}</td><td>{s.discoveries}</td><td>{s.endgame}</td>
             <td><b>{s.total}</b></td>
           </tr>
         ))}
@@ -896,6 +897,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
           <span><i className="lg ocean" /> open ocean</span>
           <span>■ port site</span>
           <span><i className="lg christian" /> Christian land</span>
+          <span><i className="lg discovery">?</i> Discovery</span>
           {sail && <span className="hint">Choose a coast (up to 5 links; dashed = ocean crossing; red = landing attack) · <label><input type="checkbox" checked={sail.land} onChange={(e) => setSail({ ...sail, land: e.target.checked })} /> land on arrival</label> · <a onClick={() => setSail(null)}>cancel</a></span>}
           {marchArmyId && <span className="hint">Choose a highlighted territory (up to 3 away; red = attack) · <a onClick={() => setMarchArmyId(null)}>cancel</a></span>}
         </div>
@@ -921,6 +923,19 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
               <dt>Controlled by</dt><dd>{territory.ownerId ? nameOf.get(territory.ownerId) : "No one"}</dd>
               {state.occupations?.[territory.id] && <><dt>Occupied by</dt><dd>{nameOf.get(state.occupations[territory.id])} (control next turn)</dd></>}
               <dt>Settlement</dt><dd>{settlement ? `${LABEL[settlement.level]}${settlement.isMainSettlement ? " (main)" : ""} · ${nameOf.get(settlement.ownerId)}` : "None"}</dd>
+              {(state.discoveries?.[territory.id] || state.discoveriesClaimed?.some((d) => d.territoryId === territory.id)) && (
+                <>
+                  <dt>Discovery</dt>
+                  <dd>
+                    {state.discoveries?.[territory.id]
+                      ? "Undiscovered: the first clan to control this territory finds it"
+                      : (() => {
+                          const d = state.discoveriesClaimed!.find((x) => x.territoryId === territory.id)!;
+                          return `${discoveryType(d.tokenId)?.name} · found by ${nameOf.get(d.playerId)} in Round ${d.round}`;
+                        })()}
+                  </dd>
+                </>
+              )}
               <dt>Port</dt><dd>{port ? `Built · ${nameOf.get(port.ownerId)}` : territory.portSite ? "Port site" : "—"}</dd>
               <dt>Warriors</dt><dd>{armiesHere.length ? armiesHere.map((a) => `${a.warriorCount} (${nameOf.get(a.ownerId)})`).join(", ") : "None"}</dd>
               <dt>Longboats</dt><dd>{boatsHere.length ? boatsHere.map((b) => {

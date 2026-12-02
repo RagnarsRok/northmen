@@ -25,3 +25,4 @@ for path in sys.argv[1:]:
     if cov: print("region coverage:",", ".join(f"{r} {round(sum(v)/len(v)*100)}%" for r,v in sorted(cov.items(), key=lambda x: sum(x[1]))))
     sea=sum(g['counts'].get(k,0) for g in d for k in ('sail','oceanVoyage','buildLongboat','land'))
     print("sea actions/game", round(sea/n,1))
+    if 'discoveriesFound' in d[0]: print("discoveries found/game (of 9)", avg([g['discoveriesFound'] for g in d]))

@@ -1,6 +1,6 @@
 # NORTHMEN — Discoveries, Draft 0.1
 
-**Status:** Recommendation for review, 2 December 2026. Nothing here is approved. All numbers are provisional.
+**Status:** Approved for playtesting 2 December 2026 (D-069) and built. All numbers are provisional.
 
 **Basis (Confirmed):** D-006 — the full geography is visible, and exploration reveals hidden opportunities or information.
 

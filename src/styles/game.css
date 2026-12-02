@@ -206,3 +206,7 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .build-option{display:flex;flex-direction:column;gap:2px}
 .build-option small{color:#d9a35b;font-size:11px}
 .build-options button:disabled{opacity:.55;cursor:default}
+.discovery-marker circle{fill:#d8c38a;stroke:#1a1408;stroke-width:.8}
+.discovery-marker text{font-size:6.5px;font-weight:700;fill:#1a1408;pointer-events:none}
+.discovery-marker{pointer-events:none}
+.lg.discovery{display:inline-flex;width:11px;height:11px;border-radius:50%;background:#d8c38a;color:#1a1408;font-size:8px;font-style:normal;font-weight:700;align-items:center;justify-content:center;vertical-align:middle}

@@ -45,6 +45,8 @@ export interface FinalScore {
   military: number;
   /** Christianisation bonus and (later) Crusade rewards. */
   endgame: number;
+  /** VP from Discoveries (D-069). */
+  discoveries: number;
   /** Objective Cards are not implemented yet. */
   objectives: number;
   total: number;
@@ -102,6 +104,7 @@ export function calculateScores(state: GameState): FinalScore[] {
       silver,
       military,
       endgame: player.endgameVictoryPoints ?? 0,
+      discoveries: player.discoveryVictoryPoints ?? 0,
       objectives: 0,
     };
 

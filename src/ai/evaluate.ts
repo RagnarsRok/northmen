@@ -36,6 +36,8 @@ export const WEIGHTS = {
   seaReach: 0.25,
   /** A first territory in a region no rival holds yet (path to regional control). */
   foothold: 0.6,
+  /** Expected worth of an undiscovered site's token (about 0.6 VP or 2.5 resources). */
+  discovery: 1.0,
   outpostReady: 0.8,
   influence: 0.15,
   exposurePerWarrior: 0.35,
@@ -116,6 +118,13 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
     for (const r of regionsHeld.values()) {
       if (r.mine > 0 && r.mine < 2 && !r.rival && r.free > 0) value += WEIGHTS.foothold * f;
     }
+  }
+
+  // D-069: holding an undiscovered site means its Discovery comes with control next turn.
+  for (const army of myArmies) {
+    if (army.longboatId || !state.discoveries?.[army.territoryId]) continue;
+    const t = state.territories.find((x) => x.id === army.territoryId);
+    if (t && t.ownerId !== playerId) value += WEIGHTS.discovery;
   }
 
   // Territories being occupied (control passes after a full turn, O-002).

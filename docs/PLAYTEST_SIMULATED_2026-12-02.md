@@ -120,3 +120,27 @@ Settlement at the end of 4-clan games, before → after: Scotland 0% → 72%, En
 
 **Recommendation:** adopt Set B (Götaland → Estonian Lands) as the provisional start pool.
 - Historical note: the Estonian coast and Saaremaa (Ösel) had their own sea-raiding peoples in the Viking Age. A Norse or Swedish clan based there is a gameplay abstraction; Swedish trading posts on the eastern Baltic route are attested.
+
+## 7. With Discoveries (D-069) and the new start pool (G-024), 4 clans, 30 games
+
+| Region | Settled before | After Discoveries |
+|---|---|---|
+| Iceland | 0% | **78%** |
+| Greenland & North Atlantic | 4% | **39%** |
+| Scotland | 72% | 24% |
+| England & Wales | 40% | 19% |
+| Ireland | 10% | 3% |
+
+- About 5 of the 9 Discoveries are found per game; the computer clans make about 8 sea moves per game.
+- Seafaring effort shifted from the British Isles to the North Atlantic. The British Isles now need their own reason to be settled. Their Christian lands should matter more once Christianisation is played seriously.
+
+| Start (4 clans) | Avg VP | Win rate (fair = 25%) |
+|---|---|---|
+| Jutland | 27.5 | 35% |
+| Trøndelag | 25.9 | 36% |
+| Estonian Lands | 24.9 | 23% |
+| Rogaland | 22.3 | 23% |
+| Finland | 18.5 | 8% |
+
+- The Norwegian starts gain most from Discoveries, being nearest the North Atlantic crossings. Finland, far from the sea routes, is now the weakest start.
+- The overall VP gap between starts is about 9. Worth re-checking once a human has played a few games.

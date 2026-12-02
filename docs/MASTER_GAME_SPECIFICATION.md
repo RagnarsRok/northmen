@@ -418,6 +418,10 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §6: movement limits (D-048, 29 November 2026): land movement at most 3 territories per expedition; coastal movement at most 5 links per move; an open-ocean crossing is one connection per action. Provisions remain 1 per warrior per expedition (D-037). D-047 of 28 November (stop at borders, Provisions per territory) was withdrawn the next day.
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
 
+### 2 December 2026 additions
+- Exploration (D-006) implemented as Discoveries (D-069): 16 tokens, 9 hidden on the remote North Atlantic sites, taken by the first clan to control each site.
+- Starting pool: Estonian Lands replaces Götaland (G-024).
+
 ### 1 December 2026 additions
 - §4: gathering covers every controlled territory, with no presence requirement (D-066), at most once per turn (D-068), 2 Dec 2026.
 - §4: one central store per clan replaces regional storage and the Transport action; capturing a settlement takes 1 resource per level (D-065, 2 Dec 2026).

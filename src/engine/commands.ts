@@ -28,6 +28,7 @@ import {
   paganRecruitCost,
 } from "../systems/endgame/christianisation";
 import { applyCrusadeRewards, chooseCrusadeSide, declareCrusade, scoreCrusadeCaptures } from "../systems/endgame/crusade";
+import { claimDiscoveries, fishingGroundsProduction } from "../systems/exploration/discoveries";
 import { recruitWarriors, getRemainingRecruitmentCapacity, RECRUITMENT_COST } from "../systems/settlements/recruitment";
 import { canConstructOutpost, constructOutpost, upgradeSettlement } from "../systems/settlements/settlements";
 import { canConstructPort, constructPort } from "../systems/ports/port";
@@ -226,6 +227,11 @@ export function applyCommand(
   const crusadePoints = scoreCrusadeCaptures(state, next);
   next = crusadePoints.state;
   notes.push(...crusadePoints.notes);
+
+  // D-069: the first clan to control a remote site reveals and takes its Discovery.
+  const discovered = claimDiscoveries(state, next, random);
+  next = discovered.state;
+  notes.push(...discovered.notes);
 
   // Ragnarök track (D-059): captures and eliminations push it on; a round without captures eases it.
   const settlementsTaken = state.settlements.filter((before) => {
@@ -989,6 +995,8 @@ function endTurn(state: GameState, command: Command, random: () => number): Comm
       ...(portsProduceFish(next) ? calculatePortProduction(next) : []),
       // D-060: Christian clans' Trading Posts and Towns yield +1 Silver.
       ...christianSilverProduction(next),
+      // D-069 Rich Fishing Grounds: +1 Fish for the territory's controller.
+      ...fishingGroundsProduction(next),
       // OPEN-039 experiment: extra Provisions from each main settlement.
       ...mainSettlementProvisions(next),
     ]);

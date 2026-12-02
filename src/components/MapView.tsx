@@ -84,9 +84,15 @@ export function MapView({ state, selectedId, destinations, attackTargets, oceanT
             transform={`translate(${x} ${y})`}
             onClick={() => onSelect(t.id)}
           >
-            <title>{CHRISTIAN_REGION_IDS.has(t.regionId) ? `${t.name} · Christian land` : t.name}</title>
+            <title>{`${t.name}${CHRISTIAN_REGION_IDS.has(t.regionId) ? " · Christian land" : ""}${state.discoveries?.[t.id] ? " · undiscovered" : ""}`}</title>
             <circle r={11} className="hit" />
             {CHRISTIAN_REGION_IDS.has(t.regionId) && <circle r={10.5} className="christian-ring" />}
+            {state.discoveries?.[t.id] && (
+              <g transform="translate(0 -15)" className="discovery-marker">
+                <circle r={4.5} />
+                <text textAnchor="middle" dy={2.5}>?</text>
+              </g>
+            )}
             {destinations.has(t.id) && <circle r={14} className={attackTargets?.has(t.id) ? "dest-ring attack" : oceanTargets?.has(t.id) ? "dest-ring ocean" : "dest-ring"} />}
             {state.pendingBattle?.territoryId === t.id && <circle r={16} className="battle-ring" />}
             {occupier && <circle r={12} className="occupation-ring" style={{ stroke: colorOf.get(occupier) }} />}
