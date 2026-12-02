@@ -283,6 +283,8 @@ export interface GameState {
 export interface BalanceVariant {
   /** Extra Provisions each main settlement produces at the start of every round. */
   mainSettlementProvisions?: number;
+  /** Silver experiment B: every Gather also trades Fish for Silver at 2 : 1, up to 3 Silver. */
+  fishMarket?: boolean;
 }
 
 export type CrusadeSide = "crusader" | "opposer" | "neutral";

@@ -484,7 +484,8 @@ function applyCommandCore(
         after = addToStore(after, command.playerId, "silver", 2);
         bonus = " and found a hoard of 2 Silver";
       }
-      if (kind === "market-day") {
+      // Market Day, or the Silver experiment "fish market" (simulations only).
+      if (kind === "market-day" || state.balanceVariant?.fishMarket) {
         const exchanged = marketDay(after, command.playerId);
         after = exchanged.state;
         bonus = ` and traded ${exchanged.fish} Fish for ${exchanged.silver} Silver`;

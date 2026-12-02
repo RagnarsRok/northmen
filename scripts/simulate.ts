@@ -34,7 +34,12 @@ for (let g = 0; g < games; g += 1) {
   // (Options B and C of OPEN-039 became rules D-064 and D-063 on 1 Dec 2026.)
   const spec = process.argv[6] ?? "";
   const a = /A(\d+)/.exec(spec);
-  if (spec) state = { ...state, balanceVariant: { mainSettlementProvisions: a ? Number(a[1]) : 0 } };
+  // Silver experiments: "T" = trade towns gather Silver; "M" = fish market on every Gather.
+  if (spec) state = { ...state, balanceVariant: { mainSettlementProvisions: a ? Number(a[1]) : 0, fishMarket: spec.includes("M") } };
+  if (spec.includes("T")) {
+    const TRADE_TOWNS = ["jutland", "svealand", "gotland", "frisia", "yorkshire", "southern-ireland", "staraya-ladoga", "kyiv"];
+    state = { ...state, territories: state.territories.map((t) => (TRADE_TOWNS.includes(t.id) ? { ...t, secondaryResource: "silver" as const } : t)) };
+  }
   const counts: Record<string, number> = {};
   let steps = 0;
   let stalled = "";
@@ -108,6 +113,10 @@ for (let g = 0; g < games; g += 1) {
     starts,
     // Share of each region's territories owned by any clan at the end.
     regionCoverage: Object.fromEntries(state.regions.map((r) => [r.id, r.territoryIds.filter((id) => state.territories.find((t) => t.id === id)?.ownerId && state.territories.find((t) => t.id === id)?.ownerId !== "neutral").length / r.territoryIds.length])),
+    silverEnd: state.players.map((p) => state.stores[p.id]?.silver ?? 0),
+    recruits: counts["recruit"] ?? 0,
+    upgrades: counts["upgradeSettlement"] ?? 0,
+    longboats: counts["buildLongboat"] ?? 0,
     discoveriesFound: (state.discoveriesClaimed ?? []).length,
     finalVp: state.players.map((p) => scores.find((x) => x.playerId === p.id)!.total),
   });

@@ -60,3 +60,36 @@ Win rates move by ±15 points between batches of 30 games, so only steady patter
 - A puts Silver on the map. Trade towns are historically grounded, and they give the British Isles a reason to be settled (Jórvík, Dublin).
 - B fixes the Fish surplus.
 - Each option would be tested in simulations before you decide.
+
+## 4. Silver experiments (simulations, 4 clans, 30 games each, same seeds)
+
+The options are simulation-only switches; the game rules are unchanged.
+- **A:** 8 trade towns gather Silver as their secondary resource: Jutland, Svealand, Gotland, Frisia, Yorkshire, Southern Ireland, Staraya Ladoga, Kyiv.
+- **B:** every Gather also trades Fish for Silver at 2 : 1, up to 3 Silver.
+
+| | Current | A trade towns | B fish market | A + B |
+|---|---|---|---|---|
+| Silver held at the end, per clan | 2.0 | 2.5 | **20.5** | 19.3 |
+| Recruits per clan | 3.6 | 3.4 | 4.0 | 3.7 |
+| Warriors per clan, Round 10 / 15 | 3.6 / 2.6 | 3.7 / 2.9 | **4.7 / 4.0** | 4.5 / 4.0 |
+| Settlement upgrades per clan | 1.9 | 1.6 | 0.9 | 0.7 |
+| Settlements captured per game | 1.6 | 2.0 | 2.4 | 2.2 |
+| Winner / last (VP) | 35.2 / 12.7 | 33.1 / 11.9 | 41.0 / 10.2 | 37.6 / 11.2 |
+| Win rate range by start (fair 25%) | 4–48% | **13–37%** | 0–42% | 0–42% |
+| England / Scotland / Ireland settled | 15 / 15 / 2% | 13 / 9 / 2% | 21 / 28 / 6% | 17 / 15 / 6% |
+
+Win rate by start:
+
+| Start | Current | A | B | A + B |
+|---|---|---|---|---|
+| Jutland | 4% | 19% | 42% | 42% |
+| Rogaland | 30% | 13% | 39% | 35% |
+| Trøndelag | 33% | 33% | 29% | 38% |
+| Estonian Lands | 48% | 37% | 15% | 11% |
+| Finland | 9% | 22% | **0%** | **0%** |
+
+**Reading:**
+- **B fixes the Silver shortage outright.** Fish becomes Silver, armies grow by about half, and there is more fighting and more settlement in Britain. But it strongly favours fish-rich coastal starts (Norway, Jutland). Finland, with little Fish, never won. Clans also hoard the new Silver, because 5 Silver = 1 VP. Upgrades fall, as Silver goes into points rather than buildings.
+- **A changes little for the computer clans.** They do not yet value which resource a territory gathers, so they do not seek out the trade towns. It gives the most even start balance, though with 30 games that may partly be chance. A human would likely chase the trade towns; this needs a human playtest.
+- **A + B** behaves like B.
+- **Caution:** win rates by start move ±15 points between batches of 30 games.
