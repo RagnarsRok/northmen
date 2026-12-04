@@ -119,25 +119,19 @@ export function canConstructOutpost(
 }
 
 /**
- * Calculates the resource costs for upgrading a settlement.
- *
- * Costs are based on:
- * - The next settlement development level.
- * - The player's total settlement development.
+ * Calculates the resource costs for upgrading a settlement: the base cost of
+ * the next level (D-071, flat; Outposts still scale with total development).
  *
  * Silver is required from Trading Post upgrades onwards.
  */
 export function calculateSettlementUpgradeCost(
   currentLevel: SettlementLevel,
-  totalDevelopment: number
 ): SettlementCost | null {
   const nextLevel = getNextSettlementLevel(currentLevel);
 
   if (nextLevel === null) {
     return null;
   }
-
-  const developmentMultiplier = Math.max(1, totalDevelopment);
 
   const baseCosts: Record<SettlementLevel, SettlementCost> = {
     outpost: {
@@ -166,14 +160,8 @@ export function calculateSettlementUpgradeCost(
     },
   };
 
-  const baseCost = baseCosts[nextLevel];
-
-  return {
-    timber: baseCost.timber * developmentMultiplier,
-    iron: baseCost.iron * developmentMultiplier,
-    provisions: baseCost.provisions * developmentMultiplier,
-    silver: baseCost.silver * developmentMultiplier,
-  };
+  // D-071: upgrades cost their base price, whatever the clan's total development.
+  return { ...baseCosts[nextLevel] };
 }
 
 /** Cost of founding a new Outpost: the Outpost base cost × total development (OPEN-011 values). */
@@ -298,16 +286,7 @@ export function upgradeSettlement(
     return state;
   }
 
-  const totalDevelopment = calculateTotalSettlementDevelopment(
-    state.settlements
-      .filter((item) => item.ownerId === playerId)
-      .map((item) => item.level)
-  );
-
-  const rawCost = calculateSettlementUpgradeCost(
-    settlement.level,
-    totalDevelopment
-  );
+  const rawCost = calculateSettlementUpgradeCost(settlement.level);
 
   if (rawCost === null) {
     return state;

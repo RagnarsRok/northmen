@@ -1,6 +1,7 @@
 // Simulates full games between computer players and prints one JSON line of results.
 // Run: npx vite-node scripts/simulate.ts <games> <clans> <seed> [rich]  |  python3 scripts/summarize.py
 // "rich" starts every clan with 20 of each resource (developer test mode).
+import { hasChristianContact, isChristianTerritory, missingPrerequisites } from "../src/systems/endgame/christianisation";
 import { createNewGame } from "../src/engine/setup";
 import { applyCommand } from "../src/engine/commands";
 import { nextComputerCommand } from "../src/ai/bot";
@@ -35,7 +36,7 @@ for (let g = 0; g < games; g += 1) {
   const spec = process.argv[6] ?? "";
   const a = /A(\d+)/.exec(spec);
   // Silver experiments: "T" = trade towns gather Silver; "V10" = Silver scores 1 VP per 10.
-  if (spec) state = { ...state, balanceVariant: { mainSettlementProvisions: a ? Number(a[1]) : 0, silverPerVp: /V(\d+)/.exec(spec) ? Number(/V(\d+)/.exec(spec)![1]) : undefined } };
+  if (spec) state = { ...state, balanceVariant: { mainSettlementProvisions: a ? Number(a[1]) : 0, silverPerVp: /V(\d+)/.exec(spec) ? Number(/V(\d+)/.exec(spec)![1]) : undefined, influencePerClan: /I(\d)/.exec(spec) ? Number(/I(\d)/.exec(spec)![1]) : undefined, envoysAnywhere: spec.includes("E"), outpostInfluence: spec.includes("O") } };
   if (spec.includes("T")) {
     const TRADE_TOWNS = ["jutland", "svealand", "gotland", "frisia", "yorkshire", "southern-ireland", "staraya-ladoga", "kyiv"];
     state = { ...state, territories: state.territories.map((t) => (TRADE_TOWNS.includes(t.id) ? { ...t, secondaryResource: "silver" as const } : t)) };
@@ -50,6 +51,9 @@ for (let g = 0; g < games; g += 1) {
   let captures = 0;
   let cardsPlayed = 0;
   let envoys = 0;
+  let contactTurns = 0;
+  let contactSilverTurns = 0;
+  let christianSettlementTurns = 0;
   let lastRound = state.round;
   const snapshot = (s: GameState) => {
     const sc = calculateScores(s);
@@ -65,6 +69,11 @@ for (let g = 0; g < games; g += 1) {
   const starts = state.players.map((p) => state.settlements.find((x) => x.ownerId === p.id && x.isMainSettlement)!.territoryId);
   while (!state.gameOver && steps < 6000) {
     const command = nextComputerCommand(state, () => true);
+    if (command?.type === "endTurn") {
+      const pid = state.players[state.activePlayerIndex].id;
+      if (hasChristianContact(state, pid)) { contactTurns += 1; if ((state.stores[pid]?.silver ?? 0) >= 3) contactSilverTurns += 1; }
+      if (state.settlements.some((x) => x.ownerId === pid && x.level !== "outpost" && isChristianTerritory(state, x.territoryId))) christianSettlementTurns += 1;
+    }
     if (!command) { stalled = "no command"; break; }
     const result = applyCommand(state, command, random);
     if (!result.ok) {
@@ -108,6 +117,10 @@ for (let g = 0; g < games; g += 1) {
     captures,
     cardsPlayed,
     envoys,
+    contactTurns,
+    missing: state.players.map((p) => missingPrerequisites(state, p.id)),
+    contactSilverTurns,
+    christianSettlementTurns,
     unlockRounds: Object.values(unlockRound),
     timeline,
     starts,

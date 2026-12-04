@@ -104,7 +104,7 @@ function BuildOptions({ state, playerId, territoryId, send }: { state: GameState
   const options: Array<{ label: string; cost: Partial<Record<string, number>>; blocked: string; command: Command }> = [];
 
   if (settlement?.ownerId === playerId && settlement.level !== "town") {
-    const cost: Partial<Record<string, number>> = { ...(calculateSettlementUpgradeCost(settlement.level, dev) ?? {}) };
+    const cost: Partial<Record<string, number>> = { ...(calculateSettlementUpgradeCost(settlement.level) ?? {}) };
     options.push({ label: "Upgrade settlement", cost, blocked: missingText(inv, cost), command: { type: "upgradeSettlement", playerId, settlementId: settlement.id } });
   }
   if (!settlement && (controlled || warriorHere)) {

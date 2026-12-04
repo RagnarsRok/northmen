@@ -30,7 +30,7 @@ const DEVELOPED: ReadonlySet<SettlementLevel> = new Set(["trading-post", "town"]
 const ESTABLISHED_LEVELS: ReadonlySet<SettlementLevel> = new Set(["village", "trading-post", "town"]);
 
 export function influenceThreshold(state: GameState): number {
-  return INFLUENCE_PER_CLAN * state.players.length;
+  return (state.balanceVariant?.influencePerClan ?? INFLUENCE_PER_CLAN) * state.players.length;
 }
 
 export function christianInfluence(state: GameState): number {
@@ -130,7 +130,7 @@ export function endOfRoundInfluence(state: GameState, endedRound: number): Influ
   for (const player of state.players) {
     if (player.eliminated) continue;
     const count = state.settlements.filter(
-      (s) => s.ownerId === player.id && ESTABLISHED_LEVELS.has(s.level) && isChristianTerritory(state, s.territoryId),
+      (s) => s.ownerId === player.id && (ESTABLISHED_LEVELS.has(s.level) || Boolean(state.balanceVariant?.outpostInfluence)) && isChristianTerritory(state, s.territoryId),
     ).length;
     if (!count) continue;
     // Triggering at a round's end makes the round now starting the final one.
@@ -171,4 +171,9 @@ export function christianSilverProduction(state: GameState): ProductionResult[] 
 export function paganRecruitCost(state: GameState, playerId: PlayerId): { provisions: number; silver: number } | undefined {
   const player = state.players.find((p) => p.id === playerId);
   return player?.religionChosen && player.religion === "pagan" ? { provisions: 1, silver: 0 } : undefined;
+}
+
+/** Whether the clan may Send Envoys now (contact, unless the "envoys anywhere" experiment is on). */
+export function canSendEnvoys(state: GameState, playerId: PlayerId): boolean {
+  return Boolean(state.balanceVariant?.envoysAnywhere) || hasChristianContact(state, playerId);
 }

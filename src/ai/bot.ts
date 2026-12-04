@@ -14,7 +14,7 @@ import { applyCommand, getMarchDestinations, getSailDestinations, type Command }
 import { LONGBOAT_WARRIOR_CAPACITY } from "../systems/longboats/longboats";
 import { cardType, type BonusCardKind } from "../data/cards/bonusCards";
 import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitment";
-import { ENVOYS_SILVER_COST, hasChristianContact, mustChooseReligion } from "../systems/endgame/christianisation";
+import { ENVOYS_SILVER_COST, canSendEnvoys, mustChooseReligion } from "../systems/endgame/christianisation";
 import { crusadeBlockers, warriorsOnMap } from "../systems/endgame/crusade";
 import { VP } from "../systems/scoring/scoring";
 import { battleOdds } from "./battleOdds";
@@ -142,7 +142,7 @@ function candidates(state: GameState, playerId: PlayerId): Command[] {
     }
   }
 
-  if (!state.christianisation && hasChristianContact(state, playerId)) {
+  if (!state.christianisation && canSendEnvoys(state, playerId)) {
     if (getStore(state, playerId).silver >= ENVOYS_SILVER_COST) withCards({ type: "sendEnvoys", playerId }, "envoy-train");
   }
 

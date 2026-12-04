@@ -285,6 +285,12 @@ export interface BalanceVariant {
   mainSettlementProvisions?: number;
   /** Silver experiment: Silver held at the end scores 1 VP per this many (default 5). */
   silverPerVp?: number;
+  /** Christianisation experiment: threshold per clan (default 4). */
+  influencePerClan?: number;
+  /** Christianisation experiment: Envoys need no contact (contact is still needed to trigger). */
+  envoysAnywhere?: boolean;
+  /** Christianisation experiment: Outposts in Christian lands also give +1 influence a round. */
+  outpostInfluence?: boolean;
 }
 
 export type CrusadeSide = "crusader" | "opposer" | "neutral";

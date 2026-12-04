@@ -46,7 +46,7 @@ Status key: **Tested** = implemented with automated tests · **Partial** = found
 
 | Value | Code | Decision |
 |---|---|---|
-| Outpost 2T/0I/1P; Village 3T/1I/2P; Trading Post 4T/2I/2P/2S; Town 5T/3I/3P/4S, multiplied by total development | `settlements.ts` | OPEN-011 |
+| Outpost 2T/0I/1P × total development; upgrades flat: Village 3T/1I/2P; Trading Post 4T/2I/2P/2S; Town 5T/3I/3P/4S (D-071) | `settlements.ts` | OPEN-011 (values provisional) |
 | Recruitment capacity Outpost 1, Village 1, Trading Post 2, Town 3; cost per warrior | `recruitment.ts` | OPEN-011 |
 | Port 2 Timber, 1 Iron, 1 Provision; rival surcharge +1 Silver | `port.ts` | OPEN-011, OPEN-021 |
 | Settlement defence modifiers by level | `combat.ts` | D-029 (values open) |

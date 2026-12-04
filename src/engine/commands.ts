@@ -21,7 +21,7 @@ import {
   addInfluence,
   christianSilverProduction,
   endOfRoundInfluence,
-  hasChristianContact,
+  canSendEnvoys,
   isChristianTerritory,
   lastRound,
   mustChooseReligion,
@@ -377,7 +377,7 @@ function applyCommandCore(
 
   switch (command.type) {
     case "sendEnvoys": {
-      if (!hasChristianContact(state, command.playerId)) {
+      if (!canSendEnvoys(state, command.playerId)) {
         return reject(state, "Envoys need contact with a Christian power: a settlement or port in Ireland, England & Wales, Scotland or the Continental Gateway.");
       }
       if (getStore(state, command.playerId).silver < ENVOYS_SILVER_COST) {

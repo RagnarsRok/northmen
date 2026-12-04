@@ -50,7 +50,7 @@ Development sequence: **Outpost → Village → Trading Post → Town**.
 - Only the territory owner may upgrade.
 - Upgrades are sequential, immediate and do not require warriors.
 - Increased production applies from the next applicable production phase.
-- Construction costs increase with the clan's total settlement development.
+- Outpost costs increase with the clan's total settlement development. Upgrades cost a flat base price per level, whatever the development: Village 3 Timber, 1 Iron, 2 Provisions; Trading Post 4 Timber, 2 Iron, 2 Provisions, 2 Silver; Town 5 Timber, 3 Iron, 3 Provisions, 4 Silver (D-071, 5 December 2026, provisional).
 - Upgrades from Trading Post onwards require Silver.
 - Exact costs and production increments remain open.
 
@@ -418,6 +418,9 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §3.5 and §5: port construction requires control of the territory and a warrior present (previously "no garrison").
 - §6: movement limits (D-048, 29 November 2026): land movement at most 3 territories per expedition; coastal movement at most 5 links per move; an open-ocean crossing is one connection per action. Provisions remain 1 per warrior per expedition (D-037). D-047 of 28 November (stop at borders, Provisions per territory) was withdrawn the next day.
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
+
+### 5 December 2026 additions
+- §3: settlement upgrades cost a flat base price; only Outposts scale with total development (D-071, resolves OPEN-043).
 
 ### 4 December 2026 additions
 - §4: market on every Gather, 2 goods → 1 Silver, up to 2; Market Day (B15) 1 : 1, up to 3 (D-070, resolves OPEN-042).

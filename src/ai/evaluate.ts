@@ -10,7 +10,7 @@
 import type { GameState, PlayerId, TerritoryId } from "../engine/types";
 import { getMarchDestinations, getSailDestinations } from "../engine/commands";
 import { FINAL_ROUND, VP, calculateScores } from "../systems/scoring/scoring";
-import { lastRound } from "../systems/endgame/christianisation";
+import { CHRISTIANISATION_VP, MIN_OWN_CONTRIBUTION, christianInfluence, hasChristianContact, influenceThreshold, lastRound } from "../systems/endgame/christianisation";
 import { calculateOutpostCost } from "../systems/settlements/settlements";
 import { getStore } from "../systems/resources/stores";
 
@@ -39,7 +39,8 @@ export const WEIGHTS = {
   /** Expected worth of an undiscovered site's token (about 0.6 VP or 2.5 resources). */
   discovery: 1.0,
   outpostReady: 0.8,
-  influence: 0.15,
+  /** Share of the Christianisation VP a clan expects from full progress (own share and track). */
+  influenceHope: 1.5,
   exposurePerWarrior: 0.35,
   rivalShare: 0.25,
 };
@@ -168,7 +169,16 @@ export function evaluate(state: GameState, playerId: PlayerId, reach?: Map<Terri
   }
 
   value += me.actionCardIds.length * WEIGHTS.card * f;
-  if (!state.christianisation) value += (state.influenceContributed?.[playerId] ?? 0) * WEIGHTS.influence;
+  // Christianisation (D-061): worth its VP to a clan that could trigger it, more so when
+  // the clan leads (the game then ends early). Progress counts the clan's own share (3 needed)
+  // and the shared track (4 per clan).
+  if (!state.christianisation) {
+    const own = Math.min(MIN_OWN_CONTRIBUTION, state.influenceContributed?.[playerId] ?? 0) / MIN_OWN_CONTRIBUTION;
+    const track = Math.min(1, christianInfluence(state) / influenceThreshold(state));
+    const leading = scores.every((s) => s.playerId === playerId || s.total <= (scores.find((x) => x.playerId === playerId)?.total ?? 0));
+    const reach = hasChristianContact(state, playerId) ? 1 : 0.4;
+    value += CHRISTIANISATION_VP * WEIGHTS.influenceHope * reach * (leading ? 1.5 : 1) * (0.5 * own + 0.5 * track);
+  }
 
   // Exposure: enemy warriors able to reach a settlement beyond its garrison.
   const threats = reach ?? enemyReach(state, playerId);
