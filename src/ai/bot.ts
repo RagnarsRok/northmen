@@ -21,6 +21,8 @@ import { battleOdds } from "./battleOdds";
 import { expeditionCost } from "../systems/endgame/ragnarok";
 import { enemyReach, evaluate, futureFactor, WEIGHTS } from "./evaluate";
 import { getStore } from "../systems/resources/stores";
+import { gather } from "../systems/resources/gathering";
+import { marketTerms, plentifulTrades } from "../systems/resources/market";
 
 /** Minimum gain over ending the turn before the bot spends an action. */
 const ACTION_THRESHOLD = 0.05;
@@ -107,7 +109,17 @@ function candidates(state: GameState, playerId: PlayerId): Command[] {
     for (const cardId of cardsOf(state, playerId, ...kinds)) list.push({ ...command, cardId } as Command);
   };
 
-  if (!state.gatheredThisTurn) withCards({ type: "gather", playerId }, "hidden-hoard", "bountiful-harvest", "market-day");
+  if (!state.gatheredThisTurn) {
+    // D-070: consider gathering with and without selling goods at the market.
+    const afterGather = getStore(gather(state, playerId).state, playerId);
+    const sales = [plentifulTrades(afterGather, marketTerms(false), 1), plentifulTrades(afterGather, marketTerms(false))];
+    for (const market of [[], ...sales.filter((t) => t.length)]) {
+      withCards({ type: "gather", playerId, ...(market.length ? { market } : {}) }, "hidden-hoard", "bountiful-harvest");
+    }
+    const [marketDay] = cardsOf(state, playerId, "market-day");
+    const daySale = plentifulTrades(afterGather, marketTerms(true));
+    if (marketDay && daySale.length) list.push({ type: "gather", playerId, cardId: marketDay, market: daySale });
+  }
 
   const mySettlements = state.settlements.filter((s) => s.ownerId === playerId);
   for (const s of mySettlements) {

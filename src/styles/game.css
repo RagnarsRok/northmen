@@ -210,3 +210,9 @@ button.primary:disabled{opacity:.4;cursor:not-allowed}
 .discovery-marker text{font-size:6.5px;font-weight:700;fill:#1a1408;pointer-events:none}
 .discovery-marker{pointer-events:none}
 .lg.discovery{display:inline-flex;width:11px;height:11px;border-radius:50%;background:#d8c38a;color:#1a1408;font-size:8px;font-style:normal;font-weight:700;align-items:center;justify-content:center;vertical-align:middle}
+
+/* D-070 market on Gather */
+.market { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin: 0.3rem 0 0.6rem; font-size: 0.85rem; }
+.market-label { width: 100%; opacity: 0.85; }
+.market select { font-size: 0.85rem; padding: 0.15rem 0.25rem; }
+.market-problem { width: 100%; margin: 0; color: #e08a6a; }

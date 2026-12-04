@@ -5,7 +5,8 @@ import { applyCommand, getMarchDestinations, getSailDestinations, type Command }
 import { getRemainingRecruitmentCapacity } from "../systems/settlements/recruitment";
 import { MapView } from "../components/MapView";
 import { NEUTRAL_OWNER } from "../systems/elimination/elimination";
-import { getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
+import { gather, getEligibleGatheringRegions, previewGathering } from "../systems/resources/gathering";
+import { marketProblem, marketTerms, TRADE_GOODS, type TradeGood } from "../systems/resources/market";
 import { FINAL_ROUND, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardType, type CardContext } from "../data/cards/bonusCards";
 import { nextComputerCommand } from "../ai/bot";
@@ -369,23 +370,60 @@ function SetupScreen({ storage, onStart }: { storage: StorageLike | null; onStar
   );
 }
 
-function EconomyPanel({ state, playerId, send }: { state: GameState; playerId: string; send: (command: Command) => void }) {
+function EconomyPanel({ state, playerId, send, marketDay }: { state: GameState; playerId: string; send: (command: Command) => void; marketDay: boolean }) {
   const gatherPreview = previewGathering(state, playerId);
   const eligible = getEligibleGatheringRegions(state, playerId);
   const totals = new Map<string, number>();
   for (const r of gatherPreview) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
+  // D-070: goods to sell at the market with this Gather (one entry per Silver).
+  const [sales, setSales] = useState<(TradeGood | "")[]>([]);
+  const terms = marketTerms(marketDay);
+  const market = sales.slice(0, terms.cap).filter((g): g is TradeGood => Boolean(g));
+  const canGather = gatherPreview.length > 0 && !state.gatheredThisTurn;
+  const storeAfter = canGather ? getStore(gather(state, playerId).state, playerId) : getStore(state, playerId);
+  const problem = market.length ? marketProblem(storeAfter, market, terms) : null;
 
   return (
     <>
       <h3>Economy</h3>
       <button
         className="econ-btn"
-        disabled={!gatherPreview.length || Boolean(state.gatheredThisTurn)}
-        title={`Gathers 1 secondary resource from every territory you control (${[...eligible].map((id) => state.regions.find((r) => r.id === id)?.name).join(", ")})`}
-        onClick={() => send({ type: "gather", playerId })}
+        disabled={!canGather || Boolean(problem)}
+        title={problem ?? `Gathers 1 secondary resource from every territory you control (${[...eligible].map((id) => state.regions.find((r) => r.id === id)?.name).join(", ")})`}
+        onClick={() => {
+          send({ type: "gather", playerId, ...(market.length ? { market } : {}) });
+          setSales([]);
+        }}
       >
-        Gather{state.gatheredThisTurn ? " (done this turn: one Gather per turn)" : gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}` : ragnarokStage(state) > 0 ? ` (${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: nothing to gather)` : " (you control no territory)"}
+        Gather{state.gatheredThisTurn ? " (done this turn: one Gather per turn)" : gatherPreview.length ? `: +${[...totals].map(([res, n]) => `${n} ${LABEL[res]}`).join(", +")}${market.length ? `, +${market.length} Silver` : ""}` : ragnarokStage(state) > 0 ? ` (${RAGNAROK_STAGE_NAMES[ragnarokStage(state)]}: nothing to gather)` : " (you control no territory)"}
       </button>
+      {canGather && (
+        <div className="market">
+          <span className="market-label" title="D-070: each Gather may also sell goods for Silver">
+            Market{marketDay ? " (Market Day)" : ""}: {terms.rate} goods → 1 Silver, up to {terms.cap}
+          </span>
+          {Array.from({ length: terms.cap }, (_, i) => (
+            <select
+              key={i}
+              value={sales[i] ?? ""}
+              aria-label={`Silver ${i + 1}: goods to sell`}
+              onChange={(e) => {
+                const next = [...sales];
+                next[i] = e.target.value as TradeGood | "";
+                setSales(next);
+              }}
+            >
+              <option value="">No sale</option>
+              {TRADE_GOODS.map((g) => (
+                <option key={g} value={g}>
+                  {terms.rate} {LABEL[g]} → 1 Silver
+                </option>
+              ))}
+            </select>
+          ))}
+          {problem && <p className="market-problem">{problem}</p>}
+        </div>
+      )}
 
       <EnvoysButton state={state} playerId={playerId} send={send} />
     </>
@@ -798,7 +836,7 @@ function GameScreen({ initial, storage, onQuit }: { initial: GameState; storage:
           <small className="muted">One store for your whole clan, usable anywhere. Fish can pay for Provisions.</small>
         </div>
 
-        <EconomyPanel state={state} playerId={me.id} send={send} />
+        <EconomyPanel key={me.id} state={state} playerId={me.id} send={send} marketDay={armedKind === "market-day"} />
 
         <h3>{me.name}'s Bonus Cards</h3>
         {state.pendingActionCardSelection?.playerId === me.id && (

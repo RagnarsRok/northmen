@@ -283,10 +283,6 @@ export interface GameState {
 export interface BalanceVariant {
   /** Extra Provisions each main settlement produces at the start of every round. */
   mainSettlementProvisions?: number;
-  /** Silver experiment B: every Gather also trades Fish for Silver at 2 : 1, up to 3 Silver. */
-  fishMarket?: boolean;
-  /** Silver experiment B2: every Gather also trades 2 of any one resource for 1 Silver, up to `anyMarket` Silver. */
-  anyMarket?: number;
   /** Silver experiment: Silver held at the end scores 1 VP per this many (default 5). */
   silverPerVp?: number;
 }

@@ -34,8 +34,8 @@ for (let g = 0; g < games; g += 1) {
   // (Options B and C of OPEN-039 became rules D-064 and D-063 on 1 Dec 2026.)
   const spec = process.argv[6] ?? "";
   const a = /A(\d+)/.exec(spec);
-  // Silver experiments: "T" = trade towns gather Silver; "M" = fish market on every Gather.
-  if (spec) state = { ...state, balanceVariant: { mainSettlementProvisions: a ? Number(a[1]) : 0, fishMarket: spec.includes("M"), anyMarket: /G(\d)/.exec(spec) ? Number(/G(\d)/.exec(spec)![1]) : undefined, silverPerVp: /V(\d+)/.exec(spec) ? Number(/V(\d+)/.exec(spec)![1]) : undefined } };
+  // Silver experiments: "T" = trade towns gather Silver; "V10" = Silver scores 1 VP per 10.
+  if (spec) state = { ...state, balanceVariant: { mainSettlementProvisions: a ? Number(a[1]) : 0, silverPerVp: /V(\d+)/.exec(spec) ? Number(/V(\d+)/.exec(spec)![1]) : undefined } };
   if (spec.includes("T")) {
     const TRADE_TOWNS = ["jutland", "svealand", "gotland", "frisia", "yorkshire", "southern-ireland", "staraya-ladoga", "kyiv"];
     state = { ...state, territories: state.territories.map((t) => (TRADE_TOWNS.includes(t.id) ? { ...t, secondaryResource: "silver" as const } : t)) };

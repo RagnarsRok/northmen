@@ -102,10 +102,11 @@ Five resources: **Timber, Iron, Provisions, Fish and Silver**.
 - Secondary production: 1 unit per eligible territory when gathering.
 - One Gathering action collects 1 secondary resource from **every territory the clan controls**, in every region (D-066, 2 December 2026; replaces the "established presence" rule of D-050)
 - A clan may Gather at most **once per turn** (D-068, 2 December 2026)
+- **Market (D-070, 4 December 2026):** with each Gather, a clan may also sell 2 of any one of Timber, Iron, Provisions or Fish for 1 Silver, up to 2 Silver. It chooses the goods after the gathered resources arrive. The Market Day card (B15) makes that Gather's market 1 : 1, up to 3 Silver.
 - Settlement development increases production in the territory containing the settlement, for both primary and secondary resources.
 - Main settlement gives an additional small production bonus.
 - Each port produces 1 Fish per round.
-- Silver is not territorial production; it comes from trade, raids, events and other defined rewards.
+- Silver is not territorial production; it comes from trade (the market, D-070), raids, events and other defined rewards.
 - Captured territorial production transfers next round.
 
 **Central store (D-065, 2 December 2026; replaces regional storage, D-008):**
@@ -417,6 +418,9 @@ For every rule change: record the decision, check conflicts, update this specifi
 - §3.5 and §5: port construction requires control of the territory and a warrior present (previously "no garrison").
 - §6: movement limits (D-048, 29 November 2026): land movement at most 3 territories per expedition; coastal movement at most 5 links per move; an open-ocean crossing is one connection per action. Provisions remain 1 per warrior per expedition (D-037). D-047 of 28 November (stop at borders, Provisions per territory) was withdrawn the next day.
 - §15: removed two items already resolved (longboat capacity by M-003; attacker stopping after a round by the 12 November withdrawal rule).
+
+### 4 December 2026 additions
+- §4: market on every Gather, 2 goods → 1 Silver, up to 2; Market Day (B15) 1 : 1, up to 3 (D-070, resolves OPEN-042).
 
 ### 2 December 2026 additions
 - §2: exploration is no longer a separate action. A Discovery is revealed when a clan first gains control of the site (D-069, OPEN-041). 16 tokens, 9 hidden on the remote North Atlantic sites.

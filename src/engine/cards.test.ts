@@ -178,10 +178,35 @@ describe("Building, recruitment and economy cards", () => {
     expect(store(carded, me, "denmark-skane").timber).toBe(12);
   });
 
-  it("B15 Market Day: Fish for Silver at 2 : 1, up to 3 Silver", () => {
+  it("B15 Market Day: the market trades at 1 : 1, up to 3 Silver (D-070)", () => {
     const { state, me } = world(["jutland"]);
-    const result = run(give(state, me, "B15-1"), { type: "gather", playerId: me, cardId: "B15-1" });
-    expect(store(result.state, me, "denmark-skane")).toMatchObject({ fish: 4, silver: 13 });
+    const result = run(give(state, me, "B15-1"), { type: "gather", playerId: me, cardId: "B15-1", market: ["fish", "fish", "iron"] });
+    expect(result.ok).toBe(true);
+    expect(store(result.state, me, "denmark-skane")).toMatchObject({ fish: 8, iron: 9, silver: 13 });
+    const tooMany = applyCommand(give(state, me, "B15-1"), { type: "gather", playerId: me, cardId: "B15-1", market: ["fish", "fish", "fish", "fish"] });
+    expect(tooMany.ok).toBe(false);
+  });
+
+  it("D-070 market: every Gather may sell 2 of any good for 1 Silver, up to 2 Silver", () => {
+    const { state, me } = world(["jutland"]);
+    const result = run(state, { type: "gather", playerId: me, market: ["timber", "provisions"] });
+    // Jutland gathers 1 Timber first (10 + 1 − 2 = 9).
+    expect(store(result.state, me, "denmark-skane")).toMatchObject({ timber: 9, provisions: 8, silver: 12 });
+    expect(result.ok && result.summary).toContain("for 2 Silver");
+    const plain = run(state, { type: "gather", playerId: me });
+    expect(store(plain.state, me, "denmark-skane").silver).toBe(10);
+  });
+
+  it("D-070 market: rejects more than 2 Silver, Silver as a good, or goods the clan lacks", () => {
+    const { state, me } = world(["jutland"]);
+    expect(applyCommand(state, { type: "gather", playerId: me, market: ["fish", "fish", "fish"] }).ok).toBe(false);
+    expect(applyCommand(state, { type: "gather", playerId: me, market: ["silver" as never] }).ok).toBe(false);
+    const poor: GameState = { ...state, stores: { ...state.stores, [me]: { ...state.stores[me], iron: 3 } } };
+    const result = applyCommand(poor, { type: "gather", playerId: me, market: ["iron", "iron"] });
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.reason).toContain("Not enough Iron");
+    // A rejected trade leaves the Gather unused.
+    expect(applyCommand(poor, { type: "gather", playerId: me, market: ["iron"] }).ok).toBe(true);
   });
 
   it("B16 Hidden Hoard: +2 Silver in the main settlement's region", () => {

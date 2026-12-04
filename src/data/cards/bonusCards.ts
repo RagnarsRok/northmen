@@ -70,7 +70,7 @@ export const BONUS_CARD_TYPES: BonusCardType[] = [
   { code: "B12", kind: "call-to-arms", name: "Call to Arms", playedWith: "Recruit", effect: "Recruit 1 warrior beyond this settlement's capacity this turn (still paid for).", contexts: ["recruit"], copies: 3 },
   { code: "B13", kind: "mercenaries", name: "Mercenaries", playedWith: "Recruit", effect: "Pay 2 Silver per warrior instead of 1 Provision and 1 Silver.", contexts: ["recruit"], copies: 2 },
   { code: "B14", kind: "bountiful-harvest", name: "Bountiful Harvest", playedWith: "Gather", effect: "+1 extra of each resource type gathered in each region.", contexts: ["gather"], copies: 3 },
-  { code: "B15", kind: "market-day", name: "Market Day", playedWith: "Gather", effect: "Also exchange Fish for Silver at 2 : 1, up to 3 Silver.", contexts: ["gather"], copies: 3 },
+  { code: "B15", kind: "market-day", name: "Market Day", playedWith: "Gather", effect: "This Gather's market trades at 1 : 1, up to 3 Silver (instead of 2 : 1, up to 2).", contexts: ["gather"], copies: 3 },
   { code: "B16", kind: "hidden-hoard", name: "Hidden Hoard", playedWith: "Gather", effect: "Also gain 2 Silver.", contexts: ["gather"], copies: 2 },
   // B17 replaced Swift Carts (withdrawn with Transport, D-065) on 2 Dec 2026 (D-067).
   { code: "B17", kind: "envoy-train", name: "Envoy Train", playedWith: "Send Envoys", effect: "This embassy adds 2 Christian influence instead of 1.", contexts: ["sendEnvoys"], copies: 2 },

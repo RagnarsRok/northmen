@@ -121,3 +121,20 @@ Same setup as §4: 4 clans, 30 games, seed 81.
 - **A cap of 3 (G3) adds little over a cap of 2.**
 - Upgrades still fall from 1.9 to 1.3 per clan. Silver now goes into warriors, which compete with upgrades for actions.
 - Ireland remains almost empty in every variant. Christianisation still never triggers, because the computer clans do not send Envoys.
+
+## 6. Decision (4 Dec 2026)
+
+**D-070** was adopted: a market on every Gather, 2 goods → 1 Silver, up to 2. Market Day (B15) becomes 1 : 1, up to 3. Silver scoring stays at 5 : 1.
+
+Check run with the built rule (same 30 games), compared with the round-2 switch G2:
+
+| | Before | G2 switch | D-070 as built |
+|---|---|---|---|
+| Recruits per clan | 3.6 | 5.2 | 5.9 |
+| Warriors per clan at Round 15 | 2.6 | 4.4 | 4.7 |
+| Upgrades per clan | 1.9 | 1.3 | 1.4 |
+| Settlements captured per game | 1.6 | 3.5 | 4.5 |
+| Winner / last (VP) | 35.2 / 12.7 | 38.1 / 16.6 | 37.7 / 17.3 |
+| Average VP by start, lowest–highest | 20.3–27.7 | 25.5–32.6 | 24.0–31.9 |
+
+The computer player now chooses between selling nothing, 1 Silver or 2 Silver of its most plentiful goods.

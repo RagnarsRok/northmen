@@ -48,6 +48,7 @@ import {
 } from "../systems/maritime/maritimeMovement";
 import { drawVoyageEventCards } from "../systems/maritime/voyageEvents";
 import { gather } from "../systems/resources/gathering";
+import { applyMarket, describeTrades, marketProblem, marketTerms, type TradeGood } from "../systems/resources/market";
 import { addToStore, describeResources, getStore, SPOILS_PER_LEVEL, takeSpoils } from "../systems/resources/stores";
 import { FINAL_ROUND, VP, calculateScores, rankScores } from "../systems/scoring/scoring";
 import { cardObject, cardType, type BonusCardKind, type CardContext } from "../data/cards/bonusCards";
@@ -83,7 +84,11 @@ type CommandBase =
   /** `warriors`: send only part of the army; the rest stays behind as a separate army (§6: armies may split). */
   | { type: "march"; playerId: PlayerId; armyId: ArmyId; route: TerritoryId[]; warriors?: number }
   /** One Gathering action: secondary resources from all eligible regions (§4, D-050). */
-  | { type: "gather"; playerId: PlayerId }
+  /**
+   * D-070: optionally sell goods at the market after gathering. Each entry buys
+   * 1 Silver for 2 of that good, up to 2 Silver (Market Day: 1 : 1, up to 3).
+   */
+  | { type: "gather"; playerId: PlayerId; market?: TradeGood[] }
   /** Build a longboat at an owned port (M-001, M-002). */
   | { type: "buildLongboat"; playerId: PlayerId; portId: string }
   /**
@@ -484,13 +489,14 @@ function applyCommandCore(
         after = addToStore(after, command.playerId, "silver", 2);
         bonus = " and found a hoard of 2 Silver";
       }
-      // Market Day, or the Silver experiment "fish market" (simulations only).
-      if (kind === "market-day" || state.balanceVariant?.fishMarket || state.balanceVariant?.anyMarket) {
-        const exchanged = state.balanceVariant?.anyMarket && kind !== "market-day"
-          ? anyMarket(after, command.playerId, state.balanceVariant.anyMarket)
-          : marketDay(after, command.playerId);
-        after = exchanged.state;
-        if (exchanged.silver) bonus += ` and traded ${exchanged.fish} ${state.balanceVariant?.anyMarket && kind !== "market-day" ? "goods" : "Fish"} for ${exchanged.silver} Silver`;
+      // D-070: the market (Market Day, B15, trades at 1 : 1 up to 3).
+      const trades = command.market ?? [];
+      if (trades.length) {
+        const terms = marketTerms(kind === "market-day");
+        const problem = marketProblem(getStore(after, command.playerId), trades, terms);
+        if (problem) return reject(state, problem);
+        after = applyMarket(after, command.playerId, trades, terms);
+        bonus += ` and sold ${describeTrades(trades, terms)} for ${trades.length} Silver`;
       }
       const totals = new Map<string, number>();
       for (const r of results) totals.set(r.resource, (totals.get(r.resource) ?? 0) + r.amount);
@@ -930,28 +936,6 @@ function defendCommand(state: GameState, command: { type: "defend"; playerId: Pl
     return { ok: true, state: withHistory({ ...state, pendingBattle: { ...battle, ambush: true } }, command, summary), summary };
   }
   return reject(state, "That card cannot be played in defence.");
-}
-
-/** Market Day: exchange Fish for Silver at 2 : 1, up to 3 Silver. */
-function marketDay(state: GameState, playerId: PlayerId): { state: GameState; fish: number; silver: number } {
-  const silver = Math.min(3, Math.floor(getStore(state, playerId).fish / 2));
-  if (!silver) return { state, fish: 0, silver: 0 };
-  return { state: addToStore(addToStore(state, playerId, "fish", -2 * silver), playerId, "silver", silver), fish: 2 * silver, silver };
-}
-
-/** Silver experiment B2 (simulations only): trade 2 of the most plentiful resource for 1 Silver, repeatedly, up to `cap`. */
-function anyMarket(state: GameState, playerId: PlayerId, cap: number): { state: GameState; fish: number; silver: number } {
-  let next = state;
-  let silver = 0;
-  let paid = 0;
-  for (; silver < cap; silver++) {
-    const store = getStore(next, playerId);
-    const kinds = (["timber", "iron", "provisions", "fish"] as const).filter((k) => store[k] >= 2).sort((x, y) => store[y] - store[x]);
-    if (!kinds.length) break;
-    next = addToStore(addToStore(next, playerId, kinds[0], -2), playerId, "silver", 1);
-    paid += 2;
-  }
-  return { state: next, fish: paid, silver };
 }
 
 /** Plunder: take up to 3 Silver from the defender's store when the settlement is captured. */

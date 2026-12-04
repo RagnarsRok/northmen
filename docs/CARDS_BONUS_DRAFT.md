@@ -31,7 +31,7 @@
 | B13 | Mercenaries | Recruit | Pay **2 Silver** per warrior instead of 1 Provision + 1 Silver. | 2 |
 | **Economy** |||||
 | B14 | Bountiful Harvest | Gather | **+1 extra** of each resource type gathered. | 3 |
-| B15 | Market Day | Gather | Also exchange Fish for Silver at 2 : 1, up to 3 Silver (D-065: Transport removed). | 3 |
+| B15 | Market Day | Gather | This Gather's market trades at 1 : 1, up to 3 Silver, instead of 2 : 1, up to 2 (D-070, 4 Dec 2026; was "Fish for Silver at 2 : 1, up to 3"). | 3 |
 | B16 | Hidden Hoard | Gather | Also gain **2 Silver** in your main settlement's region (a Silver source). | 2 |
 | B17 | Envoy Train | Send Envoys | This embassy adds **2** Christian influence instead of 1 (D-067; replaces Swift Carts, withdrawn with Transport by D-065). | 2 |
 | **Defence** (played during another clan's turn, explicitly permitted) |||||
@@ -41,7 +41,7 @@
 
 ## Design notes
 - **Silver:** B08, B15 and B16 give Silver its first income (OPEN-031); B13 offers an alternative use of it.
-- **Fish:** B15 gives Fish a use (OPEN-034).
+- **Fish:** B15 gives Fish a use (OPEN-034). Since D-070, every Gather has a market for any goods; B15 improves its rate.
 - **Rule exceptions:** B01, B03, B06 and B17 break a core rule on purpose and say so on the card.
 - **Defence cards (B18, B19):** they need the defending clan to act during the attacker's turn. In hot-seat play the battle panel would ask the defender. These could be built in a second step.
 - Not included on purpose: cards that give extra actions (they would replace actions, which §9 forbids) and anything touching diplomacy or endgames (not built yet).
